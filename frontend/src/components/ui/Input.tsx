@@ -1,0 +1,43 @@
+import { useId, type InputHTMLAttributes } from "react";
+import { cn } from "@/lib/cn";
+
+type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  /** 오류 문구. 있으면 테두리와 글씨가 오류 색으로 바뀝니다. */
+  error?: string;
+  /** 입력칸 아래 안내 문구 */
+  hint?: string;
+};
+
+export function Input({ label, error, hint, id, className, ...props }: InputProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const messageId = `${inputId}-message`;
+  const message = error ?? hint;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={inputId} className="text-sm text-ink">
+        {label}
+      </label>
+      <input
+        id={inputId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={message ? messageId : undefined}
+        className={cn(
+          "h-11 rounded-md border bg-white px-3 text-base text-ink placeholder:text-mute",
+          "focus:outline-none focus:border-point",
+          "disabled:bg-surface disabled:text-mute",
+          error ? "border-danger" : "border-line",
+          className,
+        )}
+        {...props}
+      />
+      {message && (
+        <p id={messageId} className={cn("text-xs", error ? "text-danger" : "text-sub")}>
+          {message}
+        </p>
+      )}
+    </div>
+  );
+}

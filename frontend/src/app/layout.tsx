@@ -1,15 +1,22 @@
 import type { Metadata } from "next";
+import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/Header";
+import { site } from "@/config/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "노뜨룸",
-  description: "3D 프린터 생활소품 브랜드 노뜨룸",
+  title: site.brandName,
+  description: site.description,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body className="flex min-h-dvh flex-col">
+        <Header />
+        <div className="flex flex-1 flex-col">{children}</div>
+        <Footer />
+      </body>
     </html>
   );
 }
