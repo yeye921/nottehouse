@@ -22,3 +22,7 @@ build/
 .idea/
 .vscode/
 *.iml
+
+# TypeScript
+next-env.d.ts
+*.tsbuildinfo
