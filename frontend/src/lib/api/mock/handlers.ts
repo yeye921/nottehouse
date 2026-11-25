@@ -1,0 +1,84 @@
+import { ApiError } from "../client";
+import type {
+  CartCheckItem,
+  CartCheckRequest,
+  CartCheckResponse,
+  ProductDetail,
+  ProductListResponse,
+  ShippingSetting,
+} from "../types";
+import { mockProducts, mockShippingSetting } from "./data";
+
+// 실제 서버와 같은 응답 형태·오류 코드를 흉내 냅니다. (docs/api.md)
+
+export async function mockGetProducts(): Promise<ProductListResponse> {
+  return {
+    products: mockProducts.map((product) => ({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      thumbnailUrl: product.mainImages[0],
+      status: product.status,
+      madeToOrder: product.madeToOrder,
+    })),
+  };
+}
+
+export async function mockGetProduct(id: number): Promise<ProductDetail> {
+  const product = mockProducts.find((item) => item.id === id);
+  if (!product) {
+    throw new ApiError(404, "PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다.");
+  }
+  return product;
+}
+
+export async function mockCheckCart(request: CartCheckRequest): Promise<CartCheckResponse> {
+  const items = request.items.map((item): CartCheckItem => {
+    if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10) {
+      throw new ApiError(400, "INVALID_QUANTITY", "수량은 1~10개까지 담을 수 있습니다.");
+    }
+
+    const product = mockProducts.find((candidate) => candidate.id === item.productId);
+    const option = product?.options.find((candidate) => candidate.id === item.optionId);
+
+    if (!product || !option) {
+      return {
+        ...item,
+        productName: product?.name ?? "",
+        optionName: "",
+        thumbnailUrl: product?.mainImages[0] ?? "",
+        unitPrice: 0,
+        lineAmount: 0,
+        madeToOrder: product?.madeToOrder ?? false,
+        available: false,
+        unavailableReason: "NOT_FOUND",
+      };
+    }
+
+    const unitPrice = product.price + option.extraPrice;
+    const soldOut = product.status === "SOLD_OUT" || option.soldOut;
+    return {
+      ...item,
+      productName: product.name,
+      optionName: option.name,
+      thumbnailUrl: product.mainImages[0],
+      unitPrice,
+      lineAmount: unitPrice * item.quantity,
+      madeToOrder: product.madeToOrder,
+      available: !soldOut,
+      unavailableReason: soldOut ? "SOLD_OUT" : null,
+    };
+  });
+
+  const itemsAmount = items
+    .filter((item) => item.available)
+    .reduce((sum, item) => sum + item.lineAmount, 0);
+  const shippingFee =
+    itemsAmount >= mockShippingSetting.freeShippingThreshold ? 0 : mockShippingSetting.shippingFee;
+
+  return { items, itemsAmount, shippingFee, totalAmount: itemsAmount + shippingFee };
+}
+
+export async function mockGetShippingSetting(): Promise<ShippingSetting> {
+  return mockShippingSetting;
+}
