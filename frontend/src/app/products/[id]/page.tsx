@@ -56,6 +56,7 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
           <p className="whitespace-pre-line text-sm text-sub">{product.description}</p>
 
           <ProductPurchasePanel
+            productId={product.id}
             price={product.price}
             status={product.status}
             options={product.options}

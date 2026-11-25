@@ -1,16 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { Select } from "@/components/ui/Select";
-import { formatPrice } from "@/lib/format";
 import type { ProductOption, ProductStatus } from "@/lib/api";
+import { addCartItem, MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart/store";
+import { formatPrice } from "@/lib/format";
 
 type ProductPurchasePanelProps = {
+  productId: number;
   price: number;
   status: ProductStatus;
   options: ProductOption[];
 };
+
+type Notice = { text: string; showCartLink: boolean };
 
 function optionLabel(option: ProductOption): string {
   const extra = option.extraPrice !== 0 ? ` (+${formatPrice(option.extraPrice)})` : "";
@@ -18,16 +24,22 @@ function optionLabel(option: ProductOption): string {
   return `${option.name}${extra}${soldOut}`;
 }
 
-/** 옵션 선택과 담기·구매 버튼 (P-03, P-04) */
-export function ProductPurchasePanel({ price, status, options }: ProductPurchasePanelProps) {
+/** 옵션·수량 선택과 담기·구매 버튼 (P-03, P-04, C-02, C-03) */
+export function ProductPurchasePanel({
+  productId,
+  price,
+  status,
+  options,
+}: ProductPurchasePanelProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [quantity, setQuantity] = useState(MIN_QUANTITY);
   const [optionError, setOptionError] = useState<string | undefined>();
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
 
   const productSoldOut = status === "SOLD_OUT";
   const selected = options.find((option) => option.id === selectedId) ?? null;
   // 화면에 보여주는 참고용 금액입니다. 실제 금액은 서버가 계산합니다.
-  const displayPrice = price + (selected?.extraPrice ?? 0);
+  const displayPrice = (price + (selected?.extraPrice ?? 0)) * quantity;
 
   const handleSelect = (value: string) => {
     setSelectedId(value === "" ? null : Number(value));
@@ -35,13 +47,27 @@ export function ProductPurchasePanel({ price, status, options }: ProductPurchase
     setNotice(null);
   };
 
-  const handleAction = () => {
-    if (!selected) {
-      setOptionError("스위치 옵션을 선택해 주세요.");
-      return;
-    }
-    // 장바구니(C-02)와 주문서(O-01) 작업에서 실제 동작을 연결합니다.
-    setNotice("장바구니와 주문 기능은 준비 중입니다.");
+  const requireOption = (): ProductOption | null => {
+    if (!selected) setOptionError("스위치 옵션을 선택해 주세요.");
+    return selected;
+  };
+
+  const handleAddToCart = () => {
+    const option = requireOption();
+    if (!option) return;
+    const { capped } = addCartItem({ productId, optionId: option.id, quantity });
+    setNotice({
+      text: capped
+        ? `같은 상품은 최대 ${MAX_QUANTITY}개까지 담을 수 있어 ${MAX_QUANTITY}개로 맞췄습니다.`
+        : "장바구니에 담았습니다.",
+      showCartLink: true,
+    });
+  };
+
+  const handleBuyNow = () => {
+    if (!requireOption()) return;
+    // 주문서(O-01) 작업에서 실제 동작을 연결합니다.
+    setNotice({ text: "주문 기능은 준비 중입니다.", showCartLink: false });
   };
 
   return (
@@ -61,14 +87,34 @@ export function ProductPurchasePanel({ price, status, options }: ProductPurchase
         ))}
       </Select>
 
+      <div className="flex items-center justify-between">
+        <span className="text-sm text-ink">수량</span>
+        <QuantityStepper
+          label="수량"
+          value={quantity}
+          min={MIN_QUANTITY}
+          max={MAX_QUANTITY}
+          disabled={productSoldOut}
+          onChange={(value) => {
+            setQuantity(value);
+            setNotice(null);
+          }}
+        />
+      </div>
+
       <div className="flex items-center justify-between border-t border-line pt-4">
         <span className="text-sm text-sub">상품 금액</span>
         <span className="text-xl font-medium text-ink">{formatPrice(displayPrice)}</span>
       </div>
 
       {notice && (
-        <p role="status" className="text-sm text-sub">
-          {notice}
+        <p role="status" className="flex items-center justify-between gap-3 text-sm text-sub">
+          <span>{notice.text}</span>
+          {notice.showCartLink && (
+            <Link href="/cart" className="shrink-0 text-point underline underline-offset-2">
+              장바구니 보기
+            </Link>
+          )}
         </p>
       )}
 
@@ -78,10 +124,10 @@ export function ProductPurchasePanel({ price, status, options }: ProductPurchase
         </Button>
       ) : (
         <div className="flex gap-2">
-          <Button variant="secondary" size="lg" fullWidth onClick={handleAction}>
+          <Button variant="secondary" size="lg" fullWidth onClick={handleAddToCart}>
             장바구니 담기
           </Button>
-          <Button size="lg" fullWidth onClick={handleAction}>
+          <Button size="lg" fullWidth onClick={handleBuyNow}>
             바로 구매
           </Button>
         </div>
