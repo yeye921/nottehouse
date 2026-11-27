@@ -76,3 +76,60 @@ export type ApiErrorBody = {
   code: string;
   message: string;
 };
+
+export type OrderItemRequest = {
+  productId: number;
+  optionId: number;
+  quantity: number;
+};
+
+export type CreateOrderRequest = {
+  /** 주문서 화면이 열릴 때 프론트가 만드는 고유 값 (PAY-04) */
+  idempotencyKey: string;
+  items: OrderItemRequest[];
+  orderer: {
+    name: string;
+    /** 숫자만 */
+    phone: string;
+    email: string;
+  };
+  shipping: {
+    recipientName: string;
+    /** 숫자만 */
+    recipientPhone: string;
+    postalCode: string;
+    address1: string;
+    address2: string;
+    memo: string;
+  };
+  memberCouponId: number | null;
+  agreements: {
+    orderConfirm: boolean;
+    guestPrivacy: boolean;
+  };
+};
+
+export type CreateOrderResponse = {
+  orderNumber: string;
+  orderName: string;
+  itemsAmount: number;
+  couponDiscount: number;
+  shippingFee: number;
+  totalAmount: number;
+};
+
+export type ConfirmPaymentRequest = {
+  paymentKey: string;
+  orderNumber: string;
+  amount: number;
+};
+
+export type ConfirmPaymentResponse = {
+  orderNumber: string;
+  status: "PAID" | "CONFIRMING";
+  orderName: string;
+  totalAmount: number;
+  paymentMethod: string | null;
+  approvedAt: string | null;
+  madeToOrder: boolean;
+};

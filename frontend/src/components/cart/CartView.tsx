@@ -40,7 +40,6 @@ export function CartView() {
   const [check, setCheck] = useState<CheckState | null>(null);
   const [lastData, setLastData] = useState<CartCheckResponse | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [notice, setNotice] = useState<string | null>(null);
 
   // 담긴 내용이 바뀔 때마다 서버에서 현재 가격·품절을 다시 받습니다. (C-04, C-05)
   useEffect(() => {
@@ -146,20 +145,15 @@ export function CartView() {
           </div>
         </dl>
         <p className="text-xs text-sub">최종 결제 금액은 주문서에서 다시 계산됩니다.</p>
-        {notice && (
-          <p role="status" className="text-sm text-sub">
-            {notice}
-          </p>
+        {canOrder && !refreshing ? (
+          <ButtonLink href="/checkout" size="lg" fullWidth>
+            주문하기
+          </ButtonLink>
+        ) : (
+          <Button size="lg" fullWidth disabled>
+            주문하기
+          </Button>
         )}
-        <Button
-          size="lg"
-          fullWidth
-          disabled={!canOrder || refreshing}
-          // 주문서(O-01) 작업에서 /checkout 이동으로 바꿉니다.
-          onClick={() => setNotice("주문 기능은 준비 중입니다.")}
-        >
-          주문하기
-        </Button>
       </section>
     </div>
   );

@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { Select } from "@/components/ui/Select";
 import type { ProductOption, ProductStatus } from "@/lib/api";
+import { setBuyNowItem } from "@/lib/checkout/session";
 import { addCartItem, MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart/store";
 import { formatPrice } from "@/lib/format";
 
@@ -35,6 +37,7 @@ export function ProductPurchasePanel({
   const [quantity, setQuantity] = useState(MIN_QUANTITY);
   const [optionError, setOptionError] = useState<string | undefined>();
   const [notice, setNotice] = useState<Notice | null>(null);
+  const router = useRouter();
 
   const productSoldOut = status === "SOLD_OUT";
   const selected = options.find((option) => option.id === selectedId) ?? null;
@@ -65,9 +68,11 @@ export function ProductPurchasePanel({
   };
 
   const handleBuyNow = () => {
-    if (!requireOption()) return;
-    // 주문서(O-01) 작업에서 실제 동작을 연결합니다.
-    setNotice({ text: "주문 기능은 준비 중입니다.", showCartLink: false });
+    const option = requireOption();
+    if (!option) return;
+    // 장바구니에 담지 않고 이 상품만 주문서로 가져갑니다. (O-01)
+    setBuyNowItem({ productId, optionId: option.id, quantity });
+    router.push("/checkout?from=buynow");
   };
 
   return (
