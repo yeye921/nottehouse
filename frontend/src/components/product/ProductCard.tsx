@@ -19,8 +19,8 @@ export function ProductCard({ href, name, price, imageUrl, soldOut }: ProductCar
           src={imageUrl}
           alt={name}
           className={cn(
-            "h-full w-full transition-transform duration-300 group-hover:scale-105",
-            soldOut && "opacity-50",
+            "h-full w-full transition-opacity duration-300",
+            soldOut ? "opacity-50" : "group-hover:opacity-80",
           )}
         />
         {soldOut && (
@@ -31,7 +31,7 @@ export function ProductCard({ href, name, price, imageUrl, soldOut }: ProductCar
       </div>
       <div className="flex flex-col gap-1">
         <p className="text-sm text-ink">{name}</p>
-        <p className={cn("text-base font-medium", soldOut ? "text-mute" : "text-ink")}>
+        <p className={cn("text-sm font-semibold", soldOut ? "text-mute" : "text-ink")}>
           {formatPrice(price)}
         </p>
       </div>

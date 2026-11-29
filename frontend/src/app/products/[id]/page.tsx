@@ -43,12 +43,12 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
 
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <h1 className="text-xl text-ink">{product.name}</h1>
-            <p className="text-2xl font-medium text-ink">{formatPrice(product.price)}</p>
+            <h1 className="text-lg text-ink">{product.name}</h1>
+            <p className="text-xl font-semibold text-ink">{formatPrice(product.price)}</p>
           </div>
 
           {product.madeToOrder && (
-            <p className="rounded-md bg-point-soft px-4 py-3 text-sm text-ink">
+            <p className="rounded-md bg-point-soft px-4 py-3 text-sm text-point-strong">
               주문 후 제작, 2~3일 내 발송
             </p>
           )}

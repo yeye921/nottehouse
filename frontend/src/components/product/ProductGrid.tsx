@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /** 상품 카드를 놓는 격자. 모바일 2칸, 넓은 화면 3~4칸 */
 export function ProductGrid({ children }: { children: ReactNode }) {
   return (
-    <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 md:gap-x-5 lg:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 md:gap-y-14 lg:grid-cols-4">
       {children}
     </ul>
   );
