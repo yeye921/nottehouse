@@ -17,8 +17,8 @@ const base =
   "disabled:cursor-not-allowed disabled:border-line disabled:bg-surface disabled:text-mute";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-point text-white hover:bg-point-strong",
-  secondary: "border border-line bg-white text-ink hover:bg-surface",
+  primary: "bg-ink text-white hover:bg-ink-soft",
+  secondary: "border border-line bg-white text-ink hover:border-ink",
 };
 
 const sizes: Record<Size, string> = {
