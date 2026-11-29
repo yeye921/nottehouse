@@ -77,7 +77,10 @@ cd backend
 cp .env.example .env
 ```
 
-`.env`의 `DB_PASSWORD`에 아무 문자열이나 넣습니다. 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다. `.env`는 저장소에 올라가지 않습니다.
+`.env`에 값을 넣습니다. `.env`는 저장소에 올라가지 않습니다.
+
+- `DB_PASSWORD`: 아무 문자열이나 넣습니다. 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다.
+- `TOSS_SECRET_KEY`: 토스페이먼츠 개발자센터의 결제위젯 연동 키 중 시크릿 키(`test_gsk_`로 시작)를 넣습니다. `frontend/.env.local`의 클라이언트 키와 짝이 맞아야 결제가 승인됩니다.
 
 ### 실행
 
@@ -98,7 +101,15 @@ docker compose up -d     # 개발용 DB 켜기
 ./gradlew test
 ```
 
-개발용 DB가 켜져 있어야 합니다. 테스트는 같은 DB 안의 `test` 스키마만 쓰므로 개발용 데이터를 건드리지 않습니다.
+개발용 DB가 켜져 있어야 합니다. 테스트는 같은 DB 안의 `test` 스키마만 쓰므로 개발용 데이터를 건드리지 않습니다. 실제 토스를 부르지 않고 가짜 토스로 바꿔 끼워 돌립니다.
+
+### 테스트 결제 해 보기
+
+1. 백엔드와 프론트를 모두 켭니다. 프론트는 `NEXT_PUBLIC_USE_MOCK=false`여야 합니다.
+2. 상품을 골라 주문서에서 "결제하기"를 누르고 토스 테스트 결제창에서 결제를 마칩니다.
+3. "주문이 완료되었습니다" 화면이 나오면 승인까지 된 것입니다. `orders` 테이블의 `status`가 `PAID`, `payment` 테이블의 `status`가 `DONE`인지 DBeaver 등으로 확인할 수 있습니다.
+
+테스트 키로는 실제 돈이 빠져나가지 않습니다.
 
 ### 그 밖의 명령
 
@@ -113,6 +124,7 @@ docker compose up -d     # 개발용 DB 켜기
 | 환경 변수 | 설명 | 쓰는 곳 |
 | --- | --- | --- |
 | `DB_PASSWORD` | DB 계정 `notteroom`의 비밀번호 | 개발(`backend/.env`), 운영 |
+| `TOSS_SECRET_KEY` | 토스페이먼츠 시크릿 키. 결제 승인에 씁니다 | 개발(`backend/.env`), 운영 |
 | `DB_URL` | DB 주소 (`jdbc:postgresql://...`) | 운영 |
 | `SPRING_PROFILES_ACTIVE` | `prod`로 두면 운영 설정을 씁니다. 테스트 상품을 넣지 않습니다 | 운영 |
 
