@@ -1,6 +1,6 @@
 // 카카오(다음) 우편번호 서비스 (O-03). 주소 검색 버튼을 처음 누를 때 스크립트를 불러옵니다.
 
-const SCRIPT_URL = "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+const SCRIPT_URL = "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
 
 type PostcodeData = {
   zonecode: string;

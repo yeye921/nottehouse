@@ -1,24 +1,20 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type { TossPaymentsWidgets } from "@tosspayments/tosspayments-sdk";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { StateMessage } from "@/components/ui/StateMessage";
-import {
-  ApiError,
-  checkCart,
-  createOrder,
-  type CartCheckResponse,
-  type CreateOrderResponse,
-} from "@/lib/api";
+import { ApiError, checkCart, createOrder, type CartCheckResponse } from "@/lib/api";
 import { useCartItems, type CartItem } from "@/lib/cart/store";
 import { savePendingOrder, useBuyNowItem, type CheckoutSource } from "@/lib/checkout/session";
 import { formatPrice } from "@/lib/format";
 import { imageUrl } from "@/lib/image";
 import { openPostcodeSearch } from "@/lib/postcode";
+import { PaymentWidget } from "./PaymentWidget";
 
 type Fields = {
   ordererName: string;
@@ -106,7 +102,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** 주문서 (O-01~O-03, O-05, O-07~O-09, PAY-04) */
+/** 주문서 (O-01~O-03, O-05, O-07~O-09, PAY-01, PAY-04) */
 export function CheckoutView() {
   const source: CheckoutSource =
     useSearchParams().get("from") === "buynow" ? "buynow" : "cart";
@@ -128,7 +124,12 @@ export function CheckoutView() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [created, setCreated] = useState<CreateOrderResponse | null>(null);
+  const [sameAsOrderer, setSameAsOrderer] = useState(false);
+  const [widgets, setWidgets] = useState<TossPaymentsWidgets | null>(null);
+  const handleWidgetReady = useCallback(
+    (instance: TossPaymentsWidgets | null) => setWidgets(instance),
+    [],
+  );
   // 같은 주문서에서 버튼을 여러 번 눌러도 주문이 하나만 만들어지게 하는 고유 값 (PAY-04)
   const idempotencyKey = useRef<string | null>(null);
 
@@ -206,9 +207,21 @@ export function CheckoutView() {
     setErrors((previous) => ({ ...previous, [name]: undefined }));
   };
 
+  // "주문자와 같음"을 켜면 받는 사람 이름·휴대폰은 주문자 정보를 그대로 따라갑니다.
+  const effective: Fields = sameAsOrderer
+    ? { ...fields, recipientName: fields.ordererName, recipientPhone: fields.ordererPhone }
+    : fields;
+
+  const handleSameAsOrderer = (checked: boolean) => {
+    // 끌 때는 따라가던 값을 남겨 두어 이어서 고칠 수 있게 합니다.
+    if (!checked) setFields(effective);
+    setSameAsOrderer(checked);
+    setErrors((previous) => ({ ...previous, recipientName: undefined, recipientPhone: undefined }));
+  };
+
   const inputProps = (name: keyof Fields) => ({
     id: fieldId(name),
-    value: fields[name],
+    value: effective[name],
     error: errors[name],
     disabled: submitting,
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => setField(name, event.target.value),
@@ -233,7 +246,8 @@ export function CheckoutView() {
     event.preventDefault();
     if (submitting) return;
 
-    const nextErrors = validate(fields, orderConfirm, guestPrivacy);
+    if (!widgets) return;
+    const nextErrors = validate(effective, orderConfirm, guestPrivacy);
     setErrors(nextErrors);
     setFormError(null);
     const firstInvalid = FIELD_ORDER.find((name) => nextErrors[name]);
@@ -258,13 +272,13 @@ export function CheckoutView() {
         idempotencyKey: idempotencyKey.current,
         items: requestItems,
         orderer: {
-          name: fields.ordererName.trim(),
-          phone: digitsOnly(fields.ordererPhone),
+          name: effective.ordererName.trim(),
+          phone: digitsOnly(effective.ordererPhone),
           email: fields.ordererEmail.trim(),
         },
         shipping: {
-          recipientName: fields.recipientName.trim(),
-          recipientPhone: digitsOnly(fields.recipientPhone),
+          recipientName: effective.recipientName.trim(),
+          recipientPhone: digitsOnly(effective.recipientPhone),
           postalCode: fields.postalCode,
           address1: fields.address1,
           address2: fields.address2.trim(),
@@ -274,13 +288,29 @@ export function CheckoutView() {
         agreements: { orderConfirm, guestPrivacy },
       });
       savePendingOrder({ orderNumber: order.orderNumber, source, items: requestItems });
-      // 결제위젯(PAY-01)을 붙이면 여기서 결제창을 엽니다.
-      setCreated(order);
+
+      // 서버가 계산한 금액으로 결제창을 엽니다. 성공하면 토스가 성공 화면으로 이동시킵니다.
+      await widgets.setAmount({ currency: "KRW", value: order.totalAmount });
+      await widgets.requestPayment({
+        orderId: order.orderNumber,
+        orderName: order.orderName,
+        successUrl: `${window.location.origin}/checkout/success`,
+        failUrl: `${window.location.origin}/checkout/fail`,
+        customerName: effective.ordererName.trim(),
+        customerEmail: fields.ordererEmail.trim(),
+        customerMobilePhone: digitsOnly(effective.ordererPhone),
+      });
     } catch (error) {
+      // 결제창을 닫았거나 결제 수단·약관을 고르지 않은 경우도 여기로 옵니다.
+      // 다시 시도할 때는 새 주문을 만듭니다. (docs/api.md 주문 생성)
+      idempotencyKey.current = null;
       setFormError(
-        error instanceof ApiError ? error.message : "주문을 만들지 못했습니다. 다시 시도해 주세요.",
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error && error.message
+            ? error.message
+            : "결제를 진행하지 못했습니다. 다시 시도해 주세요.",
       );
-    } finally {
       setSubmitting(false);
     }
   };
@@ -352,12 +382,25 @@ export function CheckoutView() {
         </Section>
 
         <Section title="배송지">
-          <Input label="받는 사람" {...inputProps("recipientName")} />
+          <Checkbox
+            label="주문자와 같음"
+            checked={sameAsOrderer}
+            disabled={submitting}
+            onChange={(event) => handleSameAsOrderer(event.target.checked)}
+          />
+          <Input
+            label="받는 사람"
+            readOnly={sameAsOrderer}
+            className={sameAsOrderer ? "bg-surface" : undefined}
+            {...inputProps("recipientName")}
+          />
           <Input
             label="휴대폰 번호"
             type="tel"
             inputMode="numeric"
             placeholder="01012345678"
+            readOnly={sameAsOrderer}
+            className={sameAsOrderer ? "bg-surface" : undefined}
             {...inputProps("recipientPhone")}
           />
           <div className="flex items-start gap-2">
@@ -396,10 +439,7 @@ export function CheckoutView() {
         </Section>
 
         <Section title="결제 수단">
-          {/* 토스페이먼츠 결제위젯(PAY-01)이 들어갈 자리입니다. */}
-          <p className="rounded-md bg-surface px-4 py-6 text-center text-sm text-sub">
-            결제 수단 선택은 준비 중입니다.
-          </p>
+          <PaymentWidget amount={data.totalAmount} onReady={handleWidgetReady} />
         </Section>
       </div>
 
@@ -457,13 +497,7 @@ export function CheckoutView() {
             {formError}
           </p>
         )}
-        {created && (
-          <p role="status" className="rounded-md bg-point-soft px-4 py-3 text-sm text-ink">
-            주문을 만들었습니다. (주문번호 {created.orderNumber}, {formatPrice(created.totalAmount)})
-            결제창 연결은 준비 중입니다.
-          </p>
-        )}
-        <Button type="submit" size="lg" fullWidth disabled={submitting}>
+        <Button type="submit" size="lg" fullWidth disabled={submitting || !widgets}>
           {submitting ? "처리 중입니다" : `${formatPrice(data.totalAmount)} 결제하기`}
         </Button>
       </section>
