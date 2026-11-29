@@ -16,11 +16,11 @@ export function Footer() {
 
   return (
     <footer className="border-t border-line bg-white">
-      <div className="mx-auto flex max-w-page flex-col gap-4 px-4 py-8">
+      <div className="mx-auto flex max-w-page flex-col gap-4 px-4 py-10">
         <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {site.policyLinks.map((link) => (
             <li key={link.href}>
-              <Link href={link.href} className="text-sm text-ink hover:text-point">
+              <Link href={link.href} className="text-xs text-ink hover:text-point">
                 {link.label}
               </Link>
             </li>

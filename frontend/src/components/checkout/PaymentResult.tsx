@@ -115,7 +115,7 @@ export function PaymentResult() {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-10">
       <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-xl text-ink">주문이 완료되었습니다.</h1>
+        <h1 className="text-lg font-semibold text-ink">주문이 완료되었습니다.</h1>
         <p className="text-sm text-sub">
           {data.madeToOrder
             ? "주문 후 제작하는 상품이 있어 2~3일 내에 발송합니다."
