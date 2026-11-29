@@ -42,6 +42,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_API_BASE_URL` | 백엔드 주소. 뒤에 `/api/...`를 붙여 호출합니다. | `http://localhost:8080` |
 | `NEXT_PUBLIC_IMAGE_BASE_URL` | 이미지 서버 주소. `/images/...` 경로 앞에 붙입니다. | `http://localhost:8080` |
 | `NEXT_PUBLIC_USE_MOCK` | `true`면 서버를 부르지 않고 가짜 데이터를 씁니다. 백엔드가 준비되면 `false`로 바꿉니다. | `true` |
+| `NEXT_PUBLIC_TOSS_CLIENT_KEY` | 토스페이먼츠 결제위젯 연동 키의 클라이언트 키. 시크릿 키는 넣지 않습니다. | `test_gck_...` |
 
 ### 실행
 
