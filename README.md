@@ -59,3 +59,61 @@ npm run dev
 | `npm run build` | 운영용 빌드 |
 | `npm run start` | 빌드한 결과물 실행 (3000번) |
 | `npm run lint` | 코드 검사 |
+
+## 백엔드
+
+Java, Spring Boot, Gradle, Spring Data JPA, PostgreSQL을 씁니다.
+
+### 준비물
+
+- Java 21 (`java -version`으로 확인. 다른 버전이 기본이어도 21이 설치되어 있으면 Gradle이 찾아 씁니다)
+- Docker Desktop (개발용 PostgreSQL을 띄우는 데 씁니다)
+- Gradle은 따로 설치하지 않습니다. 폴더에 들어 있는 `gradlew`를 씁니다.
+
+### 처음 한 번
+
+```bash
+cd backend
+cp .env.example .env
+```
+
+`.env`의 `DB_PASSWORD`에 아무 문자열이나 넣습니다. 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다. `.env`는 저장소에 올라가지 않습니다.
+
+### 실행
+
+Docker Desktop을 켠 뒤 `backend/`에서 실행합니다.
+
+```bash
+docker compose up -d     # 개발용 DB 켜기
+./gradlew bootRun        # 서버 켜기 (8080번)
+```
+
+- 확인: http://localhost:8080/api/products
+- 서버를 켤 때 Flyway가 `src/main/resources/db/migration`의 SQL로 테이블을 만들고, `db/dev`의 테스트 상품(클리커 A~D)을 넣습니다.
+- 프론트를 이 서버에 연결하려면 `frontend/.env.local`의 `NEXT_PUBLIC_USE_MOCK`을 `false`로 바꾸고 프론트 개발 서버를 다시 켭니다.
+
+### 테스트
+
+```bash
+./gradlew test
+```
+
+개발용 DB가 켜져 있어야 합니다. 테스트는 같은 DB 안의 `test` 스키마만 쓰므로 개발용 데이터를 건드리지 않습니다.
+
+### 그 밖의 명령
+
+| 명령 | 설명 |
+| --- | --- |
+| `docker compose down` | 개발용 DB 끄기 (데이터는 남습니다) |
+| `docker compose down -v` | 개발용 DB를 데이터까지 지우기 |
+| `./gradlew bootJar` | 운영용 실행 파일 만들기 (`build/libs/`) |
+
+### 설정
+
+| 환경 변수 | 설명 | 쓰는 곳 |
+| --- | --- | --- |
+| `DB_PASSWORD` | DB 계정 `notteroom`의 비밀번호 | 개발(`backend/.env`), 운영 |
+| `DB_URL` | DB 주소 (`jdbc:postgresql://...`) | 운영 |
+| `SPRING_PROFILES_ACTIVE` | `prod`로 두면 운영 설정을 씁니다. 테스트 상품을 넣지 않습니다 | 운영 |
+
+DB 이름(`notteroom_dev`), 계정(`notteroom`), PostgreSQL 버전(15)은 사내 서버에 맞춘 값입니다. 사내 서버의 개발 DB를 받으면 `application.yml`의 주소만 바꿉니다.
