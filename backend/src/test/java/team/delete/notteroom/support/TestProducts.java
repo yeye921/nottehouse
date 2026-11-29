@@ -1,0 +1,37 @@
+package team.delete.notteroom.support;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/** 테스트가 쓰는 상품 데이터를 test 스키마에 직접 넣고 지웁니다. */
+public final class TestProducts {
+
+	private TestProducts() {
+	}
+
+	public static void clear(JdbcTemplate jdbc) {
+		jdbc.update("delete from product_image");
+		jdbc.update("delete from product_option");
+		jdbc.update("delete from product");
+	}
+
+	public static void product(JdbcTemplate jdbc, long id, String name, int price, String status,
+			boolean madeToOrder, int displayOrder) {
+		jdbc.update("""
+				insert into product (id, name, price, description, made_to_order, status, display_order)
+				values (?, ?, ?, ?, ?, ?, ?)
+				""", id, name, price, name + " 설명", madeToOrder, status, displayOrder);
+	}
+
+	public static void option(JdbcTemplate jdbc, long id, long productId, String name, int extraPrice,
+			boolean soldOut, int displayOrder) {
+		jdbc.update("""
+				insert into product_option (id, product_id, name, extra_price, sold_out, display_order)
+				values (?, ?, ?, ?, ?, ?)
+				""", id, productId, name, extraPrice, soldOut, displayOrder);
+	}
+
+	public static void image(JdbcTemplate jdbc, long productId, String path, String kind, int displayOrder) {
+		jdbc.update("insert into product_image (product_id, path, kind, display_order) values (?, ?, ?, ?)",
+				productId, path, kind, displayOrder);
+	}
+}
