@@ -1,0 +1,14 @@
+# 운영에서 덮어쓰는 값. SPRING_PROFILES_ACTIVE=prod 로 켭니다.
+spring:
+  datasource:
+    url: ${DB_URL}
+  flyway:
+    locations: classpath:db/migration
+
+notteroom:
+  cors:
+    # 운영에서는 프론트와 같은 주소로 묶이므로 허용할 주소가 없습니다.
+    allowed-origins: ""
+  images:
+    # 상품 사진을 어디서 내려줄지는 사진 업로드(A-03)를 만들 때 정합니다. (docs/api.md 미정 사항)
+    dir: ""
