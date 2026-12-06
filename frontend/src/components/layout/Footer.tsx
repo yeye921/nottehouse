@@ -20,7 +20,11 @@ export function Footer() {
         <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {site.policyLinks.map((link) => (
             <li key={link.href}>
-              <Link href={link.href} className="text-xs text-ink hover:text-point">
+              <Link
+                href={link.href}
+                // 개인정보처리방침은 다른 정책과 구분되게 굵게 보이도록 안내되어 있어 굵게 둡니다.
+                className={`text-xs text-ink hover:text-point ${link.href === "/privacy" ? "font-semibold" : ""}`}
+              >
                 {link.label}
               </Link>
             </li>
