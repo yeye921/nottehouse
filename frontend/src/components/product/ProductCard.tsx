@@ -14,7 +14,7 @@ type ProductCardProps = {
 export function ProductCard({ href, name, price, imageUrl, soldOut }: ProductCardProps) {
   return (
     <Link href={href} className="group flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-surface">
+      <div className="relative aspect-4/5 overflow-hidden rounded-lg bg-surface">
         <ProductImage
           src={imageUrl}
           alt={name}

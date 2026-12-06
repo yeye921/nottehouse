@@ -6,7 +6,7 @@ export function ProductDetailSkeleton() {
       aria-label="상품을 불러오는 중입니다"
       className="flex animate-pulse flex-col gap-6 md:grid md:grid-cols-2 md:gap-10"
     >
-      <div className="-mx-4 aspect-square bg-surface md:mx-0 md:rounded-lg" />
+      <div className="-mx-4 aspect-4/5 bg-surface md:mx-0 md:rounded-lg" />
       <div className="flex flex-col gap-4">
         <div className="h-7 w-1/2 rounded-sm bg-surface" />
         <div className="h-7 w-1/3 rounded-sm bg-surface" />

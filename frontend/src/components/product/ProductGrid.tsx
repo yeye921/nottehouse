@@ -16,7 +16,7 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
       <ProductGrid>
         {Array.from({ length: count }, (_, index) => (
           <li key={index} className="flex animate-pulse flex-col gap-3">
-            <div className="aspect-square rounded-lg bg-surface" />
+            <div className="aspect-4/5 rounded-lg bg-surface" />
             <div className="flex flex-col gap-2">
               <div className="h-4 w-2/3 rounded-sm bg-surface" />
               <div className="h-4 w-1/3 rounded-sm bg-surface" />

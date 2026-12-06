@@ -19,7 +19,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   };
 
   if (images.length === 0) {
-    return <div className="aspect-square bg-surface md:rounded-lg" />;
+    return <div className="aspect-4/5 bg-surface md:rounded-lg" />;
   }
 
   return (
@@ -29,7 +29,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:rounded-lg"
       >
         {images.map((src, index) => (
-          <li key={src} className="aspect-square w-full shrink-0 snap-center">
+          <li key={src} className="aspect-4/5 w-full shrink-0 snap-center">
             <ProductImage
               src={src}
               alt={`${productName} 사진 ${index + 1}`}
