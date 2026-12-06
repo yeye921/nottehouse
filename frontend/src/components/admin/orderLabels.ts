@@ -1,4 +1,4 @@
-import type { AdminListedOrderStatus, AdminOrderStatus, Courier } from "@/lib/api";
+import type { AdminListedOrderStatus, AdminOrderStatus } from "@/lib/api";
 
 /** 주문 상태 이름 (docs/spec.md 9. 주문 상태) */
 export const orderStatusLabel: Record<AdminOrderStatus, string> = {
@@ -22,11 +22,4 @@ export const listedStatuses: AdminListedOrderStatus[] = [
   "CONFIRMING",
 ];
 
-export const courierLabel: Record<Courier, string> = {
-  CJ_LOGISTICS: "CJ대한통운",
-  EPOST: "우체국택배",
-  HANJIN: "한진택배",
-  LOTTE: "롯데택배",
-  LOGEN: "로젠택배",
-  OTHER: "기타",
-};
+export { cancelReasonLabel, courierLabel } from "@/lib/order-labels";

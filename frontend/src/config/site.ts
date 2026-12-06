@@ -16,6 +16,8 @@ export const site = {
     mailOrderNumber: "(통신판매업 신고번호 확정 전)",
     hostingProvider: "(호스팅 제공자 확정 전)",
   },
+  /** 발송 후 반품·교환을 받을 문의 채널. 정해지면 이 값만 고칩니다. (PAY-09) */
+  returnInquiry: "(문의 채널 확정 전)",
   policyLinks: [
     { href: "/terms", label: "이용약관" },
     { href: "/privacy", label: "개인정보처리방침" },
