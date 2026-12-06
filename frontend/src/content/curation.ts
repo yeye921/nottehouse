@@ -1,5 +1,6 @@
 /**
  * 첫 화면 위쪽 슬라이드에 보여줄 큐레이션. 순서대로 넘어갑니다.
+ * 지금은 무드등 한 장으로 고정했습니다. 한 장이면 화살표·점·자동 넘김이 나오지 않습니다.
  * 사진은 public/curation/ 에 넣습니다. /images/ 아래는 서버에서 백엔드로 넘어가므로 쓰지 않습니다.
  * href 는 상품을 등록한 뒤 해당 상품 주소(/products/번호)로 바꿉니다.
  */
@@ -29,30 +30,6 @@ export const curationSlides: CurationSlide[] = [
       src: "/curation/mood-lamp.jpg",
       alt: "어두운 책상 위에 불을 켠 집 모양 무드등",
       position: "50% 62%",
-    },
-  },
-  {
-    eyebrow: "CLICKER",
-    title: "붕어빵을\n꾹 눌러 보세요",
-    description: "붕어빵 틀 모양 클리커.\n누를 때마다 딸깍 소리가 납니다.",
-    linkLabel: "붕어빵 클리커 보러 가기",
-    href: "/#products",
-    image: {
-      src: "/curation/bungeoppang-clicker.jpg",
-      alt: "검은 붕어빵 틀 위에 붕어빵 두 개가 올라간 클리커",
-      position: "28% 50%",
-    },
-  },
-  {
-    eyebrow: "CLICKER",
-    title: "곰 머리를\n꾹 눌러 보세요",
-    description: "나무 욕조에 들어간 곰 클리커.\n누르면 물속으로 쏙 들어갔다 올라옵니다.",
-    linkLabel: "욕조 곰 클리커 보러 가기",
-    href: "/#products",
-    image: {
-      src: "/curation/bath-bear-clicker.jpg",
-      alt: "나무 욕조에 들어가 머리에 귤을 올린 곰 클리커",
-      position: "30% 50%",
     },
   },
 ];
