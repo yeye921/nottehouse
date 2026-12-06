@@ -37,12 +37,11 @@ export const featuredCards: FeaturedCard[] = [
   },
   {
     productId: 3,
-    badge: "BEST",
-    eyebrow: "Bath Bear Clicker",
-    title: "머리를 누르면 물속으로 쏙,\n욕조 곰 클리커",
+    eyebrow: "Ice Clicker",
+    title: "얼음 여섯 조각을 하나씩 딸깍,\n얼음 클리커",
     image: {
-      src: "/curation/bath-bear-photo.jpg",
-      alt: "나무 욕조에 들어가 머리에 귤을 올린 곰 클리커",
+      src: "/curation/ice-photo.jpg",
+      alt: "흰 받침 위에 투명한 얼음 조각 여섯 개가 놓인 클리커",
     },
   },
   {
