@@ -26,3 +26,6 @@ build/
 # TypeScript
 next-env.d.ts
 *.tsbuildinfo
+
+# 관리자가 올린 사진 (개발용, backend/uploads)
+backend/uploads/
