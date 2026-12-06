@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { ApiError, getAdminProduct, type AdminProductDetail } from "@/lib/api";
+import { AdminProductDelete } from "./AdminProductDelete";
 import { ProductForm } from "./ProductForm";
 
 type State =
@@ -85,6 +86,7 @@ export function AdminProductEditor() {
       )}
       {/* 상품이 바뀌면 입력 내용을 새로 채웁니다. */}
       <ProductForm key={state.product.id} product={state.product} />
+      <AdminProductDelete productId={state.product.id} productName={state.product.name} />
     </div>
   );
 }

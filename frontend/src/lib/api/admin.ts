@@ -44,6 +44,11 @@ export function updateAdminProduct(id: number, body: AdminProductRequest): Promi
   return request<AdminProductDetail>(`/api/admin/products/${id}`, { method: "PUT", body });
 }
 
+/** 상품 삭제 (A-13). 서버는 삭제 표시만 하고 지난 주문 기록은 남깁니다. */
+export function deleteAdminProduct(id: number): Promise<void> {
+  return request<void>(`/api/admin/products/${id}`, { method: "DELETE" });
+}
+
 /** 사진 한 장 올리기 (A-03) */
 export function uploadImage(file: File): Promise<UploadResponse> {
   const formData = new FormData();
