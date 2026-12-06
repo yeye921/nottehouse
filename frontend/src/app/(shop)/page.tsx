@@ -12,7 +12,7 @@ export default function HomePage() {
     <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-16 pt-2 md:pb-24 md:pt-4">
       <CurationSlider slides={curationSlides} />
       <section id="products" className="mt-16 scroll-mt-24 md:mt-28">
-        <h2 className="mb-6 font-serif text-xl text-ink md:mb-8 md:text-2xl">전체 상품</h2>
+        <h2 className="mb-6 text-xl font-semibold tracking-[-0.03em] text-ink md:mb-8 md:text-2xl">전체 상품</h2>
         <Suspense fallback={<ProductGridSkeleton />}>
           <ProductList />
         </Suspense>

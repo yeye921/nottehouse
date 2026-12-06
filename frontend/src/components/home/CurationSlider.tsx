@@ -77,8 +77,8 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
               />
             </div>
             <div className="flex flex-col items-start pt-6 md:pl-6 md:pt-0">
-              <p className="font-display text-xs tracking-widest text-point">{slide.eyebrow}</p>
-              <h2 className="mt-3 whitespace-pre-line font-serif text-2xl text-ink md:text-3xl">
+              <p className="text-xs font-medium tracking-widest text-point">{slide.eyebrow}</p>
+              <h2 className="mt-3 whitespace-pre-line text-2xl font-semibold tracking-[-0.03em] text-ink md:text-3xl">
                 {slide.title}
               </h2>
               <p className="mt-3 whitespace-pre-line text-sm text-sub">{slide.description}</p>
