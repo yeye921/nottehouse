@@ -189,8 +189,8 @@ export function AdminOrderDetail() {
   };
 
   const handleRejectCancel = () => {
-    if (!window.confirm("취소 요청을 되돌려 신청 전 상태로 돌릴까요?")) return;
-    void runCancelAction(() => rejectCancel(order.orderNumber), "취소 요청을 되돌렸습니다.");
+    if (!window.confirm("취소 요청을 거절하고 신청 전 상태로 돌릴까요?\n고객 화면에도 원래 상태로 보입니다.")) return;
+    void runCancelAction(() => rejectCancel(order.orderNumber), "취소 요청을 거절했습니다.");
   };
 
   const handleBack = () => {
@@ -237,7 +237,7 @@ export function AdminOrderDetail() {
                 취소 승인
               </Button>
               <Button variant="secondary" onClick={handleRejectCancel} disabled={saving}>
-                취소 요청 되돌리기
+                취소 거절
               </Button>
             </div>
           </div>
