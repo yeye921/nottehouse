@@ -1,0 +1,7 @@
+# 이미지에 담지 않는 것. 비밀값(.env*)과 PC에서 만든 결과물입니다.
+.env*
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
