@@ -81,7 +81,7 @@ export function AdminProductList() {
             <li key={product.id} className="border-b border-line">
               <Link
                 href={`/admin/products/${product.id}`}
-                className="flex items-center gap-3 py-3 hover:bg-surface"
+                className="flex items-center gap-3 px-3 py-3 hover:bg-surface"
               >
                 <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-surface">
                   {product.thumbnailUrl && (

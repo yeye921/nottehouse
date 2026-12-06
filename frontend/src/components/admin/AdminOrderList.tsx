@@ -193,7 +193,7 @@ export function AdminOrderList() {
               <li key={order.orderNumber} className="border-b border-line">
                 <Link
                   href={`/admin/orders/${order.orderNumber}`}
-                  className="flex items-start justify-between gap-3 py-3 hover:bg-surface"
+                  className="flex items-start justify-between gap-3 px-3 py-3 hover:bg-surface"
                 >
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <p className="text-sm text-ink">
