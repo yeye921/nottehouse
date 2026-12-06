@@ -26,6 +26,11 @@ type RequestOptions = {
   formData?: FormData;
 };
 
+/** 브라우저는 화면과 같은 주소의 /api 를, Next 서버는 백엔드 주소를 직접 부릅니다. */
+function baseUrl(): string {
+  return typeof window === "undefined" ? env.serverApiBaseUrl : "";
+}
+
 const NETWORK_ERROR_MESSAGE = "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.";
 const CSRF_COOKIE = "XSRF-TOKEN";
 
@@ -42,7 +47,7 @@ async function csrfToken(): Promise<string> {
   const existing = readCookie(CSRF_COOKIE);
   if (existing) return existing;
   try {
-    await fetch(`${env.apiBaseUrl}/api/admin/csrf`, { credentials: "include" });
+    await fetch(`${baseUrl()}/api/admin/csrf`, { credentials: "include" });
   } catch {
     throw new ApiError(0, "NETWORK_ERROR", NETWORK_ERROR_MESSAGE);
   }
@@ -61,7 +66,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 
   let response: Response;
   try {
-    response = await fetch(`${env.apiBaseUrl}${path}`, {
+    response = await fetch(`${baseUrl()}${path}`, {
       method,
       headers,
       body: formData ?? (body === undefined ? undefined : JSON.stringify(body)),
