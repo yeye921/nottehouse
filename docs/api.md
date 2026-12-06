@@ -26,6 +26,7 @@
 | 상품 목록, 상품 상세 | Next 서버 (서버 → 서버) | 고객의 쿠키가 따라가지 않습니다 |
 | 장바구니 확인 | 고객의 브라우저 | |
 | 주문 생성, 결제 승인 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
+| 관리자 API 전체 | 관리자의 브라우저 | 관리자 세션 쿠키와 CSRF 토큰이 함께 갑니다. `NEXT_PUBLIC_USE_MOCK`과 상관없이 항상 실제 서버를 부릅니다 |
 
 - 프론트는 환경 변수 `NEXT_PUBLIC_API_BASE_URL` 뒤에 `/api/...`를 붙여 부릅니다. 운영에서는 nginx 주소, 개발에서는 `http://localhost:8080`입니다.
 - 프론트는 브라우저에서 부르는 요청에 쿠키를 함께 보냅니다(`credentials: include`).
@@ -385,6 +386,180 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 오류가 나면 화면은 `message`를 보여주고 주문서로 돌아가게 합니다. 다시 시도할 때는 새 주문을 만듭니다.
 
+## 관리자 공통
+
+관리자 화면(`/admin/...`)이 쓰는 API는 모두 `/api/admin/`으로 시작합니다. 고객 계정과 분리된 관리자 계정으로 로그인해야 부를 수 있습니다. (A-01)
+
+- 서버는 로그인에 성공하면 세션 쿠키(`JSESSIONID`, HttpOnly)를 내려줍니다. 2시간 동안 요청이 없으면 로그인이 풀립니다.
+- 로그인하지 않았거나 로그인이 풀린 상태로 부르면 401 `LOGIN_REQUIRED`입니다. 프론트는 관리자 로그인 화면으로 보냅니다.
+- 다른 사이트가 관리자 몰래 요청을 보내지 못하게, `GET`이 아닌 관리자 요청에는 CSRF 토큰이 필요합니다.
+    - 서버는 `/api/admin/` 요청에 응답할 때 `XSRF-TOKEN` 쿠키를 내려줍니다. 이 쿠키는 화면의 스크립트가 읽을 수 있습니다.
+    - 프론트는 `GET`이 아닌 관리자 요청에 이 쿠키 값을 `X-XSRF-TOKEN` 헤더로 담아 보냅니다. 쿠키가 아직 없으면 먼저 `GET /api/admin/csrf`를 부릅니다.
+    - 토큰이 없거나 틀리면 403 `CSRF_INVALID`입니다. 프론트는 "화면을 새로고침한 뒤 다시 시도해 주세요"를 보여줍니다.
+- 첫 관리자 계정은 서버가 켜질 때 만들어집니다. 관리자가 한 명도 없으면 환경 변수 `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_PASSWORD`로 계정을 만듭니다. 관리자 가입 화면은 없습니다.
+
+## 관리자 로그인
+
+`POST /api/admin/login` — 기능 A-01
+
+요청
+
+```json
+{ "username": "admin", "password": "비밀번호" }
+```
+
+응답 (200)
+
+```json
+{ "username": "admin" }
+```
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 401 | `LOGIN_FAILED` | 아이디가 없거나 비밀번호가 틀림. 어느 쪽인지는 알려주지 않습니다 |
+| 429 | `ACCOUNT_LOCKED` | 5회 연속 실패해 잠긴 상태. 마지막 실패 후 10분이 지나면 풀립니다 |
+
+- 서버는 잠긴 동안에는 맞는 비밀번호가 와도 로그인시키지 않습니다. 로그인에 성공하면 실패 횟수를 0으로 되돌립니다.
+- 로그인에 성공하면 서버는 세션을 새로 만듭니다.
+
+`POST /api/admin/logout` — 세션을 끝냅니다. 응답은 204(본문 없음)입니다. 로그인하지 않은 상태로 불러도 204입니다.
+
+`GET /api/admin/me` — 로그인 상태 확인. 로그인했으면 200 `{ "username": "admin" }`, 아니면 401 `LOGIN_REQUIRED`입니다.
+
+`GET /api/admin/csrf` — CSRF 토큰 쿠키만 내려줍니다. 응답은 204입니다. 로그인하지 않아도 부를 수 있습니다.
+
+## 관리자 상품 목록
+
+`GET /api/admin/products` — 기능 A-02
+
+숨김 상품까지 모두 노출 순서대로 돌려줍니다.
+
+```json
+{
+  "products": [
+    {
+      "id": 1,
+      "name": "클리커 A",
+      "price": 19000,
+      "status": "ON_SALE",
+      "madeToOrder": true,
+      "displayOrder": 1,
+      "thumbnailUrl": "/images/uploads/2026/12/3f1c9a2e.jpg",
+      "optionCount": 3
+    }
+  ]
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| status | `ON_SALE`(판매 중), `SOLD_OUT`(품절), `HIDDEN`(숨김) |
+| displayOrder | 노출 순서. 작을수록 앞. 같으면 먼저 만든 상품이 앞 |
+| thumbnailUrl | 첫 번째 대표 사진. 없으면 빈 문자열 |
+| optionCount | 지운 옵션을 뺀 옵션 수 |
+
+## 관리자 상품 상세
+
+`GET /api/admin/products/{id}` — 기능 A-02, A-03, A-04
+
+```json
+{
+  "id": 1,
+  "name": "클리커 A",
+  "price": 19000,
+  "description": "누르면 딸깍 소리가 나는 클리커입니다.",
+  "status": "ON_SALE",
+  "madeToOrder": true,
+  "displayOrder": 1,
+  "mainImages": ["/images/uploads/2026/12/3f1c9a2e.jpg"],
+  "detailImages": ["/images/uploads/2026/12/8b07d4c1.jpg"],
+  "options": [
+    { "id": 11, "name": "HMX V0-T", "extraPrice": 0, "soldOut": false },
+    { "id": 12, "name": "카일 박스 백축", "extraPrice": 1000, "soldOut": true }
+  ]
+}
+```
+
+- `mainImages`, `detailImages`, `options`는 화면에 보이는 순서대로입니다. 옵션은 지운 것을 빼고 돌려줍니다.
+- 없는 상품이면 404 `PRODUCT_NOT_FOUND`입니다. 숨김 상품도 돌려줍니다.
+
+## 관리자 상품 등록·수정
+
+`POST /api/admin/products` (등록), `PUT /api/admin/products/{id}` (수정) — 기능 A-02, A-03, A-04
+
+상품의 기본 정보, 사진 순서, 옵션을 한 번에 보냅니다. 두 API의 요청 형태는 같습니다.
+
+```json
+{
+  "name": "클리커 A",
+  "price": 19000,
+  "description": "누르면 딸깍 소리가 나는 클리커입니다.",
+  "status": "ON_SALE",
+  "madeToOrder": true,
+  "displayOrder": 1,
+  "mainImages": ["/images/uploads/2026/12/3f1c9a2e.jpg"],
+  "detailImages": [],
+  "options": [
+    { "id": 11, "name": "HMX V0-T", "extraPrice": 0, "soldOut": false },
+    { "id": null, "name": "새 스위치", "extraPrice": 500, "soldOut": false }
+  ]
+}
+```
+
+| 칸 | 규칙 |
+| --- | --- |
+| name | 1~100자 |
+| price | 0~10,000,000 (원) |
+| description | 5,000자 이하. 비워도 됩니다(빈 문자열) |
+| status | `ON_SALE`, `SOLD_OUT`, `HIDDEN` |
+| displayOrder | 0~9,999 |
+| mainImages | 사진 업로드가 돌려준 경로. 10장 이하. 숨김이 아니면 1장 이상 |
+| detailImages | 사진 업로드가 돌려준 경로. 20장 이하 |
+| options | 1개 이상 50개 이하. 배열 순서가 화면 순서가 됩니다 |
+| options[].id | 이미 있는 옵션이면 그 ID, 새 옵션이면 `null` |
+| options[].name | 1~100자. 한 상품 안에서 겹칠 수 없습니다 |
+| options[].extraPrice | 0~1,000,000 (원) |
+
+응답: 등록은 201, 수정은 200이며 본문은 "관리자 상품 상세"와 같습니다.
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 위 규칙에 맞지 않음. `message`에 어느 칸인지 적습니다 |
+| 404 | `PRODUCT_NOT_FOUND` | 수정하려는 상품이 없음 |
+
+- 서버는 요청에 없는 기존 옵션을 지웁니다. 주문된 적 있는 옵션은 주문 기록을 지키려고 실제로 지우지 않고 감춥니다. 감춘 옵션은 고객 화면에 나오지 않고, 장바구니 확인에서는 `NOT_FOUND`가 되며, 주문할 수 없습니다.
+- 다른 상품의 옵션 ID나 지운 옵션 ID를 보내면 400입니다.
+- 상품은 지우지 않습니다. 팔지 않을 상품은 `HIDDEN`으로 둡니다.
+- 가격이나 옵션을 바꿔도 이미 들어온 주문의 금액과 이름은 바뀌지 않습니다.
+
+## 사진 업로드
+
+`POST /api/admin/uploads` — 기능 A-03
+
+`multipart/form-data`로 `file` 칸에 사진 한 장을 담아 보냅니다.
+
+응답 (201)
+
+```json
+{ "path": "/images/uploads/2026/12/3f1c9a2e-5b7d-4e8a-9c21-7d4e5f6a8b90.jpg" }
+```
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `FILE_TOO_LARGE` | 5MB를 넘음 |
+| 400 | `INVALID_IMAGE` | JPG, PNG, WebP가 아님 (파일 이름이 아니라 내용으로 판단합니다) |
+| 503 | `UPLOAD_UNAVAILABLE` | 사진 저장 위치가 설정되지 않음 (운영 서버의 저장 위치는 아직 정하지 않았습니다) |
+
+- 서버는 사진을 줄이거나 형식을 바꾸지 않고 그대로 저장합니다. SVG는 그림 안에 실행 코드를 넣을 수 있어 받지 않습니다.
+- 올리기만 하고 상품에 저장하지 않은 사진은 그대로 남습니다.
+- 프론트는 올리기 전에 크기와 형식을 먼저 확인해 안내하지만, 서버도 다시 확인합니다.
+
 ## 미정 사항
 
 아직 정하지 않은 것입니다. 정해지면 이 표에서 지우고 해당 항목으로 옮깁니다.
@@ -394,5 +569,5 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 운영에서 상품 사진을 두는 곳 | 개발에서는 Spring이 `backend/dev-data/images` 폴더를 `/images/**`로 내려줍니다. 운영에서 사진을 어디에 저장하고 누가 내려줄지는 사진 업로드(A-03)를 만들 때 정합니다 | 백엔드 |
 | 남은 "결제 대기" 주문 정리 | 결제까지 가지 못한 주문을 일정 시간 뒤에 지우거나 실패로 바꿀지 | 백엔드 |
 | 결제창에서 취소한 경우 | 지금은 서버에 알리는 API가 없습니다. 주문은 "결제 대기"로 남습니다 | 함께 |
-| 로그인 세션 쿠키 | 쿠키 이름, 유효 시간, 로그인이 풀렸을 때의 응답. 회원 화면을 만들 때 프론트가 알아야 합니다 | 백엔드 |
+| 고객 로그인 세션 쿠키 | 고객 로그인의 유효 시간과 로그인이 풀렸을 때의 응답. 관리자 세션은 "관리자 공통"에 정했습니다 | 백엔드 |
 | 요청 횟수 제한에 걸렸을 때 | 429와 함께 얼마 뒤에 다시 시도할 수 있는지 알려줄지 | 백엔드 |
