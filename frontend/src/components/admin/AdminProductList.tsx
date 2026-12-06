@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -18,6 +19,7 @@ type State =
 
 /** 관리자 상품 목록 (A-02) */
 export function AdminProductList() {
+  const justDeleted = useSearchParams().get("deleted") === "1";
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -46,6 +48,12 @@ export function AdminProductList() {
         <h1 className="text-lg font-semibold text-ink">상품</h1>
         <ButtonLink href="/admin/products/new">새 상품 등록</ButtonLink>
       </div>
+
+      {justDeleted && (
+        <p role="status" className="rounded-md bg-point-soft px-4 py-3 text-sm text-point-strong">
+          상품을 삭제했습니다.
+        </p>
+      )}
 
       {state.status === "loading" && (
         <p role="status" className="py-16 text-center text-sm text-sub">
@@ -108,7 +116,6 @@ export function AdminProductList() {
                   >
                     {statusLabel[product.status]}
                   </span>
-                  <span className="text-xs text-mute">순서 {product.displayOrder}</span>
                 </div>
               </Link>
             </li>

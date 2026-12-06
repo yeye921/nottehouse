@@ -1,6 +1,7 @@
 package team.delete.notteroom.product.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -210,9 +211,56 @@ class AdminProductApiTest {
 	}
 
 	@Test
+	void 상품을_삭제하면_어디에도_나오지_않고_주문_기록은_남는다() throws Exception {
+		JsonNode product = created(body("ON_SALE", TWO_OPTIONS.replace("\"soldOut\":true", "\"soldOut\":false")));
+		long id = product.path("id").asLong();
+		long option = product.path("options").get(0).path("id").asLong();
+		long kept = created(body("ON_SALE", TWO_OPTIONS).replace("클리커 E", "클리커 F")).path("id").asLong();
+		String item = "{\"productId\":%d,\"optionId\":%d,\"quantity\":1}".formatted(id, option);
+		mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(TestOrders.body("d1", item)))
+				.andExpect(status().isCreated());
+
+		mvc.perform(admin.apply(delete("/api/admin/products/" + id))).andExpect(status().isNoContent());
+
+		// 주문이 가리키므로 행은 남고 삭제 표시만 됩니다.
+		assertThat(jdbc.queryForObject("select deleted from product where id = ?", Boolean.class, id)).isTrue();
+		assertThat(jdbc.queryForObject("select count(*) from order_item where product_id = ?", Integer.class, id))
+				.isEqualTo(1);
+
+		mvc.perform(admin.apply(get("/api/admin/products")))
+				.andExpect(jsonPath("$.products.length()").value(1))
+				.andExpect(jsonPath("$.products[0].id").value(kept));
+		mvc.perform(admin.apply(get("/api/admin/products/" + id))).andExpect(status().isNotFound());
+		mvc.perform(get("/api/products")).andExpect(jsonPath("$.products.length()").value(1));
+		mvc.perform(get("/api/products/" + id)).andExpect(status().isNotFound());
+		mvc.perform(post("/api/cart/check").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"items\":[" + item + "]}"))
+				.andExpect(jsonPath("$.items[0].unavailableReason").value("NOT_FOUND"));
+		mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(TestOrders.body("d2", item)))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ITEM_UNAVAILABLE"));
+
+		// 지운 상품은 다시 지우거나 고칠 수 없습니다.
+		mvc.perform(admin.apply(delete("/api/admin/products/" + id)))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+		update(id, body("ON_SALE", TWO_OPTIONS)).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 로그인하지_않으면_삭제할_수_없다() throws Exception {
+		long id = created(body("ON_SALE", TWO_OPTIONS)).path("id").asLong();
+
+		mvc.perform(delete("/api/admin/products/" + id)).andExpect(status().is4xxClientError());
+
+		assertThat(jdbc.queryForObject("select deleted from product where id = ?", Boolean.class, id)).isFalse();
+	}
+
+	@Test
 	void 없는_상품은_404다() throws Exception {
 		update(999999, body("ON_SALE", TWO_OPTIONS)).andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
 		mvc.perform(admin.apply(get("/api/admin/products/999999"))).andExpect(status().isNotFound());
+		mvc.perform(admin.apply(delete("/api/admin/products/999999"))).andExpect(status().isNotFound());
 	}
 }

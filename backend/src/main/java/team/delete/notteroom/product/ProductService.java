@@ -28,7 +28,7 @@ public class ProductService {
 
 	/** 판매 중·품절 상품을 노출 순서대로 (P-01, P-04) */
 	public ProductListResponse list() {
-		List<Product> visible = products.findByStatusNotOrderByDisplayOrderAscIdAsc(ProductStatus.HIDDEN);
+		List<Product> visible = products.findByStatusNotAndDeletedFalseOrderByDisplayOrderAscIdAsc(ProductStatus.HIDDEN);
 		Map<Long, String> thumbnails = thumbnailsOf(visible.stream().map(Product::getId).toList());
 		return new ProductListResponse(visible.stream()
 				.map(product -> new ProductListResponse.Item(product.getId(), product.getName(),
@@ -39,7 +39,7 @@ public class ProductService {
 
 	/** 상품 상세와 옵션 (P-02~P-05). 없거나 숨김이면 404 */
 	public ProductDetailResponse detail(Long id) {
-		Product product = products.findByIdAndStatusNot(id, ProductStatus.HIDDEN)
+		Product product = products.findByIdAndStatusNotAndDeletedFalse(id, ProductStatus.HIDDEN)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다."));
 		List<ProductImage> productImages = images.findByProductIdOrderByDisplayOrderAscIdAsc(id);
 		return new ProductDetailResponse(product.getId(), product.getName(), product.getPrice(),

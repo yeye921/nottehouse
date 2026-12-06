@@ -47,7 +47,7 @@ public class CartService {
 		List<CartCheckRequest.Item> requested = validated(request);
 
 		List<Long> productIds = requested.stream().map(CartCheckRequest.Item::productId).distinct().toList();
-		Map<Long, Product> productById = products.findByIdInAndStatusNot(productIds, ProductStatus.HIDDEN).stream()
+		Map<Long, Product> productById = products.findByIdInAndStatusNotAndDeletedFalse(productIds, ProductStatus.HIDDEN).stream()
 				.collect(Collectors.toMap(Product::getId, Function.identity()));
 		Map<Long, ProductOption> optionById = options
 				.findAllById(requested.stream().map(CartCheckRequest.Item::optionId).distinct().toList()).stream()

@@ -3,6 +3,7 @@ export {
   adminLogout,
   approveCancel,
   createAdminProduct,
+  deleteAdminProduct,
   getAdminMe,
   getAdminOrder,
   getAdminOrders,
