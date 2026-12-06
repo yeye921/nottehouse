@@ -6,3 +6,8 @@ export function imageUrl(path: string): string {
   if (env.useMock) return path;
   return `${env.imageBaseUrl}${path}`;
 }
+
+/** 관리자 화면의 사진 주소. 관리자 화면은 가짜 데이터 설정과 상관없이 항상 서버의 사진을 씁니다. */
+export function adminImageUrl(path: string): string {
+  return `${env.imageBaseUrl}${path}`;
+}

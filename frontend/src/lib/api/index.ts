@@ -1,3 +1,13 @@
+export {
+  adminLogin,
+  adminLogout,
+  createAdminProduct,
+  getAdminMe,
+  getAdminProduct,
+  getAdminProducts,
+  updateAdminProduct,
+  uploadImage,
+} from "./admin";
 export { ApiError } from "./client";
 export { checkCart } from "./cart";
 export { createOrder } from "./orders";

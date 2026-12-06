@@ -133,3 +133,63 @@ export type ConfirmPaymentResponse = {
   approvedAt: string | null;
   madeToOrder: boolean;
 };
+
+// 관리자 (docs/api.md 관리자 공통 ~ 사진 업로드)
+
+export type AdminProductStatus = "ON_SALE" | "SOLD_OUT" | "HIDDEN";
+
+export type AdminMe = {
+  username: string;
+};
+
+export type AdminProductSummary = {
+  id: number;
+  name: string;
+  price: number;
+  status: AdminProductStatus;
+  madeToOrder: boolean;
+  displayOrder: number;
+  thumbnailUrl: string;
+  optionCount: number;
+};
+
+export type AdminProductListResponse = {
+  products: AdminProductSummary[];
+};
+
+export type AdminProductOption = {
+  id: number;
+  name: string;
+  extraPrice: number;
+  soldOut: boolean;
+};
+
+export type AdminProductDetail = {
+  id: number;
+  name: string;
+  price: number;
+  description: string;
+  status: AdminProductStatus;
+  madeToOrder: boolean;
+  displayOrder: number;
+  mainImages: string[];
+  detailImages: string[];
+  options: AdminProductOption[];
+};
+
+export type AdminProductRequest = {
+  name: string;
+  price: number;
+  description: string;
+  status: AdminProductStatus;
+  madeToOrder: boolean;
+  displayOrder: number;
+  mainImages: string[];
+  detailImages: string[];
+  /** 새 옵션은 id가 null */
+  options: { id: number | null; name: string; extraPrice: number; soldOut: boolean }[];
+};
+
+export type UploadResponse = {
+  path: string;
+};
