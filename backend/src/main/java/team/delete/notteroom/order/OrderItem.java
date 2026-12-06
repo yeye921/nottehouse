@@ -44,4 +44,20 @@ public class OrderItem {
 	public Long getOptionId() {
 		return optionId;
 	}
+
+	public String getProductName() {
+		return productName;
+	}
+
+	public String getOptionName() {
+		return optionName;
+	}
+
+	public int getUnitPrice() {
+		return unitPrice;
+	}
+
+	public int getQuantity() {
+		return quantity;
+	}
 }

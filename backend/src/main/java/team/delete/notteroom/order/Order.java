@@ -45,6 +45,10 @@ public class Order {
 	@Enumerated(EnumType.STRING)
 	private OrderStatus status;
 
+	private String courier;
+	private String trackingNumber;
+	private OffsetDateTime shippedAt;
+
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
 
@@ -119,5 +123,29 @@ public class Order {
 
 	public OrderStatus getStatus() {
 		return status;
+	}
+
+	public Orderer getOrderer() {
+		return new Orderer(ordererName, ordererPhone, ordererEmail);
+	}
+
+	public Shipping getShipping() {
+		return new Shipping(recipientName, recipientPhone, postalCode, address1, address2, memo);
+	}
+
+	public String getCourier() {
+		return courier;
+	}
+
+	public String getTrackingNumber() {
+		return trackingNumber;
+	}
+
+	public OffsetDateTime getShippedAt() {
+		return shippedAt;
+	}
+
+	public OffsetDateTime getCreatedAt() {
+		return createdAt;
 	}
 }
