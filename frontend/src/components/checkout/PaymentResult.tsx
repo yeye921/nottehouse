@@ -147,9 +147,19 @@ export function PaymentResult() {
       <p className="text-xs text-sub">
         비회원 주문은 주문번호와 휴대폰 번호로 조회하니 주문번호를 적어 두세요.
       </p>
-      <ButtonLink href="/" size="lg" fullWidth>
-        계속 둘러보기
-      </ButtonLink>
+      <div className="flex flex-col gap-2">
+        <ButtonLink href="/" size="lg" fullWidth>
+          계속 둘러보기
+        </ButtonLink>
+        <ButtonLink
+          href={`/order-lookup?orderNumber=${encodeURIComponent(data.orderNumber)}`}
+          variant="secondary"
+          size="lg"
+          fullWidth
+        >
+          주문 조회
+        </ButtonLink>
+      </div>
     </div>
   );
 }
