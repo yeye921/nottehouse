@@ -9,7 +9,7 @@ import { site } from "@/config/site";
 
 /** 로그인 뒤에 돌아갈 주소. 관리자 화면 안의 주소만 받습니다. */
 function safeNext(value: string | null): string {
-  return value && value.startsWith("/admin/") && !value.startsWith("//") ? value : "/admin/products";
+  return value && value.startsWith("/admin/") && !value.startsWith("//") ? value : "/admin/orders";
 }
 
 /** 관리자 로그인 (A-01) */
