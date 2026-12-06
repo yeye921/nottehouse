@@ -81,6 +81,7 @@ cp .env.example .env
 
 - `DB_PASSWORD`: 아무 문자열이나 넣습니다. 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다.
 - `TOSS_SECRET_KEY`: 토스페이먼츠 개발자센터의 결제위젯 연동 키 중 시크릿 키(`test_gsk_`로 시작)를 넣습니다. `frontend/.env.local`의 클라이언트 키와 짝이 맞아야 결제가 승인됩니다.
+- `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_PASSWORD`: 첫 관리자 계정의 아이디와 비밀번호(10자 이상)입니다. 관리자가 한 명도 없을 때 서버가 켜지면서 이 값으로 계정을 만듭니다.
 
 ### 실행
 
@@ -102,6 +103,13 @@ docker compose up -d     # 개발용 DB 켜기
 ```
 
 개발용 DB가 켜져 있어야 합니다. 테스트는 같은 DB 안의 `test` 스키마만 쓰므로 개발용 데이터를 건드리지 않습니다. 실제 토스를 부르지 않고 가짜 토스로 바꿔 끼워 돌립니다.
+
+### 관리자 화면
+
+백엔드와 프론트를 켠 뒤 http://localhost:3000/admin 에서 `ADMIN_INITIAL_USERNAME`과 `ADMIN_INITIAL_PASSWORD`로 로그인합니다. 상품 등록·수정과 사진 올리기를 할 수 있습니다. 관리자 화면은 `NEXT_PUBLIC_USE_MOCK`과 상관없이 항상 실제 서버를 씁니다.
+
+- 비밀번호를 5회 연속 틀리면 10분 동안 잠깁니다.
+- 올린 사진은 `backend/uploads`에 저장되며 저장소에 올라가지 않습니다.
 
 ### 테스트 결제 해 보기
 
@@ -125,6 +133,7 @@ docker compose up -d     # 개발용 DB 켜기
 | --- | --- | --- |
 | `DB_PASSWORD` | DB 계정 `notteroom`의 비밀번호 | 개발(`backend/.env`), 운영 |
 | `TOSS_SECRET_KEY` | 토스페이먼츠 시크릿 키. 결제 승인에 씁니다 | 개발(`backend/.env`), 운영 |
+| `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_PASSWORD` | 첫 관리자 계정. 계정이 생긴 뒤에는 쓰이지 않습니다 | 개발(`backend/.env`), 운영 (처음 한 번) |
 | `DB_URL` | DB 주소 (`jdbc:postgresql://...`) | 운영 |
 | `SPRING_PROFILES_ACTIVE` | `prod`로 두면 운영 설정을 씁니다. 테스트 상품을 넣지 않습니다 | 운영 |
 
