@@ -20,6 +20,7 @@ notteroom:
     # 주기 작업은 끄고 테스트가 직접 부릅니다.
     reconcile-enabled: false
   uploads:
+    storage: local
     dir: ./build/test-uploads
   rate-limit:
     # 테스트는 같은 주소로 여러 번 부르므로 넉넉히 둡니다. 제한 자체는 RateLimitTest 가 확인합니다.

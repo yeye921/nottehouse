@@ -68,7 +68,21 @@ class ImageUploadApiTest {
 		Path saved = Path.of("build/test-uploads").resolve(path.substring("/images/uploads/".length()));
 		assertThat(Files.readAllBytes(saved)).isEqualTo(PNG);
 
-		mvc.perform(get(path)).andExpect(status().isOk());
+		mvc.perform(get(path))
+				.andExpect(status().isOk())
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("image/png"))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+						.string("Cache-Control", org.hamcrest.Matchers.containsString("max-age=31536000")))
+				.andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(PNG));
+	}
+
+	@Test
+	void 형식에_맞지_않거나_없는_사진은_404다() throws Exception {
+		// 상위 폴더(..)를 가리키는 주소는 Spring Security 가 먼저 400 으로 거절합니다.
+		mvc.perform(get("/images/uploads/2026/12/../../secret.png")).andExpect(status().is4xxClientError());
+		mvc.perform(get("/images/uploads/2026/12/not-a-uuid.png")).andExpect(status().isNotFound());
+		mvc.perform(get("/images/uploads/2026/12/00000000-0000-0000-0000-000000000000.png"))
+				.andExpect(status().isNotFound());
 	}
 
 	@Test

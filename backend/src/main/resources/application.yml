@@ -60,7 +60,9 @@ notteroom:
     # 이 폴더의 파일을 /images/** 로 내려줍니다. 개발용 테스트 사진이 들어 있습니다.
     dir: ./dev-data/images
   uploads:
-    # 관리자가 올린 사진을 저장하고 /images/uploads/** 로 내려줍니다. 저장소에 올리지 않습니다.
+    # 관리자가 올린 사진의 저장소. PC 개발은 폴더(local), 서버는 S3(application-server.yml)
+    storage: local
+    # 이 폴더는 git 저장소에 올리지 않습니다.
     dir: ./uploads
   rate-limit:
     # 주문 조회·취소 신청·관리자 로그인을 같은 IP에서 1분에 받는 횟수 (spec 13장)

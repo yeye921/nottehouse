@@ -1,49 +1,34 @@
 package team.delete.notteroom.upload;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.Optional;
 import java.util.UUID;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+import java.util.regex.Pattern;
 
 /**
- * 올린 사진을 폴더에 저장합니다. 저장한 파일은 WebConfig 가 /images/uploads/** 로 내려줍니다.
- * 운영 서버의 저장 위치는 아직 정하지 않았습니다(docs/api.md 미정 사항). 폴더가 설정되지 않으면 저장하지 않습니다.
+ * 관리자가 올린 사진의 저장소. PC 개발은 폴더(LocalImageStorage), 서버는 S3(S3ImageStorage)입니다.
+ * 저장한 사진은 /images/uploads/{연}/{월}/{파일} 경로로 화면에 나가고, ImageController 가 이 저장소에서 읽어 내려줍니다.
  */
-@Component
-public class ImageStorage {
+public interface ImageStorage {
 
-	public static final String URL_PREFIX = "/images/uploads/";
-	private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
+	String URL_PREFIX = "/images/uploads/";
 
-	private final Path root;
+	/** 저장소 안의 위치. 연/월/무작위 이름.확장자 */
+	Pattern KEY = Pattern.compile("\\d{4}/\\d{2}/[0-9a-f-]{36}\\.(jpg|png|webp)");
 
-	public ImageStorage(@Value("${notteroom.uploads.dir:}") String dir) {
-		this.root = dir.isBlank() ? null : Path.of(dir).toAbsolutePath().normalize();
-	}
+	/** 저장할 곳이 설정되어 있는지 */
+	boolean isAvailable();
 
-	public boolean isAvailable() {
-		return root != null;
-	}
+	/** 저장하고 /images/uploads/... 경로를 돌려줍니다. */
+	String store(byte[] bytes, ImageType type);
 
-	/** 저장하고 /images/uploads/... 경로를 돌려줍니다. 파일 이름은 겹치지 않게 새로 만듭니다. */
-	String store(byte[] bytes, ImageType type) {
-		YearMonth month = YearMonth.now(ZONE);
-		String relative = "%04d/%02d/%s.%s".formatted(month.getYear(), month.getMonthValue(), UUID.randomUUID(),
-				type.extension);
-		Path target = root.resolve(relative);
-		try {
-			Files.createDirectories(target.getParent());
-			Files.write(target, bytes);
-		}
-		catch (IOException e) {
-			throw new UncheckedIOException(e);
-		}
-		return URL_PREFIX + relative;
+	/** key 는 KEY 형식이어야 합니다. 없으면 빈 값 */
+	Optional<byte[]> load(String key);
+
+	/** 겹치지 않는 새 위치를 만듭니다. */
+	static String newKey(ImageType type) {
+		YearMonth month = YearMonth.now(ZoneId.of("Asia/Seoul"));
+		return "%04d/%02d/%s.%s".formatted(month.getYear(), month.getMonthValue(), UUID.randomUUID(), type.extension);
 	}
 }

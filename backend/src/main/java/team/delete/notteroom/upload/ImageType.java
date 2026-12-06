@@ -9,7 +9,7 @@ import java.util.Arrays;
  */
 enum ImageType {
 
-	JPEG("jpg"), PNG("png"), WEBP("webp");
+	JPEG("jpg", "image/jpeg"), PNG("png", "image/png"), WEBP("webp", "image/webp");
 
 	private static final byte[] JPEG_START = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF };
 	private static final byte[] PNG_START = { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' };
@@ -17,9 +17,22 @@ enum ImageType {
 	private static final byte[] WEBP_MARK = "WEBP".getBytes(StandardCharsets.US_ASCII);
 
 	final String extension;
+	final String contentType;
 
-	ImageType(String extension) {
+	ImageType(String extension, String contentType) {
 		this.extension = extension;
+		this.contentType = contentType;
+	}
+
+	/** 저장소에 둔 파일 이름의 확장자로 형식을 찾습니다. 이름은 저장할 때 우리가 붙인 것이라 믿어도 됩니다. */
+	static ImageType fromExtension(String fileName) {
+		String extension = fileName.substring(fileName.lastIndexOf('.') + 1);
+		for (ImageType type : values()) {
+			if (type.extension.equals(extension)) {
+				return type;
+			}
+		}
+		throw new IllegalArgumentException("알 수 없는 확장자: " + fileName);
 	}
 
 	/** 받는 형식이 아니면 null */
