@@ -1,6 +1,7 @@
 package team.delete.notteroom.common.security;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 
@@ -44,13 +45,15 @@ public class SecurityConfig {
 	private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper json) throws Exception {
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper json,
+			@Value("${notteroom.rate-limit.per-minute}") int rateLimitPerMinute) throws Exception {
 		// CSRF 토큰은 관리자 API의 쓰기 요청에만 요구합니다. 고객 API는 아직 로그인이 없어 몰래 보낼 이유가 없습니다.
 		RequestMatcher adminWrite = request -> request.getRequestURI().startsWith(ADMIN_PATH)
 				&& !SAFE_METHODS.contains(request.getMethod());
 
 		http
 				.cors(Customizer.withDefaults())
+				.addFilterBefore(new RateLimitFilter(rateLimitPerMinute, json, Clock.systemUTC()), CsrfFilter.class)
 				.csrf(csrf -> csrf.spa().requireCsrfProtectionMatcher(adminWrite))
 				.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
 				.authorizeHttpRequests(auth -> auth

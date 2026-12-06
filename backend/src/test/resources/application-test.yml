@@ -21,6 +21,9 @@ notteroom:
     reconcile-enabled: false
   uploads:
     dir: ./build/test-uploads
+  rate-limit:
+    # 테스트는 같은 주소로 여러 번 부르므로 넉넉히 둡니다. 제한 자체는 RateLimitTest 가 확인합니다.
+    per-minute: 10000
   admin:
     # backend/.env 의 값으로 첫 관리자가 만들어지지 않게 비웁니다. 테스트는 관리자를 직접 넣습니다.
     initial-username: ""
