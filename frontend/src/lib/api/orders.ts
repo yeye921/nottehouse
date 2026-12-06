@@ -21,15 +21,19 @@ export function lookupOrder(body: OrderLookupRequest): Promise<OrderLookupRespon
   return request<OrderLookupResponse>("/api/orders/lookup", { method: "POST", body });
 }
 
-/** 취소 신청. 관리자가 환불한 뒤 승인하면 주문 취소가 됩니다. (PAY-09) */
+/**
+ * 취소 신청. 관리자가 환불한 뒤 승인하면 주문 취소가 됩니다. (PAY-09)
+ * reasonDetail 은 사유가 "기타"일 때만 보냅니다.
+ */
 export function requestCancel(
   orderNumber: string,
   phone: string,
   reason: CancelReason,
+  reasonDetail?: string,
 ): Promise<OrderLookupResponse> {
-  if (env.useMock) return mockRequestCancel(orderNumber, phone, reason);
+  if (env.useMock) return mockRequestCancel(orderNumber, phone, reason, reasonDetail);
   return request<OrderLookupResponse>(`/api/orders/${encodeURIComponent(orderNumber)}/cancel-request`, {
     method: "POST",
-    body: { phone, reason },
+    body: { phone, reason, reasonDetail: reason === "OTHER" ? reasonDetail : undefined },
   });
 }

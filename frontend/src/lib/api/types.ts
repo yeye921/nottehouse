@@ -258,6 +258,7 @@ export type AdminOrderDetail = {
   trackingNumber: string | null;
   shippedAt: string | null;
   cancelReason: CancelReason | null;
+  cancelReasonDetail: string | null;
   cancelRequestedAt: string | null;
   canceledAt: string | null;
 };
@@ -313,6 +314,8 @@ export type OrderLookupResponse = {
   trackingNumber: string | null;
   shippedAt: string | null;
   cancelReason: CancelReason | null;
+  /** 사유가 "기타"일 때 고객이 직접 쓴 사유 */
+  cancelReasonDetail: string | null;
   cancelRequestedAt: string | null;
   cancelable: boolean;
 };

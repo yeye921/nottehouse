@@ -26,6 +26,7 @@ type MockOrder = CreateOrderResponse & {
   shipping?: CreateOrderRequest["shipping"];
   items?: OrderLookupResponse["items"];
   cancelReason?: CancelReason | null;
+  cancelReasonDetail?: string | null;
   cancelRequestedAt?: string | null;
 };
 
@@ -228,6 +229,7 @@ function toLookupResponse(order: MockOrder): OrderLookupResponse {
     trackingNumber: null,
     shippedAt: null,
     cancelReason: order.cancelReason ?? null,
+    cancelReasonDetail: order.cancelReasonDetail ?? null,
     cancelRequestedAt: order.cancelRequestedAt ?? null,
     cancelable: status === "PAID" || status === "PREPARING",
   };
@@ -241,9 +243,14 @@ export async function mockRequestCancel(
   orderNumber: string,
   phone: string,
   reason: CancelReason,
+  reasonDetail?: string,
 ): Promise<OrderLookupResponse> {
   const orders = loadOrders();
   const order = findOwned(orders, orderNumber, phone);
+  const detail = reason === "OTHER" ? (reasonDetail ?? "").trim() : null;
+  if (detail !== null && (detail.length === 0 || detail.length > 100)) {
+    throw new ApiError(400, "INVALID_REQUEST", "기타 사유를 100자 안에서 입력해 주세요.");
+  }
   if (order.status === "CANCEL_REQUESTED") return toLookupResponse(order);
   if (order.status !== "PAID" && order.status !== "PREPARING") {
     throw new ApiError(
@@ -254,6 +261,7 @@ export async function mockRequestCancel(
   }
   order.status = "CANCEL_REQUESTED";
   order.cancelReason = reason;
+  order.cancelReasonDetail = detail;
   order.cancelRequestedAt = new Date().toISOString();
   saveOrders(orders);
   return toLookupResponse(order);

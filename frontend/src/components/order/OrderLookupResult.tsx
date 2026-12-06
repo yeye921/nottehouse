@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { site } from "@/config/site";
 import {
@@ -44,6 +45,8 @@ type OrderLookupResultProps = {
 export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLookupResultProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState<CancelReason | "">("");
+  const [reasonDetail, setReasonDetail] = useState("");
+  const [detailError, setDetailError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -53,10 +56,16 @@ export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLooku
       setError("취소 사유를 골라 주세요.");
       return;
     }
+    if (reason === "OTHER" && !reasonDetail.trim()) {
+      setDetailError("취소 사유를 입력해 주세요.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      onChange(await requestCancel(order.orderNumber, phone, reason));
+      onChange(
+        await requestCancel(order.orderNumber, phone, reason, reason === "OTHER" ? reasonDetail.trim() : undefined),
+      );
       setCancelOpen(false);
       setNotice("취소를 신청했습니다. 환불이 끝나면 \"주문 취소\"로 바뀝니다.");
     } catch (caught) {
@@ -93,7 +102,8 @@ export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLooku
         )}
         {order.status === "CANCEL_REQUESTED" && (
           <p className="text-sm text-sub">
-            {order.cancelReason && `사유: ${cancelReasonLabel[order.cancelReason]} · `}
+            {order.cancelReason &&
+              `사유: ${cancelReasonLabel[order.cancelReason]}${order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""} · `}
             환불이 끝나면 &quot;주문 취소&quot;로 바뀝니다. 환불은 결제한 수단으로 돌아갑니다.
           </p>
         )}
@@ -157,6 +167,7 @@ export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLooku
               onChange={(event) => {
                 setReason(event.target.value as CancelReason | "");
                 setError(null);
+                setDetailError(null);
               }}
             >
               <option value="">사유를 골라 주세요</option>
@@ -166,6 +177,21 @@ export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLooku
                 </option>
               ))}
             </Select>
+            {reason === "OTHER" && (
+              <Input
+                label="기타 사유"
+                placeholder="취소하시는 이유를 적어 주세요"
+                maxLength={100}
+                value={reasonDetail}
+                disabled={submitting}
+                error={detailError ?? undefined}
+                hint={`${reasonDetail.length} / 100자`}
+                onChange={(event) => {
+                  setReasonDetail(event.target.value);
+                  setDetailError(null);
+                }}
+              />
+            )}
             <p className="text-xs text-sub">
               신청 후 확인을 거쳐 환불합니다. 환불이 끝나면 &quot;주문 취소&quot;로 바뀝니다.
             </p>

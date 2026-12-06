@@ -222,7 +222,10 @@ export function AdminOrderDetail() {
           <div className="flex flex-col gap-3 rounded-md bg-surface p-3">
             <p className="text-sm text-danger">고객이 취소를 요청한 주문입니다. 발송하지 마세요.</p>
             <dl className="flex flex-col gap-1.5">
-              <Row label="취소 사유">{order.cancelReason ? cancelReasonLabel[order.cancelReason] : "-"}</Row>
+              <Row label="취소 사유">
+                {order.cancelReason ? cancelReasonLabel[order.cancelReason] : "-"}
+                {order.cancelReasonDetail && `: ${order.cancelReasonDetail}`}
+              </Row>
               <Row label="신청 시각">{order.cancelRequestedAt ? formatDateTime(order.cancelRequestedAt) : "-"}</Row>
             </dl>
             <ol className="list-decimal pl-5 text-xs text-sub">
@@ -243,6 +246,7 @@ export function AdminOrderDetail() {
           <p className="text-sm text-sub">
             {order.canceledAt && `${formatDateTime(order.canceledAt)} 취소 승인`}
             {order.cancelReason && ` · 사유: ${cancelReasonLabel[order.cancelReason]}`}
+            {order.cancelReasonDetail && ` (${order.cancelReasonDetail})`}
           </p>
         )}
         {(step.next || step.back) && (
