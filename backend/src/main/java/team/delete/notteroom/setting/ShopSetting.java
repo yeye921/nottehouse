@@ -31,6 +31,12 @@ public class ShopSetting {
 		return freeShippingThreshold;
 	}
 
+	/** 관리자 배송비 설정 (A-12) */
+	public void update(int shippingFee, int freeShippingThreshold) {
+		this.shippingFee = shippingFee;
+		this.freeShippingThreshold = freeShippingThreshold;
+	}
+
 	/** 쿠폰 적용 전 상품 금액으로 판단한 배송비 (O-05) */
 	public int shippingFeeFor(int itemsAmount) {
 		return itemsAmount >= freeShippingThreshold ? 0 : shippingFee;
