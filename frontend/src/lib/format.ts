@@ -2,3 +2,18 @@
 export function formatPrice(amount: number): string {
   return `${amount.toLocaleString("ko-KR")}원`;
 }
+
+const dateTimeFormat = new Intl.DateTimeFormat("ko-KR", {
+  timeZone: "Asia/Seoul",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+/** ISO 8601 시각을 한국 시간 `2026. 12. 11. 14:29` 형태로 바꿉니다. */
+export function formatDateTime(iso: string): string {
+  return dateTimeFormat.format(new Date(iso));
+}

@@ -193,3 +193,74 @@ export type AdminProductRequest = {
 export type UploadResponse = {
   path: string;
 };
+
+export type AdminOrderStatus =
+  | "PENDING"
+  | "CONFIRMING"
+  | "PAID"
+  | "PREPARING"
+  | "SHIPPED"
+  | "CANCEL_REQUESTED"
+  | "CANCELED"
+  | "FAILED";
+
+/** 관리자 주문 목록의 상태 탭에 나오는 상태 */
+export type AdminListedOrderStatus = Exclude<AdminOrderStatus, "PENDING" | "FAILED">;
+
+export type Courier = "CJ_LOGISTICS" | "EPOST" | "HANJIN" | "LOTTE" | "LOGEN" | "OTHER";
+
+export type AdminOrderSummary = {
+  orderNumber: string;
+  status: AdminOrderStatus;
+  orderedAt: string;
+  ordererName: string;
+  orderName: string;
+  totalAmount: number;
+};
+
+export type AdminOrderListResponse = {
+  orders: AdminOrderSummary[];
+  page: number;
+  totalPages: number;
+  totalCount: number;
+  counts: Record<AdminListedOrderStatus, number>;
+};
+
+export type AdminOrderDetail = {
+  orderNumber: string;
+  status: AdminOrderStatus;
+  orderedAt: string;
+  orderName: string;
+  madeToOrder: boolean;
+  orderer: { name: string; phone: string; email: string };
+  shipping: {
+    recipientName: string;
+    recipientPhone: string;
+    postalCode: string;
+    address1: string;
+    address2: string;
+    memo: string;
+  };
+  items: {
+    productId: number;
+    productName: string;
+    optionName: string;
+    unitPrice: number;
+    quantity: number;
+    lineAmount: number;
+  }[];
+  itemsAmount: number;
+  couponDiscount: number;
+  shippingFee: number;
+  totalAmount: number;
+  payment: { method: string | null; approvedAt: string | null; paymentKey: string } | null;
+  courier: Courier | null;
+  trackingNumber: string | null;
+  shippedAt: string | null;
+};
+
+export type AdminOrderUpdateRequest = {
+  status?: "PAID" | "PREPARING" | "SHIPPED";
+  courier?: Courier;
+  trackingNumber?: string;
+};

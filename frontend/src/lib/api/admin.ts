@@ -1,9 +1,14 @@
 import { request } from "./client";
 import type {
+  AdminListedOrderStatus,
   AdminMe,
+  AdminOrderDetail,
+  AdminOrderListResponse,
+  AdminOrderUpdateRequest,
   AdminProductDetail,
   AdminProductListResponse,
   AdminProductRequest,
+  ShippingSetting,
   UploadResponse,
 } from "./types";
 
@@ -44,4 +49,41 @@ export function uploadImage(file: File): Promise<UploadResponse> {
   const formData = new FormData();
   formData.append("file", file);
   return request<UploadResponse>("/api/admin/uploads", { method: "POST", formData });
+}
+
+export type AdminOrderQuery = {
+  status?: AdminListedOrderStatus;
+  q?: string;
+  page?: number;
+};
+
+/** 결제가 끝난 주문 목록, 20개씩 (A-05) */
+export function getAdminOrders(query: AdminOrderQuery = {}): Promise<AdminOrderListResponse> {
+  const params = new URLSearchParams();
+  if (query.status) params.set("status", query.status);
+  if (query.q) params.set("q", query.q);
+  if (query.page && query.page > 1) params.set("page", String(query.page));
+  const search = params.toString();
+  return request<AdminOrderListResponse>(`/api/admin/orders${search ? `?${search}` : ""}`);
+}
+
+export function getAdminOrder(orderNumber: string): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(orderNumber)}`);
+}
+
+/** 상태·송장 변경 (A-06, A-07) */
+export function updateAdminOrder(orderNumber: string, body: AdminOrderUpdateRequest): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(orderNumber)}`, {
+    method: "PATCH",
+    body,
+  });
+}
+
+/** 배송비 설정 (A-12) */
+export function getAdminSettings(): Promise<ShippingSetting> {
+  return request<ShippingSetting>("/api/admin/settings");
+}
+
+export function updateAdminSettings(body: ShippingSetting): Promise<ShippingSetting> {
+  return request<ShippingSetting>("/api/admin/settings", { method: "PUT", body });
 }
