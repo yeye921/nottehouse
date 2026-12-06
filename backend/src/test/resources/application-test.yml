@@ -19,3 +19,9 @@ notteroom:
   payment:
     # 주기 작업은 끄고 테스트가 직접 부릅니다.
     reconcile-enabled: false
+  uploads:
+    dir: ./build/test-uploads
+  admin:
+    # backend/.env 의 값으로 첫 관리자가 만들어지지 않게 비웁니다. 테스트는 관리자를 직접 넣습니다.
+    initial-username: ""
+    initial-password: ""

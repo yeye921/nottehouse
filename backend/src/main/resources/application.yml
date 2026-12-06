@@ -1,8 +1,27 @@
 # 공통 설정. 기본값은 PC에서 띄우는 개발 실행 기준입니다.
 # 비밀값은 여기에 적지 않고 환경 변수로 받습니다. PC에서는 backend/.env 파일에 둡니다.
+server:
+  servlet:
+    session:
+      # 관리자가 상품을 오래 고쳐도 저장할 때 로그인이 풀리지 않게 넉넉히 둡니다. (docs/api.md 관리자 공통)
+      timeout: 2h
+      cookie:
+        http-only: true
+        same-site: lax
+        # PC 개발은 http 라서 끕니다. 운영(application-prod.yml)에서는 켭니다.
+        secure: false
+  tomcat:
+    # 5MB를 넘는 사진이 와도 연결을 끊지 않고 "너무 크다"고 답할 수 있게 넉넉히 받습니다.
+    max-swallow-size: 20MB
+
 spring:
   application:
     name: notteroom
+  servlet:
+    multipart:
+      # 사진은 장당 5MB까지 (A-03). 한 요청에 한 장입니다.
+      max-file-size: 5MB
+      max-request-size: 6MB
   config:
     import: optional:file:./.env[.properties]
   datasource:
@@ -40,3 +59,10 @@ notteroom:
   images:
     # 이 폴더의 파일을 /images/** 로 내려줍니다. 개발용 테스트 사진이 들어 있습니다.
     dir: ./dev-data/images
+  uploads:
+    # 관리자가 올린 사진을 저장하고 /images/uploads/** 로 내려줍니다. 저장소에 올리지 않습니다.
+    dir: ./uploads
+  admin:
+    # 관리자가 한 명도 없을 때만 이 값으로 첫 관리자 계정을 만듭니다. PC에서는 backend/.env 에 둡니다.
+    initial-username: ${ADMIN_INITIAL_USERNAME:}
+    initial-password: ${ADMIN_INITIAL_PASSWORD:}
