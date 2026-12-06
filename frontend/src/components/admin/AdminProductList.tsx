@@ -116,7 +116,6 @@ export function AdminProductList() {
                   >
                     {statusLabel[product.status]}
                   </span>
-                  <span className="text-xs text-mute">순서 {product.displayOrder}</span>
                 </div>
               </Link>
             </li>
