@@ -28,7 +28,7 @@
 
   /* 글꼴 */
   --font-sans:
-    "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+    "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
     "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
   /* 영문 로고 글꼴. 실제 글꼴은 app/layout.tsx 에서 불러옵니다. */
   --font-display: var(--font-fraunces), Georgia, serif;

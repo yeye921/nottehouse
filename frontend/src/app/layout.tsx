@@ -19,6 +19,15 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={fraunces.variable}>
+      <head>
+        {/* 본문·제목 글꼴 Pretendard. 화면에 쓰인 글자 묶음만 받아 오도록 나눠진 파일을 씁니다. */}
+        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
+        <link
+          rel="stylesheet"
+          crossOrigin="anonymous"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+      </head>
       <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
