@@ -50,6 +50,34 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 	int updateTracking(@Param("id") Long id, @Param("courier") String courier,
 			@Param("trackingNumber") String trackingNumber, @Param("statuses") Collection<OrderStatus> statuses);
 
+	/** 고객 취소 신청: from → 취소 요청. 돌아갈 상태로 from 을 적어 둡니다. (PAY-09) */
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query("""
+			update Order o set o.status = :to, o.cancelReason = :reason, o.cancelRequestedAt = :now,
+				o.cancelRequestedFrom = :from, o.updatedAt = current_timestamp
+			where o.id = :id and o.status = :from
+			""")
+	int requestCancel(@Param("id") Long id, @Param("from") OrderStatus from, @Param("to") OrderStatus to,
+			@Param("reason") CancelReason reason, @Param("now") OffsetDateTime now);
+
+	/** 관리자 취소 승인: 취소 요청 → 주문 취소 (PAY-10) */
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query("""
+			update Order o set o.status = :to, o.canceledAt = :now, o.updatedAt = current_timestamp
+			where o.id = :id and o.status = :from
+			""")
+	int approveCancel(@Param("id") Long id, @Param("from") OrderStatus from, @Param("to") OrderStatus to,
+			@Param("now") OffsetDateTime now);
+
+	/** 관리자 취소 되돌리기: 취소 요청 → 신청 전 상태. 취소 사유도 지웁니다. (A-08) */
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query("""
+			update Order o set o.status = :to, o.cancelReason = null, o.cancelRequestedAt = null,
+				o.cancelRequestedFrom = null, o.updatedAt = current_timestamp
+			where o.id = :id and o.status = :from and o.cancelRequestedFrom = :to
+			""")
+	int rejectCancel(@Param("id") Long id, @Param("from") OrderStatus from, @Param("to") OrderStatus to);
+
 	/** 관리자 주문 목록. q 가 빈 문자열이면 모든 주문번호 */
 	Page<Order> findByStatusInAndOrderNumberContainingOrderByCreatedAtDescIdDesc(Collection<OrderStatus> statuses,
 			String q, Pageable pageable);

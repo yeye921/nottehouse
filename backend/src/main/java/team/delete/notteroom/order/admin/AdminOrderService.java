@@ -121,6 +121,37 @@ public class AdminOrderService {
 		return toDetail(find(orderNumber));
 	}
 
+	/** 취소 승인: 토스 상점관리자에서 환불한 뒤 누릅니다. 서버는 토스에 환불을 요청하지 않습니다. (PAY-10) */
+	@Transactional
+	public AdminOrderDetailResponse approveCancel(String orderNumber) {
+		Order order = find(orderNumber);
+		requireCancelRequested(order);
+		if (orders.approveCancel(order.getId(), OrderStatus.CANCEL_REQUESTED, OrderStatus.CANCELED,
+				OffsetDateTime.now()) == 0) {
+			throw statusChanged();
+		}
+		// 쿠폰 기능이 생기면 여기서 쿠폰을 미사용으로 되돌립니다. (CP-09)
+		return toDetail(find(orderNumber));
+	}
+
+	/** 취소 요청을 신청 전 상태로 되돌립니다. (A-08) */
+	@Transactional
+	public AdminOrderDetailResponse rejectCancel(String orderNumber) {
+		Order order = find(orderNumber);
+		requireCancelRequested(order);
+		OrderStatus back = order.getCancelRequestedFrom() == null ? OrderStatus.PAID : order.getCancelRequestedFrom();
+		if (orders.rejectCancel(order.getId(), OrderStatus.CANCEL_REQUESTED, back) == 0) {
+			throw statusChanged();
+		}
+		return toDetail(find(orderNumber));
+	}
+
+	private static void requireCancelRequested(Order order) {
+		if (order.getStatus() != OrderStatus.CANCEL_REQUESTED) {
+			throw invalidChange("취소 요청 상태인 주문만 처리할 수 있습니다.");
+		}
+	}
+
 	private Order find(String orderNumber) {
 		return orders.findByOrderNumber(orderNumber == null ? "" : orderNumber)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "주문을 찾을 수 없습니다."));
@@ -140,7 +171,8 @@ public class AdminOrderService {
 		return new AdminOrderDetailResponse(order.getOrderNumber(), order.getStatus(), seoul(order.getCreatedAt()),
 				order.getOrderName(), order.isMadeToOrder(), order.getOrderer(), order.getShipping(), items,
 				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
-				payment, order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()));
+				payment, order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()),
+				order.getCancelReason(), seoul(order.getCancelRequestedAt()), seoul(order.getCanceledAt()));
 	}
 
 	private static OffsetDateTime seoul(OffsetDateTime time) {

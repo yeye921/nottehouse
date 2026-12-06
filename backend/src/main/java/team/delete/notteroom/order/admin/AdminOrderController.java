@@ -3,6 +3,7 @@ package team.delete.notteroom.order.admin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -27,6 +28,16 @@ public class AdminOrderController {
 	@GetMapping("/{orderNumber}")
 	public AdminOrderDetailResponse detail(@PathVariable String orderNumber) {
 		return service.detail(orderNumber);
+	}
+
+	@PostMapping("/{orderNumber}/cancel-approve")
+	public AdminOrderDetailResponse approveCancel(@PathVariable String orderNumber) {
+		return service.approveCancel(orderNumber);
+	}
+
+	@PostMapping("/{orderNumber}/cancel-reject")
+	public AdminOrderDetailResponse rejectCancel(@PathVariable String orderNumber) {
+		return service.rejectCancel(orderNumber);
 	}
 
 	@PatchMapping("/{orderNumber}")
