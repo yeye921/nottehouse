@@ -31,9 +31,8 @@ export const featuredCards: FeaturedCard[] = [
     eyebrow: "Bungeoppang Clicker",
     title: "누를 때마다 딸깍,\n붕어빵 틀 클리커",
     image: {
-      src: "/curation/bungeoppang-clicker.jpg",
-      alt: "검은 붕어빵 틀 위에 붕어빵 두 개가 올라간 클리커",
-      position: "28% 50%",
+      src: "/curation/bungeoppang-photo.jpg",
+      alt: "검은 붕어빵 틀 위에 갈색·흰색 붕어빵 두 개가 올라간 클리커",
     },
   },
   {
@@ -42,9 +41,8 @@ export const featuredCards: FeaturedCard[] = [
     eyebrow: "Bath Bear Clicker",
     title: "머리를 누르면 물속으로 쏙,\n욕조 곰 클리커",
     image: {
-      src: "/curation/bath-bear-clicker.jpg",
+      src: "/curation/bath-bear-photo.jpg",
       alt: "나무 욕조에 들어가 머리에 귤을 올린 곰 클리커",
-      position: "30% 50%",
     },
   },
   {
@@ -52,9 +50,8 @@ export const featuredCards: FeaturedCard[] = [
     eyebrow: "Latte Bear Clicker",
     title: "라떼 위에 떠 있는 곰,\n라떼곰 클리커",
     image: {
-      src: "/curation/latte-bear-clicker.jpg",
-      alt: "라떼가 담긴 흰 컵 위에 곰 얼굴이 떠 있는 클리커",
-      position: "30% 50%",
+      src: "/curation/latte-bear-photo.jpg",
+      alt: "위에서 본 흰 컵 속 라떼 위에 곰 얼굴이 떠 있는 클리커",
     },
   },
 ];
