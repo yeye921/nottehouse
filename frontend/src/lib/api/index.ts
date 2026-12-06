@@ -1,6 +1,7 @@
 export {
   adminLogin,
   adminLogout,
+  approveCancel,
   createAdminProduct,
   getAdminMe,
   getAdminOrder,
@@ -8,6 +9,7 @@ export {
   getAdminProduct,
   getAdminProducts,
   getAdminSettings,
+  rejectCancel,
   updateAdminOrder,
   updateAdminProduct,
   updateAdminSettings,
@@ -16,7 +18,7 @@ export {
 export type { AdminOrderQuery } from "./admin";
 export { ApiError } from "./client";
 export { checkCart } from "./cart";
-export { createOrder } from "./orders";
+export { createOrder, lookupOrder, requestCancel } from "./orders";
 export { confirmPayment } from "./payments";
 export { getProduct, getProducts } from "./products";
 export { getShippingSetting } from "./settings";

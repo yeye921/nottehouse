@@ -257,10 +257,62 @@ export type AdminOrderDetail = {
   courier: Courier | null;
   trackingNumber: string | null;
   shippedAt: string | null;
+  cancelReason: CancelReason | null;
+  cancelRequestedAt: string | null;
+  canceledAt: string | null;
 };
 
 export type AdminOrderUpdateRequest = {
   status?: "PAID" | "PREPARING" | "SHIPPED";
   courier?: Courier;
   trackingNumber?: string;
+};
+
+// 비회원 주문 조회·취소 신청 (docs/api.md 주문 조회, 취소 신청)
+
+export type CancelReason = "CHANGED_MIND" | "WRONG_OPTION" | "WRONG_SHIPPING_INFO" | "OTHER";
+
+/** 고객에게 보이는 주문 상태 */
+export type CustomerOrderStatus = "PAID" | "PREPARING" | "SHIPPED" | "CANCEL_REQUESTED" | "CANCELED";
+
+export type OrderLookupRequest = {
+  orderNumber: string;
+  /** 주문자 휴대폰 번호, 숫자만 */
+  phone: string;
+};
+
+export type OrderLookupResponse = {
+  orderNumber: string;
+  status: CustomerOrderStatus;
+  orderedAt: string;
+  orderName: string;
+  madeToOrder: boolean;
+  items: {
+    productId: number;
+    productName: string;
+    optionName: string;
+    unitPrice: number;
+    quantity: number;
+    lineAmount: number;
+  }[];
+  itemsAmount: number;
+  couponDiscount: number;
+  shippingFee: number;
+  totalAmount: number;
+  paymentMethod: string | null;
+  shipping: {
+    recipientName: string;
+    /** 가운데를 가린 번호 (010-****-5678) */
+    recipientPhone: string;
+    postalCode: string;
+    address1: string;
+    address2: string;
+    memo: string;
+  };
+  courier: Courier | null;
+  trackingNumber: string | null;
+  shippedAt: string | null;
+  cancelReason: CancelReason | null;
+  cancelRequestedAt: string | null;
+  cancelable: boolean;
 };

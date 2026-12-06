@@ -87,3 +87,17 @@ export function getAdminSettings(): Promise<ShippingSetting> {
 export function updateAdminSettings(body: ShippingSetting): Promise<ShippingSetting> {
   return request<ShippingSetting>("/api/admin/settings", { method: "PUT", body });
 }
+
+/** 취소 승인. 토스 상점관리자에서 환불한 뒤 누릅니다. (A-08, PAY-10) */
+export function approveCancel(orderNumber: string): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(orderNumber)}/cancel-approve`, {
+    method: "POST",
+  });
+}
+
+/** 취소 요청을 신청 전 상태로 되돌립니다. (A-08) */
+export function rejectCancel(orderNumber: string): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(orderNumber)}/cancel-reject`, {
+    method: "POST",
+  });
+}

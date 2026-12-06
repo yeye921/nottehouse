@@ -1,9 +1,13 @@
 import { ApiError } from "../client";
 import type {
+  CancelReason,
   ConfirmPaymentRequest,
   ConfirmPaymentResponse,
   CreateOrderRequest,
   CreateOrderResponse,
+  CustomerOrderStatus,
+  OrderLookupRequest,
+  OrderLookupResponse,
 } from "../types";
 import { mockProducts, mockShippingSetting } from "./data";
 
@@ -15,6 +19,14 @@ type MockOrder = CreateOrderResponse & {
   madeToOrder: boolean;
   paymentKey: string | null;
   approvedAt: string | null;
+  // 주문 조회용. 이 칸들이 생기기 전에 저장된 주문에는 없을 수 있습니다.
+  status?: "PENDING" | CustomerOrderStatus;
+  createdAt?: string;
+  ordererPhone?: string;
+  shipping?: CreateOrderRequest["shipping"];
+  items?: OrderLookupResponse["items"];
+  cancelReason?: CancelReason | null;
+  cancelRequestedAt?: string | null;
 };
 
 const STORAGE_KEY = "notteroom.mock.orders";
@@ -80,6 +92,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
   let itemsAmount = 0;
   let madeToOrder = false;
   let firstName = "";
+  const items: OrderLookupResponse["items"] = [];
   for (const item of request.items) {
     if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 10) {
       throw new ApiError(400, "INVALID_QUANTITY", "수량은 1~10개까지 주문할 수 있습니다.");
@@ -93,7 +106,16 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
         "품절이거나 판매가 종료된 상품이 있습니다. 장바구니를 확인해 주세요.",
       );
     }
-    itemsAmount += (product.price + option.extraPrice) * item.quantity;
+    const unitPrice = product.price + option.extraPrice;
+    items.push({
+      productId: product.id,
+      productName: product.name,
+      optionName: option.name,
+      unitPrice,
+      quantity: item.quantity,
+      lineAmount: unitPrice * item.quantity,
+    });
+    itemsAmount += unitPrice * item.quantity;
     madeToOrder ||= product.madeToOrder;
     firstName ||= product.name;
   }
@@ -112,6 +134,13 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
     madeToOrder,
     paymentKey: null,
     approvedAt: null,
+    status: "PENDING",
+    createdAt: new Date().toISOString(),
+    ordererPhone: orderer.phone,
+    shipping,
+    items,
+    cancelReason: null,
+    cancelRequestedAt: null,
   };
   saveOrders([...orders, order]);
   return toResponse(order);
@@ -147,6 +176,7 @@ export async function mockConfirmPayment(
   if (order.paymentKey === null) {
     order.paymentKey = request.paymentKey;
     order.approvedAt = new Date().toISOString();
+    order.status = "PAID";
     saveOrders(orders);
   }
   return {
@@ -158,4 +188,73 @@ export async function mockConfirmPayment(
     approvedAt: order.approvedAt,
     madeToOrder: order.madeToOrder,
   };
+}
+
+function maskPhone(digits: string): string {
+  if (digits.length < 10) return "***";
+  return `${digits.slice(0, 3)}-${"*".repeat(digits.length - 7)}-${digits.slice(-4)}`;
+}
+
+/** 주문번호·휴대폰이 맞고 결제가 끝난 주문만 찾습니다. 어느 쪽이 틀렸는지는 알려주지 않습니다. */
+function findOwned(orders: MockOrder[], orderNumber: string, phone: string): MockOrder {
+  const digits = phone.replace(/\D/g, "");
+  if (!orderNumber.trim() || !digits) {
+    throw new ApiError(400, "INVALID_REQUEST", "주문번호와 휴대폰 번호를 입력해 주세요.");
+  }
+  const order = orders.find((candidate) => candidate.orderNumber === orderNumber.trim().toUpperCase());
+  if (!order || !order.status || order.status === "PENDING" || order.ordererPhone !== digits) {
+    throw new ApiError(404, "ORDER_NOT_FOUND", "주문번호와 휴대폰 번호를 확인해 주세요.");
+  }
+  return order;
+}
+
+function toLookupResponse(order: MockOrder): OrderLookupResponse {
+  const status = order.status as CustomerOrderStatus;
+  const shipping = order.shipping!;
+  return {
+    orderNumber: order.orderNumber,
+    status,
+    orderedAt: order.createdAt!,
+    orderName: order.orderName,
+    madeToOrder: order.madeToOrder,
+    items: order.items ?? [],
+    itemsAmount: order.itemsAmount,
+    couponDiscount: order.couponDiscount,
+    shippingFee: order.shippingFee,
+    totalAmount: order.totalAmount,
+    paymentMethod: "카드",
+    shipping: { ...shipping, recipientPhone: maskPhone(shipping.recipientPhone) },
+    courier: null,
+    trackingNumber: null,
+    shippedAt: null,
+    cancelReason: order.cancelReason ?? null,
+    cancelRequestedAt: order.cancelRequestedAt ?? null,
+    cancelable: status === "PAID" || status === "PREPARING",
+  };
+}
+
+export async function mockLookupOrder(request: OrderLookupRequest): Promise<OrderLookupResponse> {
+  return toLookupResponse(findOwned(loadOrders(), request.orderNumber, request.phone));
+}
+
+export async function mockRequestCancel(
+  orderNumber: string,
+  phone: string,
+  reason: CancelReason,
+): Promise<OrderLookupResponse> {
+  const orders = loadOrders();
+  const order = findOwned(orders, orderNumber, phone);
+  if (order.status === "CANCEL_REQUESTED") return toLookupResponse(order);
+  if (order.status !== "PAID" && order.status !== "PREPARING") {
+    throw new ApiError(
+      409,
+      "ORDER_NOT_CANCELABLE",
+      "이미 발송되었거나 취소된 주문이라 취소를 신청할 수 없습니다. 반품은 문의 채널로 접수해 주세요.",
+    );
+  }
+  order.status = "CANCEL_REQUESTED";
+  order.cancelReason = reason;
+  order.cancelRequestedAt = new Date().toISOString();
+  saveOrders(orders);
+  return toLookupResponse(order);
 }
