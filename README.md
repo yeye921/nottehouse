@@ -39,10 +39,13 @@ cp .env.example .env.local
 
 | 환경 변수 | 설명 | 예시 |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | 백엔드 주소. 뒤에 `/api/...`를 붙여 호출합니다. | `http://localhost:8080` |
-| `NEXT_PUBLIC_IMAGE_BASE_URL` | 이미지 서버 주소. `/images/...` 경로 앞에 붙입니다. | `http://localhost:8080` |
-| `NEXT_PUBLIC_USE_MOCK` | `true`면 서버를 부르지 않고 가짜 데이터를 씁니다. 백엔드가 준비되면 `false`로 바꿉니다. | `true` |
-| `NEXT_PUBLIC_TOSS_CLIENT_KEY` | 토스페이먼츠 결제위젯 연동 키의 클라이언트 키. 시크릿 키는 넣지 않습니다. | `test_gck_...` |
+| `NEXT_PUBLIC_USE_MOCK` | `true`면 서버를 부르지 않고 가짜 데이터를 씁니다. 백엔드를 켜고 확인할 때는 `false`로 둡니다. | `true` |
+| `TOSS_CLIENT_KEY` | 토스페이먼츠 결제위젯 연동 키의 클라이언트 키. 시크릿 키는 넣지 않습니다. 예전 이름 `NEXT_PUBLIC_TOSS_CLIENT_KEY`도 받습니다. | `test_gck_...` |
+| `BACKEND_ORIGIN` | (선택) 개발 서버가 `/api`, `/images`를 넘길 백엔드 주소 | `http://127.0.0.1:8080` |
+| `API_INTERNAL_URL` | (선택) Next 서버가 상품 목록·상세를 부를 백엔드 주소 | `http://127.0.0.1:8080` |
+| `NEXT_PUBLIC_IMAGE_BASE_URL` | (선택) 이미지 주소 앞에 붙일 주소. 비우면 화면과 같은 주소 | 비움 |
+
+브라우저는 화면과 같은 주소(`localhost:3000`)의 `/api`를 부르고, 개발 서버가 백엔드로 넘겨줍니다. 예전에 쓰던 `NEXT_PUBLIC_API_BASE_URL`은 더 이상 쓰지 않으니 지워도 됩니다.
 
 ### 실행
 
@@ -134,7 +137,12 @@ docker compose up -d     # 개발용 DB 켜기
 | `DB_PASSWORD` | DB 계정 `notteroom`의 비밀번호 | 개발(`backend/.env`), 운영 |
 | `TOSS_SECRET_KEY` | 토스페이먼츠 시크릿 키. 결제 승인에 씁니다 | 개발(`backend/.env`), 운영 |
 | `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_PASSWORD` | 첫 관리자 계정. 계정이 생긴 뒤에는 쓰이지 않습니다 | 개발(`backend/.env`), 운영 (처음 한 번) |
-| `DB_URL` | DB 주소 (`jdbc:postgresql://...`) | 운영 |
-| `SPRING_PROFILES_ACTIVE` | `prod`로 두면 운영 설정을 씁니다. 테스트 상품을 넣지 않습니다 | 운영 |
+| `SPRING_PROFILES_ACTIVE` | `server`로 두면 사내 서버 설정을 씁니다. 테스트 상품을 넣지 않고, 사진을 S3에 저장합니다 | 서버 |
+| `DB_URL`, `DB_USERNAME`, `FLYWAY_URL` | DB 주소와 계정. `FLYWAY_URL`은 테이블 변경만 다른 주소로 붙을 때 씁니다 | 서버 |
+| `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | 사진 저장소(S3) | 서버 |
 
 DB 이름(`notteroom_dev`), 계정(`notteroom`), PostgreSQL 버전(15)은 사내 서버에 맞춘 값입니다. 사내 서버의 개발 DB를 받으면 `application.yml`의 주소만 바꿉니다.
+
+## 서버 배포
+
+사내 서버(쿠버네티스)에 개발 서버와 운영 서버를 올리는 방법은 [deploy/README.md](deploy/README.md)에 있습니다. main에 합치면 개발 서버에 자동으로 올라가고, 운영 서버는 GitLab에서 버튼으로 올립니다.
