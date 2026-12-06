@@ -9,6 +9,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * 모든 예외를 docs/api.md의 오류 응답 형태로 바꿉니다.
@@ -31,6 +32,12 @@ public class GlobalExceptionHandler {
 	@ExceptionHandler({ HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class })
 	public ResponseEntity<ErrorResponse> handleUnreadable(Exception e) {
 		return respond(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", INVALID_REQUEST_MESSAGE);
+	}
+
+	/** 사진이 업로드 크기 제한(application.yml)을 넘은 경우 */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
+		return respond(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", "사진은 한 장에 5MB까지 올릴 수 있습니다.");
 	}
 
 	@ExceptionHandler(Exception.class)
