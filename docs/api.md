@@ -646,6 +646,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "trackingNumber": "123456789012",
   "shippedAt": null,
   "cancelReason": null,
+  "cancelReasonDetail": null,
   "cancelRequestedAt": null,
   "canceledAt": null
 }
@@ -659,6 +660,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | trackingNumber | 송장번호. 입력 전이면 `null` |
 | shippedAt | 발송 완료로 바꾼 시각. 아니면 `null` |
 | cancelReason | 고객이 고른 취소 사유. "주문 조회"의 표와 같은 값. 취소를 신청하지 않았으면 `null` |
+| cancelReasonDetail | 사유가 "기타"일 때 고객이 직접 쓴 사유. 아니면 `null` |
 | cancelRequestedAt | 취소 신청 시각. 아니면 `null` |
 | canceledAt | 관리자가 취소를 승인한 시각. 아니면 `null` |
 
@@ -764,6 +766,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "trackingNumber": "123456789012",
   "shippedAt": "2026-12-12T10:00:00+09:00",
   "cancelReason": null,
+  "cancelReasonDetail": null,
   "cancelRequestedAt": null,
   "cancelable": false
 }
@@ -775,6 +778,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | shipping.recipientPhone | 가운데를 가린 받는 사람 휴대폰 번호 |
 | courier, trackingNumber | "관리자 주문 상세"와 같은 값. 입력 전이면 `null` |
 | cancelReason | 아래 표의 값. 취소를 신청하지 않았으면 `null` |
+| cancelReasonDetail | `cancelReason`이 `OTHER`일 때 고객이 직접 쓴 사유. 그 밖에는 `null` |
 | cancelable | 지금 취소를 신청할 수 있으면 `true` (결제 완료, 제작·배송 준비 중) |
 
 | cancelReason | 화면에 보일 이름 |
@@ -802,8 +806,13 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 요청
 
 ```json
-{ "phone": "01012345678", "reason": "CHANGED_MIND" }
+{ "phone": "01012345678", "reason": "OTHER", "reasonDetail": "선물할 날짜가 바뀌었어요" }
 ```
+
+| 칸 | 설명 |
+| --- | --- |
+| reason | "주문 조회"의 사유 표 값 |
+| reasonDetail | `reason`이 `OTHER`일 때만 씁니다. 필수이며 1~100자. 다른 사유와 함께 보내면 서버는 무시합니다 |
 
 응답 (200): "주문 조회"와 같습니다. `status`가 `CANCEL_REQUESTED`가 됩니다.
 
@@ -811,7 +820,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 | 상태 | code | 경우 |
 | --- | --- | --- |
-| 400 | `INVALID_REQUEST` | 사유가 위 표의 값이 아님 |
+| 400 | `INVALID_REQUEST` | 사유가 표의 값이 아니거나, `OTHER`인데 `reasonDetail`이 비었거나 100자를 넘음 |
 | 404 | `ORDER_NOT_FOUND` | "주문 조회"와 같음 |
 | 409 | `ORDER_NOT_CANCELABLE` | 발송 완료 또는 주문 취소 상태 |
 | 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
@@ -819,7 +828,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 - 이미 취소 요청 중인 주문에 다시 보내면 처음 신청 내용을 그대로 200으로 돌려줍니다.
 - 환불은 바로 되지 않습니다. 관리자가 토스 상점관리자에서 환불한 뒤 승인하면 "주문 취소"가 됩니다. (PAY-10)
 
-## 관리자 취소 승인·되돌리기
+## 관리자 취소 승인·거절
 
 `POST /api/admin/orders/{orderNumber}/cancel-approve` — 기능 A-08, PAY-10
 
@@ -827,7 +836,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 `POST /api/admin/orders/{orderNumber}/cancel-reject` — 기능 A-08
 
-"취소 요청" 주문을 신청 전 상태(결제 완료 또는 제작·배송 준비 중)로 되돌립니다. 고객이 취소를 물렸거나 받아들일 수 없는 경우에 씁니다. 취소 사유와 신청 시각도 지웁니다.
+취소 요청을 거절하고, 주문을 신청 전 상태(결제 완료 또는 제작·배송 준비 중)로 되돌립니다. 고객이 취소를 물렸거나 받아들일 수 없는 경우에 씁니다. 취소 사유와 신청 시각도 지웁니다.
 
 두 API 모두 본문이 없고, 응답 (200)은 "관리자 주문 상세"와 같습니다.
 
@@ -837,7 +846,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 409 | `INVALID_STATUS_CHANGE` | "취소 요청" 상태가 아님 |
 | 409 | `ORDER_STATUS_CHANGED` | 화면을 연 사이에 다른 곳에서 상태가 바뀜 |
 
-- 취소 요청 주문은 상태 변경(`PATCH`)으로 발송 완료가 될 수 없습니다. 승인하거나 되돌린 뒤에만 다른 상태로 바꿀 수 있습니다. (A-09)
+- 취소 요청 주문은 상태 변경(`PATCH`)으로 발송 완료가 될 수 없습니다. 승인하거나 거절한 뒤에만 다른 상태로 바꿀 수 있습니다. (A-09)
 
 ## 미정 사항
 
