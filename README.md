@@ -106,7 +106,7 @@ docker compose up -d     # 개발용 DB 켜기
 
 ### 관리자 화면
 
-백엔드와 프론트를 켠 뒤 http://localhost:3000/admin 에서 `ADMIN_INITIAL_USERNAME`과 `ADMIN_INITIAL_PASSWORD`로 로그인합니다. 상품 등록·수정과 사진 올리기를 할 수 있습니다. 관리자 화면은 `NEXT_PUBLIC_USE_MOCK`과 상관없이 항상 실제 서버를 씁니다.
+백엔드와 프론트를 켠 뒤 http://localhost:3000/admin 에서 `ADMIN_INITIAL_USERNAME`과 `ADMIN_INITIAL_PASSWORD`로 로그인합니다. 주문 확인·상태 변경·송장 입력, 상품 등록·수정과 사진 올리기, 배송비 설정을 할 수 있습니다. 관리자 화면은 `NEXT_PUBLIC_USE_MOCK`과 상관없이 항상 실제 서버를 씁니다.
 
 - 비밀번호를 5회 연속 틀리면 10분 동안 잠깁니다.
 - 올린 사진은 `backend/uploads`에 저장되며 저장소에 올라가지 않습니다.
