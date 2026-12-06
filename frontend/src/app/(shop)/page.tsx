@@ -1,16 +1,22 @@
 import { Suspense } from "react";
+import { CurationSlider } from "@/components/home/CurationSlider";
 import { ProductCard } from "@/components/product/ProductCard";
 import { ProductGrid, ProductGridSkeleton } from "@/components/product/ProductGrid";
 import { StateMessage } from "@/components/ui/StateMessage";
+import { curationSlides } from "@/content/curation";
 import { getProducts } from "@/lib/api";
 import { imageUrl } from "@/lib/image";
 
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 py-6 md:py-10">
-      <Suspense fallback={<ProductGridSkeleton />}>
-        <ProductList />
-      </Suspense>
+    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-16 pt-2 md:pb-24 md:pt-4">
+      <CurationSlider slides={curationSlides} />
+      <section id="products" className="mt-16 scroll-mt-24 md:mt-28">
+        <h2 className="mb-6 font-serif text-xl text-ink md:mb-8 md:text-2xl">전체 상품</h2>
+        <Suspense fallback={<ProductGridSkeleton />}>
+          <ProductList />
+        </Suspense>
+      </section>
     </main>
   );
 }
