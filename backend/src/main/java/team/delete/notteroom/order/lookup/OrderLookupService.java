@@ -44,10 +44,14 @@ public class OrderLookupService {
 		return toResponse(findOwned(orderNumber, phone));
 	}
 
+	static final int MAX_REASON_DETAIL_LENGTH = 100;
+
 	@Transactional
-	public OrderLookupResponse requestCancel(String orderNumber, String phone, String reasonValue) {
+	public OrderLookupResponse requestCancel(String orderNumber, String phone, String reasonValue,
+			String reasonDetailValue) {
 		Order order = findOwned(orderNumber, phone);
 		CancelReason reason = reason(reasonValue);
+		String reasonDetail = reasonDetail(reason, reasonDetailValue);
 		if (order.getStatus() == OrderStatus.CANCEL_REQUESTED) {
 			// 두 번 눌러도 처음 신청 그대로 둡니다.
 			return toResponse(order);
@@ -55,7 +59,7 @@ public class OrderLookupService {
 		if (!CANCELABLE.contains(order.getStatus())) {
 			throw notCancelable();
 		}
-		if (orders.requestCancel(order.getId(), order.getStatus(), OrderStatus.CANCEL_REQUESTED, reason,
+		if (orders.requestCancel(order.getId(), order.getStatus(), OrderStatus.CANCEL_REQUESTED, reason, reasonDetail,
 				OffsetDateTime.now()) == 0) {
 			// 그 사이 상태가 바뀌었습니다. 이미 취소 요청이 되었으면 그대로 돌려줍니다.
 			Order current = orders.findById(order.getId()).orElseThrow();
@@ -102,7 +106,7 @@ public class OrderLookupService {
 				new OrderLookupResponse.Shipping(shipping.recipientName(), maskPhone(shipping.recipientPhone()),
 						shipping.postalCode(), shipping.address1(), shipping.address2(), shipping.memo()),
 				order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()), order.getCancelReason(),
-				seoul(order.getCancelRequestedAt()), CANCELABLE.contains(order.getStatus()));
+				order.getCancelReasonDetail(), seoul(order.getCancelRequestedAt()), CANCELABLE.contains(order.getStatus()));
 	}
 
 	/** 010-****-5678 형태. 가운데 자리를 가립니다. */
@@ -121,6 +125,18 @@ public class OrderLookupService {
 		catch (IllegalArgumentException e) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "취소 사유를 골라 주세요.");
 		}
+	}
+
+	/** "기타"일 때만 직접 쓴 사유를 받고 필수로 둡니다. 다른 사유와 함께 오면 버립니다. */
+	private static String reasonDetail(CancelReason reason, String value) {
+		if (reason != CancelReason.OTHER) {
+			return null;
+		}
+		String detail = value == null ? "" : value.strip();
+		if (detail.isEmpty() || detail.length() > MAX_REASON_DETAIL_LENGTH) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "기타 사유를 100자 안에서 입력해 주세요.");
+		}
+		return detail;
 	}
 
 	private static OffsetDateTime seoul(OffsetDateTime time) {

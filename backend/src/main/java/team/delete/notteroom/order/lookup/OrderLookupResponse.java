@@ -10,7 +10,7 @@ import team.delete.notteroom.order.OrderStatus;
 public record OrderLookupResponse(String orderNumber, OrderStatus status, OffsetDateTime orderedAt, String orderName,
 		boolean madeToOrder, List<Item> items, int itemsAmount, int couponDiscount, int shippingFee, int totalAmount,
 		String paymentMethod, Shipping shipping, String courier, String trackingNumber, OffsetDateTime shippedAt,
-		CancelReason cancelReason, OffsetDateTime cancelRequestedAt, boolean cancelable) {
+		CancelReason cancelReason, String cancelReasonDetail, OffsetDateTime cancelRequestedAt, boolean cancelable) {
 
 	public record Item(Long productId, String productName, String optionName, int unitPrice, int quantity,
 			int lineAmount) {

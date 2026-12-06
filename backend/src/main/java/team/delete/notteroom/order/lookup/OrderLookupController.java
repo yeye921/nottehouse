@@ -19,7 +19,7 @@ public class OrderLookupController {
 	public record LookupRequest(String orderNumber, String phone) {
 	}
 
-	public record CancelRequest(String phone, String reason) {
+	public record CancelRequest(String phone, String reason, String reasonDetail) {
 	}
 
 	@PostMapping("/lookup")
@@ -30,6 +30,6 @@ public class OrderLookupController {
 	@PostMapping("/{orderNumber}/cancel-request")
 	public OrderLookupResponse requestCancel(@PathVariable String orderNumber, @RequestBody CancelRequest request) {
 		return service.requestCancel(orderNumber, request == null ? null : request.phone(),
-				request == null ? null : request.reason());
+				request == null ? null : request.reason(), request == null ? null : request.reasonDetail());
 	}
 }

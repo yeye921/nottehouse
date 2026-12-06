@@ -134,7 +134,7 @@ public class AdminOrderService {
 		return toDetail(find(orderNumber));
 	}
 
-	/** 취소 요청을 신청 전 상태로 되돌립니다. (A-08) */
+	/** 취소 거절: 취소 요청을 신청 전 상태로 되돌립니다. (A-08) */
 	@Transactional
 	public AdminOrderDetailResponse rejectCancel(String orderNumber) {
 		Order order = find(orderNumber);
@@ -172,7 +172,8 @@ public class AdminOrderService {
 				order.getOrderName(), order.isMadeToOrder(), order.getOrderer(), order.getShipping(), items,
 				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
 				payment, order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()),
-				order.getCancelReason(), seoul(order.getCancelRequestedAt()), seoul(order.getCanceledAt()));
+				order.getCancelReason(), order.getCancelReasonDetail(), seoul(order.getCancelRequestedAt()),
+				seoul(order.getCanceledAt()));
 	}
 
 	private static OffsetDateTime seoul(OffsetDateTime time) {

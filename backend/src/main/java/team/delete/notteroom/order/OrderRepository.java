@@ -53,12 +53,12 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 	/** 고객 취소 신청: from → 취소 요청. 돌아갈 상태로 from 을 적어 둡니다. (PAY-09) */
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("""
-			update Order o set o.status = :to, o.cancelReason = :reason, o.cancelRequestedAt = :now,
-				o.cancelRequestedFrom = :from, o.updatedAt = current_timestamp
+			update Order o set o.status = :to, o.cancelReason = :reason, o.cancelReasonDetail = :detail,
+				o.cancelRequestedAt = :now, o.cancelRequestedFrom = :from, o.updatedAt = current_timestamp
 			where o.id = :id and o.status = :from
 			""")
 	int requestCancel(@Param("id") Long id, @Param("from") OrderStatus from, @Param("to") OrderStatus to,
-			@Param("reason") CancelReason reason, @Param("now") OffsetDateTime now);
+			@Param("reason") CancelReason reason, @Param("detail") String detail, @Param("now") OffsetDateTime now);
 
 	/** 관리자 취소 승인: 취소 요청 → 주문 취소 (PAY-10) */
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
@@ -69,10 +69,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 	int approveCancel(@Param("id") Long id, @Param("from") OrderStatus from, @Param("to") OrderStatus to,
 			@Param("now") OffsetDateTime now);
 
-	/** 관리자 취소 되돌리기: 취소 요청 → 신청 전 상태. 취소 사유도 지웁니다. (A-08) */
+	/** 관리자 취소 거절: 취소 요청 → 신청 전 상태. 취소 사유도 지웁니다. (A-08) */
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("""
-			update Order o set o.status = :to, o.cancelReason = null, o.cancelRequestedAt = null,
+			update Order o set o.status = :to, o.cancelReason = null, o.cancelReasonDetail = null, o.cancelRequestedAt = null,
 				o.cancelRequestedFrom = null, o.updatedAt = current_timestamp
 			where o.id = :id and o.status = :from and o.cancelRequestedFrom = :to
 			""")

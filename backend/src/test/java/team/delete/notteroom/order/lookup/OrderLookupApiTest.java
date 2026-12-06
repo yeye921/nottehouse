@@ -131,10 +131,34 @@ class OrderLookupApiTest {
 				.andExpect(jsonPath("$.cancelRequestedAt").isNotEmpty())
 				.andExpect(jsonPath("$.cancelable").value(false));
 
-		cancel(orderNumber, "OTHER").andExpect(status().isOk())
+		cancel(orderNumber, "CHANGED_MIND").andExpect(status().isOk())
 				.andExpect(jsonPath("$.cancelReason").value("WRONG_OPTION"));
 		assertThat(jdbc.queryForObject("select cancel_requested_from from orders where order_number = ?", String.class,
 				orderNumber)).isEqualTo("PAID");
+	}
+
+	@Test
+	void 기타를_고르면_직접_쓴_사유가_필수이고_다른_사유에서는_버린다() throws Exception {
+		String other = order("PAID");
+		for (String detail : new String[] { "", "   ", "가".repeat(101) }) {
+			mvc.perform(post("/api/orders/" + other + "/cancel-request").contentType(MediaType.APPLICATION_JSON)
+					.content("{\"phone\":\"%s\",\"reason\":\"OTHER\",\"reasonDetail\":\"%s\"}".formatted(PHONE, detail)))
+					.andExpect(status().isBadRequest());
+		}
+		cancel(other, "OTHER").andExpect(status().isBadRequest());
+		assertThat(statusOf(other)).isEqualTo("PAID");
+
+		mvc.perform(post("/api/orders/" + other + "/cancel-request").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"phone\":\"%s\",\"reason\":\"OTHER\",\"reasonDetail\":\" 선물할 날짜가 바뀌었어요 \"}".formatted(PHONE)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.cancelReason").value("OTHER"))
+				.andExpect(jsonPath("$.cancelReasonDetail").value("선물할 날짜가 바뀌었어요"));
+
+		String changedMind = order("PAID");
+		mvc.perform(post("/api/orders/" + changedMind + "/cancel-request").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"phone\":\"%s\",\"reason\":\"CHANGED_MIND\",\"reasonDetail\":\"무시됨\"}".formatted(PHONE)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.cancelReasonDetail").value((Object) null));
 	}
 
 	@Test
@@ -158,7 +182,7 @@ class OrderLookupApiTest {
 	}
 
 	@Test
-	void 관리자가_승인하면_주문_취소가_되고_되돌리면_신청_전_상태로_돌아간다() throws Exception {
+	void 관리자가_승인하면_주문_취소가_되고_거절하면_신청_전_상태로_돌아간다() throws Exception {
 		AdminSession.createAdmin(jdbc, encoder);
 		AdminSession admin = AdminSession.login(mvc);
 
@@ -179,12 +203,12 @@ class OrderLookupApiTest {
 				.andExpect(jsonPath("$.code").value("INVALID_STATUS_CHANGE"));
 
 		String rejected = order("PREPARING");
-		cancel(rejected, "OTHER").andExpect(status().isOk());
+		cancel(rejected, "WRONG_OPTION").andExpect(status().isOk());
 		mvc.perform(admin.apply(post("/api/admin/orders/" + rejected + "/cancel-reject")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.status").value("PREPARING"))
 				.andExpect(jsonPath("$.cancelReason").value((Object) null));
-		// 되돌린 뒤에는 고객이 다시 신청할 수 있습니다.
+		// 거절한 뒤에는 고객이 다시 신청할 수 있습니다.
 		cancel(rejected, "WRONG_SHIPPING_INFO").andExpect(jsonPath("$.status").value("CANCEL_REQUESTED"));
 
 		mvc.perform(admin.apply(post("/api/admin/orders/" + order("PAID") + "/cancel-reject")))

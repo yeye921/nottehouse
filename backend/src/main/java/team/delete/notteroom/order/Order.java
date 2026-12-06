@@ -51,6 +51,7 @@ public class Order {
 
 	@Enumerated(EnumType.STRING)
 	private CancelReason cancelReason;
+	private String cancelReasonDetail;
 	private OffsetDateTime cancelRequestedAt;
 	@Enumerated(EnumType.STRING)
 	private OrderStatus cancelRequestedFrom;
@@ -154,6 +155,10 @@ public class Order {
 
 	public CancelReason getCancelReason() {
 		return cancelReason;
+	}
+
+	public String getCancelReasonDetail() {
+		return cancelReasonDetail;
 	}
 
 	public OffsetDateTime getCancelRequestedAt() {

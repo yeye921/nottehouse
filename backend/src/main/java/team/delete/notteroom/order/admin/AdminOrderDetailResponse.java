@@ -11,7 +11,8 @@ import team.delete.notteroom.order.OrderStatus;
 public record AdminOrderDetailResponse(String orderNumber, OrderStatus status, OffsetDateTime orderedAt,
 		String orderName, boolean madeToOrder, Order.Orderer orderer, Order.Shipping shipping, List<Item> items,
 		int itemsAmount, int couponDiscount, int shippingFee, int totalAmount, Payment payment, String courier,
-		String trackingNumber, OffsetDateTime shippedAt, CancelReason cancelReason, OffsetDateTime cancelRequestedAt,
+		String trackingNumber, OffsetDateTime shippedAt, CancelReason cancelReason, String cancelReasonDetail,
+		OffsetDateTime cancelRequestedAt,
 		OffsetDateTime canceledAt) {
 
 	public record Item(Long productId, String productName, String optionName, int unitPrice, int quantity,
