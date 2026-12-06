@@ -73,6 +73,16 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 404 | `NOT_FOUND` | 없는 주소 |
 | 500 | `INTERNAL_ERROR` | 서버 오류 |
 
+### 요청 횟수 제한
+
+남의 주문번호나 비밀번호를 맞혀 보지 못하게, 아래 API는 같은 IP에서 1분에 5회까지만 받습니다. (spec 13장)
+
+- `POST /api/orders/lookup` (주문 조회)
+- `POST /api/orders/{orderNumber}/cancel-request` (취소 신청)
+- `POST /api/admin/login` (관리자 로그인)
+
+넘으면 429 `TOO_MANY_REQUESTS`와 함께 `Retry-After` 헤더에 다시 시도할 수 있을 때까지 남은 초를 담습니다. 서버는 API마다 따로 셉니다. 서버를 다시 켜면 처음부터 셉니다.
+
 `message`는 고객에게 그대로 보여줄 수 있는 한국어 문장입니다. 프론트는 이 문장을 고객에게 그대로 보여줍니다.
 
 응답 본문이 없거나 JSON이 아니면 프론트는 "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."를 보여줍니다.
@@ -634,7 +644,10 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "payment": { "method": "카드", "approvedAt": "2026-12-11T14:30:00+09:00", "paymentKey": "tgen_20261211143000AbCd1" },
   "courier": "CJ_LOGISTICS",
   "trackingNumber": "123456789012",
-  "shippedAt": null
+  "shippedAt": null,
+  "cancelReason": null,
+  "cancelRequestedAt": null,
+  "canceledAt": null
 }
 ```
 
@@ -645,6 +658,9 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | courier | 택배사. `CJ_LOGISTICS`(CJ대한통운), `EPOST`(우체국택배), `HANJIN`(한진택배), `LOTTE`(롯데택배), `LOGEN`(로젠택배), `OTHER`(기타). 입력 전이면 `null` |
 | trackingNumber | 송장번호. 입력 전이면 `null` |
 | shippedAt | 발송 완료로 바꾼 시각. 아니면 `null` |
+| cancelReason | 고객이 고른 취소 사유. "주문 조회"의 표와 같은 값. 취소를 신청하지 않았으면 `null` |
+| cancelRequestedAt | 취소 신청 시각. 아니면 `null` |
+| canceledAt | 관리자가 취소를 승인한 시각. 아니면 `null` |
 
 - 없는 주문번호면 404 `ORDER_NOT_FOUND`입니다. 목록에 나오지 않는 "결제 대기"·"결제 실패" 주문도 주문번호로는 볼 수 있습니다.
 
@@ -702,6 +718,127 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 - 바꾸면 장바구니 확인과 새 주문의 배송비에 바로 반영됩니다. 이미 들어온 주문의 배송비는 바뀌지 않습니다.
 
+## 주문 조회
+
+`POST /api/orders/lookup` — 기능 O-11
+
+비회원이 주문번호와 주문자 휴대폰 번호로 주문을 봅니다. 결제가 끝난 주문만 조회됩니다.
+
+요청
+
+```json
+{ "orderNumber": "NR261211A1B2C3D4", "phone": "01012345678" }
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| orderNumber | 주문번호. 대소문자는 가리지 않습니다 |
+| phone | 주문할 때 입력한 주문자 휴대폰 번호. 숫자만. 받는 사람 번호로는 조회되지 않습니다 |
+
+응답 (200)
+
+```json
+{
+  "orderNumber": "NR261211A1B2C3D4",
+  "status": "SHIPPED",
+  "orderedAt": "2026-12-11T14:29:50+09:00",
+  "orderName": "클리커 A 외 1건",
+  "madeToOrder": true,
+  "items": [
+    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000 }
+  ],
+  "itemsAmount": 38000,
+  "couponDiscount": 0,
+  "shippingFee": 3000,
+  "totalAmount": 41000,
+  "paymentMethod": "카드",
+  "shipping": {
+    "recipientName": "김예원",
+    "recipientPhone": "010-****-5678",
+    "postalCode": "06236",
+    "address1": "서울 강남구 테헤란로 123",
+    "address2": "4층 401호",
+    "memo": "문 앞에 놓아주세요"
+  },
+  "courier": "CJ_LOGISTICS",
+  "trackingNumber": "123456789012",
+  "shippedAt": "2026-12-12T10:00:00+09:00",
+  "cancelReason": null,
+  "cancelRequestedAt": null,
+  "cancelable": false
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 처리 중), `CANCELED`(주문 취소) |
+| shipping.recipientPhone | 가운데를 가린 받는 사람 휴대폰 번호 |
+| courier, trackingNumber | "관리자 주문 상세"와 같은 값. 입력 전이면 `null` |
+| cancelReason | 아래 표의 값. 취소를 신청하지 않았으면 `null` |
+| cancelable | 지금 취소를 신청할 수 있으면 `true` (결제 완료, 제작·배송 준비 중) |
+
+| cancelReason | 화면에 보일 이름 |
+| --- | --- |
+| `CHANGED_MIND` | 단순 변심 |
+| `WRONG_OPTION` | 옵션·수량을 잘못 골랐어요 |
+| `WRONG_SHIPPING_INFO` | 배송 정보를 잘못 입력했어요 |
+| `OTHER` | 기타 |
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 주문번호나 휴대폰 번호가 비었음 |
+| 404 | `ORDER_NOT_FOUND` | 주문번호가 없거나, 휴대폰 번호가 다르거나, 결제가 끝나지 않은 주문. 어느 경우인지는 알려주지 않습니다 |
+| 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
+
+- 프론트는 조회한 휴대폰 번호를 브라우저에 저장하지 않습니다. 새로고침하면 다시 입력합니다.
+- 발송 완료 후에는 취소 버튼 대신 반품 문의 안내를 보여줍니다. (PAY-09)
+
+## 취소 신청
+
+`POST /api/orders/{orderNumber}/cancel-request` — 기능 PAY-09
+
+요청
+
+```json
+{ "phone": "01012345678", "reason": "CHANGED_MIND" }
+```
+
+응답 (200): "주문 조회"와 같습니다. `status`가 `CANCEL_REQUESTED`가 됩니다.
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 사유가 위 표의 값이 아님 |
+| 404 | `ORDER_NOT_FOUND` | "주문 조회"와 같음 |
+| 409 | `ORDER_NOT_CANCELABLE` | 발송 완료 또는 주문 취소 상태 |
+| 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
+
+- 이미 취소 요청 중인 주문에 다시 보내면 처음 신청 내용을 그대로 200으로 돌려줍니다.
+- 환불은 바로 되지 않습니다. 관리자가 토스 상점관리자에서 환불한 뒤 승인하면 "주문 취소"가 됩니다. (PAY-10)
+
+## 관리자 취소 승인·되돌리기
+
+`POST /api/admin/orders/{orderNumber}/cancel-approve` — 기능 A-08, PAY-10
+
+"취소 요청" 주문을 "주문 취소"로 바꿉니다. 토스 상점관리자에서 환불을 먼저 한 뒤 누릅니다. 서버는 토스에 환불을 요청하지 않습니다.
+
+`POST /api/admin/orders/{orderNumber}/cancel-reject` — 기능 A-08
+
+"취소 요청" 주문을 신청 전 상태(결제 완료 또는 제작·배송 준비 중)로 되돌립니다. 고객이 취소를 물렸거나 받아들일 수 없는 경우에 씁니다. 취소 사유와 신청 시각도 지웁니다.
+
+두 API 모두 본문이 없고, 응답 (200)은 "관리자 주문 상세"와 같습니다.
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 404 | `ORDER_NOT_FOUND` | 없는 주문번호 |
+| 409 | `INVALID_STATUS_CHANGE` | "취소 요청" 상태가 아님 |
+| 409 | `ORDER_STATUS_CHANGED` | 화면을 연 사이에 다른 곳에서 상태가 바뀜 |
+
+- 취소 요청 주문은 상태 변경(`PATCH`)으로 발송 완료가 될 수 없습니다. 승인하거나 되돌린 뒤에만 다른 상태로 바꿀 수 있습니다. (A-09)
+
 ## 미정 사항
 
 아직 정하지 않은 것입니다. 정해지면 이 표에서 지우고 해당 항목으로 옮깁니다.
@@ -712,4 +849,4 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 남은 "결제 대기" 주문 정리 | 결제까지 가지 못한 주문을 일정 시간 뒤에 지우거나 실패로 바꿀지 | 백엔드 |
 | 결제창에서 취소한 경우 | 지금은 서버에 알리는 API가 없습니다. 주문은 "결제 대기"로 남습니다 | 함께 |
 | 고객 로그인 세션 쿠키 | 고객 로그인의 유효 시간과 로그인이 풀렸을 때의 응답. 관리자 세션은 "관리자 공통"에 정했습니다 | 백엔드 |
-| 요청 횟수 제한에 걸렸을 때 | 429와 함께 얼마 뒤에 다시 시도할 수 있는지 알려줄지 | 백엔드 |
+| 운영에서 고객 IP를 알아내는 방법 | 요청 횟수 제한은 요청을 보낸 IP로 셉니다. 운영에서는 앞단 프록시를 거치므로, 프록시가 넘겨주는 실제 고객 IP를 쓰도록 배포 때 설정해야 합니다 | 백엔드 |
