@@ -13,4 +13,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 	Optional<Product> findByIdAndStatusNot(Long id, ProductStatus status);
 
 	List<Product> findByIdInAndStatusNot(Collection<Long> ids, ProductStatus status);
+
+	/** 관리자 화면용. 숨김 상품까지 모두 노출 순서대로 */
+	List<Product> findAllByOrderByDisplayOrderAscIdAsc();
 }

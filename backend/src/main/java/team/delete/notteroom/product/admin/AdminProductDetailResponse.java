@@ -1,0 +1,14 @@
+package team.delete.notteroom.product.admin;
+
+import java.util.List;
+
+import team.delete.notteroom.product.ProductStatus;
+
+/** docs/api.md "관리자 상품 상세"의 응답 */
+public record AdminProductDetailResponse(Long id, String name, int price, String description, ProductStatus status,
+		boolean madeToOrder, int displayOrder, List<String> mainImages, List<String> detailImages,
+		List<Option> options) {
+
+	public record Option(Long id, String name, int extraPrice, boolean soldOut) {
+	}
+}

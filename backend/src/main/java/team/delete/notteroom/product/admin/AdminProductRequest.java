@@ -1,0 +1,11 @@
+package team.delete.notteroom.product.admin;
+
+import java.util.List;
+
+/** docs/api.md "관리자 상품 등록·수정"의 요청. 값 검사는 AdminProductService 가 합니다. */
+public record AdminProductRequest(String name, Integer price, String description, String status, Boolean madeToOrder,
+		Integer displayOrder, List<String> mainImages, List<String> detailImages, List<Option> options) {
+
+	public record Option(Long id, String name, Integer extraPrice, Boolean soldOut) {
+	}
+}

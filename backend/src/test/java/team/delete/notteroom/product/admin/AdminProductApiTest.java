@@ -1,0 +1,218 @@
+package team.delete.notteroom.product.admin;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import team.delete.notteroom.support.AdminSession;
+import team.delete.notteroom.support.TestOrders;
+import team.delete.notteroom.support.TestProducts;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class AdminProductApiTest {
+
+	@Autowired
+	MockMvc mvc;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
+	@Autowired
+	PasswordEncoder encoder;
+
+	@Autowired
+	ObjectMapper json;
+
+	AdminSession admin;
+
+	@BeforeEach
+	void setUp() throws Exception {
+		TestProducts.clear(jdbc);
+		AdminSession.createAdmin(jdbc, encoder);
+		admin = AdminSession.login(mvc);
+	}
+
+	private static String body(String status, String options) {
+		return """
+				{"name":"클리커 E","price":20000,"description":"새 클리커","status":"%s","madeToOrder":true,
+				 "displayOrder":3,"mainImages":["/images/uploads/2026/12/a.jpg","/images/uploads/2026/12/b.png"],
+				 "detailImages":["/images/uploads/2026/12/c.webp"],"options":[%s]}
+				""".formatted(status, options);
+	}
+
+	private static final String TWO_OPTIONS = """
+			{"id":null,"name":"HMX V0-T","extraPrice":0,"soldOut":false},
+			{"id":null,"name":"카일 박스 백축","extraPrice":1000,"soldOut":true}
+			""";
+
+	private ResultActions create(String body) throws Exception {
+		return mvc.perform(admin.apply(post("/api/admin/products")).contentType(MediaType.APPLICATION_JSON).content(body));
+	}
+
+	private ResultActions update(long id, String body) throws Exception {
+		return mvc.perform(admin.apply(put("/api/admin/products/" + id)).contentType(MediaType.APPLICATION_JSON)
+				.content(body));
+	}
+
+	private JsonNode created(String body) throws Exception {
+		return json.readTree(create(body).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+	}
+
+	@Test
+	void 상품을_등록하면_고객_화면에도_같은_순서로_나온다() throws Exception {
+		JsonNode product = created(body("ON_SALE", TWO_OPTIONS));
+		long id = product.path("id").asLong();
+
+		assertThat(product.path("name").asString()).isEqualTo("클리커 E");
+		assertThat(product.path("status").asString()).isEqualTo("ON_SALE");
+		assertThat(product.path("options").size()).isEqualTo(2);
+		assertThat(product.path("options").get(1).path("soldOut").asBoolean()).isTrue();
+
+		mvc.perform(get("/api/products/" + id))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.price").value(20000))
+				.andExpect(jsonPath("$.mainImages[0]").value("/images/uploads/2026/12/a.jpg"))
+				.andExpect(jsonPath("$.mainImages[1]").value("/images/uploads/2026/12/b.png"))
+				.andExpect(jsonPath("$.detailImages[0]").value("/images/uploads/2026/12/c.webp"))
+				.andExpect(jsonPath("$.options[0].name").value("HMX V0-T"))
+				.andExpect(jsonPath("$.options[1].extraPrice").value(1000));
+	}
+
+	@Test
+	void 관리자_목록에는_숨김_상품도_나온다() throws Exception {
+		created(body("HIDDEN", TWO_OPTIONS).replace("\"displayOrder\":3", "\"displayOrder\":1"));
+		created(body("ON_SALE", TWO_OPTIONS).replace("클리커 E", "클리커 F"));
+
+		mvc.perform(admin.apply(get("/api/admin/products")))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.products.length()").value(2))
+				.andExpect(jsonPath("$.products[0].status").value("HIDDEN"))
+				.andExpect(jsonPath("$.products[0].thumbnailUrl").value("/images/uploads/2026/12/a.jpg"))
+				.andExpect(jsonPath("$.products[0].optionCount").value(2))
+				.andExpect(jsonPath("$.products[1].name").value("클리커 F"));
+
+		mvc.perform(get("/api/products")).andExpect(jsonPath("$.products.length()").value(1));
+	}
+
+	@Test
+	void 수정하면_사진_순서와_옵션을_요청대로_바꾼다() throws Exception {
+		JsonNode product = created(body("ON_SALE", TWO_OPTIONS));
+		long id = product.path("id").asLong();
+		long first = product.path("options").get(0).path("id").asLong();
+
+		update(id, """
+				{"name":"클리커 E2","price":21000,"description":"","status":"SOLD_OUT","madeToOrder":false,"displayOrder":5,
+				 "mainImages":["/images/uploads/2026/12/b.png"],"detailImages":[],
+				 "options":[{"id":null,"name":"새 스위치","extraPrice":500,"soldOut":false},
+				            {"id":%d,"name":"HMX V0-T 개선","extraPrice":0,"soldOut":true}]}
+				""".formatted(first))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("클리커 E2"))
+				.andExpect(jsonPath("$.status").value("SOLD_OUT"))
+				.andExpect(jsonPath("$.madeToOrder").value(false))
+				.andExpect(jsonPath("$.mainImages.length()").value(1))
+				.andExpect(jsonPath("$.detailImages.length()").value(0))
+				.andExpect(jsonPath("$.options.length()").value(2))
+				.andExpect(jsonPath("$.options[0].name").value("새 스위치"))
+				.andExpect(jsonPath("$.options[1].id").value(first))
+				.andExpect(jsonPath("$.options[1].name").value("HMX V0-T 개선"));
+
+		// 주문된 적 없는 옵션(두 번째)은 실제로 지웁니다.
+		assertThat(jdbc.queryForObject("select count(*) from product_option where product_id = ?", Integer.class, id))
+				.isEqualTo(2);
+	}
+
+	@Test
+	void 주문된_옵션을_지우면_감추고_고객은_더_살_수_없다() throws Exception {
+		JsonNode product = created(body("ON_SALE", TWO_OPTIONS.replace("\"soldOut\":true", "\"soldOut\":false")));
+		long id = product.path("id").asLong();
+		long ordered = product.path("options").get(0).path("id").asLong();
+		long other = product.path("options").get(1).path("id").asLong();
+		String item = "{\"productId\":%d,\"optionId\":%d,\"quantity\":1}".formatted(id, ordered);
+		mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(TestOrders.body("k1", item)))
+				.andExpect(status().isCreated());
+
+		update(id, body("ON_SALE", "{\"id\":%d,\"name\":\"카일 박스 백축\",\"extraPrice\":1000,\"soldOut\":false}"
+				.formatted(other))).andExpect(status().isOk()).andExpect(jsonPath("$.options.length()").value(1));
+
+		// 주문 기록이 가리키므로 남아 있고, 감춘 표시만 됩니다.
+		assertThat(jdbc.queryForObject("select deleted from product_option where id = ?", Boolean.class, ordered))
+				.isTrue();
+		mvc.perform(get("/api/products/" + id)).andExpect(jsonPath("$.options.length()").value(1));
+		mvc.perform(post("/api/cart/check").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"items\":[" + item + "]}"))
+				.andExpect(jsonPath("$.items[0].unavailableReason").value("NOT_FOUND"));
+		mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(TestOrders.body("k2", item)))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("ITEM_UNAVAILABLE"));
+
+		// 감춘 옵션 번호로는 다시 수정할 수 없습니다.
+		update(id, body("ON_SALE", "{\"id\":%d,\"name\":\"되살리기\",\"extraPrice\":0,\"soldOut\":false}"
+				.formatted(ordered))).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 다른_상품의_옵션_번호는_받지_않는다() throws Exception {
+		long a = created(body("ON_SALE", TWO_OPTIONS)).path("id").asLong();
+		long otherOption = created(body("ON_SALE", TWO_OPTIONS).replace("클리커 E", "클리커 F")).path("options").get(0)
+				.path("id").asLong();
+
+		update(a, body("ON_SALE", "{\"id\":%d,\"name\":\"훔친 옵션\",\"extraPrice\":0,\"soldOut\":false}"
+				.formatted(otherOption)))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+	}
+
+	@Test
+	void 규칙에_맞지_않으면_400이다() throws Exception {
+		String valid = body("ON_SALE", TWO_OPTIONS);
+		for (String broken : List.of(
+				valid.replace("\"클리커 E\"", "\" \""),
+				valid.replace("\"price\":20000", "\"price\":-1"),
+				valid.replace("\"price\":20000", "\"price\":10000001"),
+				valid.replace("\"status\":\"ON_SALE\"", "\"status\":\"DELETED\""),
+				valid.replace("\"displayOrder\":3", "\"displayOrder\":10000"),
+				body("ON_SALE", ""),
+				body("ON_SALE", TWO_OPTIONS.replace("카일 박스 백축", "HMX V0-T")),
+				body("ON_SALE", TWO_OPTIONS.replace("\"extraPrice\":1000", "\"extraPrice\":-500")),
+				valid.replace("/images/uploads/2026/12/a.jpg", "https://evil.example/x.jpg"),
+				valid.replace("/images/uploads/2026/12/a.jpg", "/images/../secret"),
+				// 숨김이 아닌데 대표 사진이 없음
+				valid.replace("\"/images/uploads/2026/12/a.jpg\",\"/images/uploads/2026/12/b.png\"", ""))) {
+			create(broken).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+		}
+		assertThat(jdbc.queryForObject("select count(*) from product", Integer.class)).isZero();
+
+		// 숨김 상품은 사진 없이 저장할 수 있습니다.
+		create(body("HIDDEN", TWO_OPTIONS).replace("\"/images/uploads/2026/12/a.jpg\",\"/images/uploads/2026/12/b.png\"", ""))
+				.andExpect(status().isCreated());
+	}
+
+	@Test
+	void 없는_상품은_404다() throws Exception {
+		update(999999, body("ON_SALE", TWO_OPTIONS)).andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+		mvc.perform(admin.apply(get("/api/admin/products/999999"))).andExpect(status().isNotFound());
+	}
+}

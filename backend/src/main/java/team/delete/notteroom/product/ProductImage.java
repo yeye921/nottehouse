@@ -29,6 +29,13 @@ public class ProductImage {
 	protected ProductImage() {
 	}
 
+	public ProductImage(Long productId, String path, ImageKind kind, int displayOrder) {
+		this.productId = productId;
+		this.path = path;
+		this.kind = kind;
+		this.displayOrder = displayOrder;
+	}
+
 	public Long getProductId() {
 		return productId;
 	}
