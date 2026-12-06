@@ -1,0 +1,47 @@
+# GitLab 자동 배포가 notteroom 네임스페이스에서 할 수 있는 일. 처음 설정(deploy/bootstrap.sh)에서 한 번 적용합니다.
+# cell_sports 와 같이 GitLab Runner 의 기본 서비스 계정에 권한을 줍니다.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: notteroom-deployer
+  namespace: notteroom
+rules:
+  # 처음 배포할 때는 리소스가 없어 만들 권한이 필요합니다.
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [create]
+  - apiGroups: [""]
+    resources: [services, configmaps]
+    verbs: [create]
+  # 그 뒤로는 notteroom 의 리소스만 고치고, 새 버전이 다 떴는지 지켜봅니다.
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [backend-dev, front-dev, backend-prod, front-prod]
+    verbs: [get, list, watch, patch]
+  - apiGroups: [""]
+    resources: [services]
+    resourceNames: [backend-dev, front-dev, backend-prod, front-prod]
+    verbs: [get, patch]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [front-dev-nginx, front-prod-nginx]
+    verbs: [get, patch]
+  # 이미지를 내려받을 Nexus 인증 값만 GitLab 이 갱신합니다. 다른 Secret 은 읽지도 못합니다.
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [notteroom-nexus]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: notteroom-deployer
+  namespace: notteroom
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: notteroom-deployer
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: gitlab-runner
