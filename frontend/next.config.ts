@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // 서버에 올리는 이미지에는 실행에 필요한 파일만 담습니다. (deploy/frontend.Dockerfile)
+  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   turbopack: {
     rules: {
       "*.css": {
