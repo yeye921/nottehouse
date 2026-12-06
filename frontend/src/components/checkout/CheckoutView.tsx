@@ -103,7 +103,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 /** 주문서 (O-01~O-03, O-05, O-07~O-09, PAY-01, PAY-04) */
-export function CheckoutView() {
+export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
   const source: CheckoutSource =
     useSearchParams().get("from") === "buynow" ? "buynow" : "cart";
   const cartItems = useCartItems();
@@ -439,7 +439,7 @@ export function CheckoutView() {
         </Section>
 
         <Section title="결제 수단">
-          <PaymentWidget amount={data.totalAmount} onReady={handleWidgetReady} />
+          <PaymentWidget clientKey={tossClientKey} amount={data.totalAmount} onReady={handleWidgetReady} />
         </Section>
       </div>
 

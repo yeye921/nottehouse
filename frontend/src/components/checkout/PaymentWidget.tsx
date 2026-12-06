@@ -6,9 +6,10 @@ import {
   type TossPaymentsWidgets,
 } from "@tosspayments/tosspayments-sdk";
 import { useEffect, useState } from "react";
-import { env } from "@/lib/env";
 
 type PaymentWidgetProps = {
+  /** 토스페이먼츠 결제위젯 클라이언트 키. 서버가 실행할 때 읽어 넘겨줍니다. (checkout/page.tsx) */
+  clientKey: string;
   /** 화면에 보여주는 참고용 결제 금액. 실제 결제 금액은 주문 생성 응답으로 다시 맞춥니다. */
   amount: number;
   /** 결제 수단 화면이 준비되면 위젯을, 사라지면 null을 넘깁니다. */
@@ -22,10 +23,9 @@ const AGREEMENT_ID = "checkout-payment-agreement";
 let queue: Promise<unknown> = Promise.resolve();
 
 /** 토스페이먼츠 결제위젯: 결제 수단 선택과 결제 약관 (PAY-01) */
-export function PaymentWidget({ amount, onReady }: PaymentWidgetProps) {
+export function PaymentWidget({ clientKey, amount, onReady }: PaymentWidgetProps) {
   const [widgets, setWidgets] = useState<TossPaymentsWidgets | null>(null);
   const [failed, setFailed] = useState(false);
-  const clientKey = env.tossClientKey;
 
   useEffect(() => {
     if (!clientKey) return;
