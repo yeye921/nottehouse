@@ -9,14 +9,16 @@ import { Select } from "@/components/ui/Select";
 import { StateMessage } from "@/components/ui/StateMessage";
 import {
   ApiError,
+  approveCancel,
   getAdminOrder,
+  rejectCancel,
   updateAdminOrder,
   type AdminOrderDetail as Detail,
   type AdminOrderUpdateRequest,
   type Courier,
 } from "@/lib/api";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { courierLabel, orderStatusLabel } from "./orderLabels";
+import { cancelReasonLabel, courierLabel, orderStatusLabel } from "./orderLabels";
 
 type State =
   | { status: "loading" }
@@ -160,6 +162,37 @@ export function AdminOrderDetail() {
     void save({ ...body, status: step.next }, `${orderStatusLabel[step.next]}(으)로 바꿨습니다.`);
   };
 
+  const runCancelAction = async (action: () => Promise<Detail>, doneMessage: string) => {
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      show(await action());
+      setNotice(doneMessage);
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "처리하지 못했습니다. 다시 시도해 주세요.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleApproveCancel = () => {
+    // 서버는 토스에 환불을 요청하지 않습니다. 환불을 먼저 하고 승인하는 순서를 지켜야 합니다. (spec 8. 취소 흐름)
+    if (
+      !window.confirm(
+        "토스 상점관리자에서 이 주문의 환불을 먼저 마쳤나요?\n승인하면 \"주문 취소\"가 되고 되돌릴 수 없습니다.",
+      )
+    ) {
+      return;
+    }
+    void runCancelAction(() => approveCancel(order.orderNumber), "취소를 승인했습니다.");
+  };
+
+  const handleRejectCancel = () => {
+    if (!window.confirm("취소 요청을 되돌려 신청 전 상태로 돌릴까요?")) return;
+    void runCancelAction(() => rejectCancel(order.orderNumber), "취소 요청을 되돌렸습니다.");
+  };
+
   const handleBack = () => {
     if (!step.back) return;
     if (!window.confirm(`"${orderStatusLabel[step.back]}"(으)로 되돌릴까요?`)) return;
@@ -186,7 +219,31 @@ export function AdminOrderDetail() {
           {order.shippedAt && <span className="text-sub"> ({formatDateTime(order.shippedAt)} 발송)</span>}
         </p>
         {order.status === "CANCEL_REQUESTED" && (
-          <p className="text-sm text-danger">고객이 취소를 요청한 주문입니다. 발송하지 마세요.</p>
+          <div className="flex flex-col gap-3 rounded-md bg-surface p-3">
+            <p className="text-sm text-danger">고객이 취소를 요청한 주문입니다. 발송하지 마세요.</p>
+            <dl className="flex flex-col gap-1.5">
+              <Row label="취소 사유">{order.cancelReason ? cancelReasonLabel[order.cancelReason] : "-"}</Row>
+              <Row label="신청 시각">{order.cancelRequestedAt ? formatDateTime(order.cancelRequestedAt) : "-"}</Row>
+            </dl>
+            <ol className="list-decimal pl-5 text-xs text-sub">
+              <li>토스 상점관리자에서 아래 결제 키로 결제를 찾아 환불합니다.</li>
+              <li>환불이 끝나면 &quot;취소 승인&quot;을 누릅니다.</li>
+            </ol>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={handleApproveCancel} disabled={saving}>
+                취소 승인
+              </Button>
+              <Button variant="secondary" onClick={handleRejectCancel} disabled={saving}>
+                취소 요청 되돌리기
+              </Button>
+            </div>
+          </div>
+        )}
+        {order.status === "CANCELED" && (
+          <p className="text-sm text-sub">
+            {order.canceledAt && `${formatDateTime(order.canceledAt)} 취소 승인`}
+            {order.cancelReason && ` · 사유: ${cancelReasonLabel[order.cancelReason]}`}
+          </p>
         )}
         {(step.next || step.back) && (
           <div className="flex flex-wrap gap-2">
