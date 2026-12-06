@@ -147,7 +147,8 @@ public class OrderService {
 
 	/** 숨김·삭제가 아니고, 옵션이 그 상품의 것이며, 상품과 옵션 모두 품절이 아니어야 살 수 있습니다. */
 	private static boolean isAvailable(Product product, ProductOption option) {
-		return product != null && option != null && Objects.equals(option.getProductId(), product.getId())
+		return product != null && option != null && !option.isDeleted()
+				&& Objects.equals(option.getProductId(), product.getId())
 				&& product.getStatus() == ProductStatus.ON_SALE && !option.isSoldOut();
 	}
 

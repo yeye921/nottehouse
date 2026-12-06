@@ -57,8 +57,9 @@ public class CartService {
 		List<CartCheckResponse.Item> items = requested.stream().map(item -> {
 			Product product = productById.get(item.productId());
 			ProductOption option = optionById.get(item.optionId());
-			// 다른 상품의 옵션 번호를 보낸 경우도 없는 항목으로 봅니다.
-			if (product == null || option == null || !Objects.equals(option.getProductId(), product.getId())) {
+			// 지운 옵션이나 다른 상품의 옵션 번호를 보낸 경우도 없는 항목으로 봅니다.
+			if (product == null || option == null || option.isDeleted()
+					|| !Objects.equals(option.getProductId(), product.getId())) {
 				return notFound(item);
 			}
 			int unitPrice = product.getPrice() + option.getExtraPrice();

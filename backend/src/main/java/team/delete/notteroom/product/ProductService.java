@@ -45,7 +45,7 @@ public class ProductService {
 		return new ProductDetailResponse(product.getId(), product.getName(), product.getPrice(),
 				product.getDescription(), product.getStatus(), product.isMadeToOrder(),
 				pathsOf(productImages, ImageKind.MAIN), pathsOf(productImages, ImageKind.DETAIL),
-				options.findByProductIdOrderByDisplayOrderAscIdAsc(id).stream()
+				options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(id).stream()
 						.map(option -> new ProductDetailResponse.Option(option.getId(), option.getName(),
 								option.getExtraPrice(), option.isSoldOut()))
 						.toList());
