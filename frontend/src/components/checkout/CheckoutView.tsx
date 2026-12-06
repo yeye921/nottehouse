@@ -445,7 +445,8 @@ export function CheckoutView() {
 
       <section
         aria-label="결제 금액"
-        className="flex flex-col gap-4 rounded-lg border border-line p-4 md:sticky md:top-6"
+        // 고정 머리말(높이 56px) 아래에 붙어 따라오고, 화면보다 길면 상자 안에서 스크롤됩니다.
+        className="flex flex-col gap-4 rounded-lg border border-line p-4 md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto"
       >
         <dl className="flex flex-col gap-2 text-sm">
           <div className="flex justify-between">
