@@ -333,7 +333,7 @@ export function CheckoutView() {
             {orderItems.map((item) => (
               <li
                 key={`${item.productId}-${item.optionId}`}
-                className="flex gap-3 border-b border-line py-4"
+                className="flex gap-3 border-b border-line py-4 last:border-b-0"
               >
                 <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                   {item.thumbnailUrl && (
