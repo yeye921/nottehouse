@@ -32,6 +32,9 @@ public class Product {
 
 	private int displayOrder;
 
+	/** 삭제 표시. 지난 주문을 지키려고 행은 남깁니다. (A-13) */
+	private boolean deleted;
+
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
 
@@ -53,6 +56,15 @@ public class Product {
 		this.status = status;
 		this.displayOrder = displayOrder;
 		this.updatedAt = OffsetDateTime.now();
+	}
+
+	public void markDeleted() {
+		this.deleted = true;
+		this.updatedAt = OffsetDateTime.now();
+	}
+
+	public boolean isDeleted() {
+		return deleted;
 	}
 
 	public int getDisplayOrder() {

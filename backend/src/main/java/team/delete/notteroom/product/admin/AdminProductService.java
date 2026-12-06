@@ -25,7 +25,7 @@ import team.delete.notteroom.product.ProductRepository;
 import team.delete.notteroom.product.ProductService;
 import team.delete.notteroom.product.ProductStatus;
 
-/** 관리자 상품 관리 (A-02, A-03, A-04) */
+/** 관리자 상품 관리 (A-02, A-03, A-04, A-13) */
 @Service
 public class AdminProductService {
 
@@ -56,7 +56,7 @@ public class AdminProductService {
 
 	@Transactional(readOnly = true)
 	public AdminProductListResponse list() {
-		List<Product> all = products.findAllByOrderByDisplayOrderAscIdAsc();
+		List<Product> all = products.findByDeletedFalseOrderByDisplayOrderAscIdAsc();
 		List<Long> ids = all.stream().map(Product::getId).toList();
 		Map<Long, String> thumbnails = productService.thumbnailsOf(ids);
 		Map<Long, Long> optionCounts = ids.isEmpty() ? Map.of()
@@ -92,6 +92,11 @@ public class AdminProductService {
 				valid.displayOrder());
 		saveImagesAndOptions(product, valid);
 		return toDetail(product);
+	}
+
+	@Transactional
+	public void delete(Long id) {
+		find(id).markDeleted();
 	}
 
 	private void saveImagesAndOptions(Product product, Valid valid) {
@@ -147,7 +152,7 @@ public class AdminProductService {
 	}
 
 	private Product find(Long id) {
-		return products.findById(id)
+		return products.findByIdAndDeletedFalse(id)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다."));
 	}
 

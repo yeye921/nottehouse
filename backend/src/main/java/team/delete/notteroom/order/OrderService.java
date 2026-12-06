@@ -136,7 +136,7 @@ public class OrderService {
 	}
 
 	private Map<Long, Product> productsOf(List<Long> ids) {
-		return products.findByIdInAndStatusNot(ids, ProductStatus.HIDDEN).stream()
+		return products.findByIdInAndStatusNotAndDeletedFalse(ids, ProductStatus.HIDDEN).stream()
 				.collect(Collectors.toMap(Product::getId, Function.identity()));
 	}
 
