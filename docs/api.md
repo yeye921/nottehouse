@@ -560,6 +560,148 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 - 올리기만 하고 상품에 저장하지 않은 사진은 그대로 남습니다.
 - 프론트는 올리기 전에 크기와 형식을 먼저 확인해 안내하지만, 서버도 다시 확인합니다.
 
+## 관리자 주문 목록
+
+`GET /api/admin/orders` — 기능 A-05
+
+결제가 끝난 주문을 최신 주문부터 20개씩 돌려줍니다. "결제 대기"와 "결제 실패" 주문은 결제창을 닫거나 실패해 남은 기록이라 나오지 않습니다.
+
+| 쿼리 | 설명 |
+| --- | --- |
+| status | 이 상태의 주문만. `PAID`, `PREPARING`, `SHIPPED`, `CANCEL_REQUESTED`, `CANCELED`, `CONFIRMING` 중 하나. 없으면 `CONFIRMING`을 뺀 나머지 전부 |
+| q | 주문번호의 일부. 대소문자는 가리지 않습니다 |
+| page | 1부터 시작하는 페이지 번호. 없으면 1 |
+
+```json
+{
+  "orders": [
+    {
+      "orderNumber": "NR261211A1B2C3D4",
+      "status": "PAID",
+      "orderedAt": "2026-12-11T14:29:50+09:00",
+      "ordererName": "김예원",
+      "orderName": "클리커 A 외 1건",
+      "totalAmount": 41000
+    }
+  ],
+  "page": 1,
+  "totalPages": 3,
+  "totalCount": 52,
+  "counts": {
+    "PAID": 12, "PREPARING": 5, "SHIPPED": 35,
+    "CANCEL_REQUESTED": 0, "CANCELED": 0, "CONFIRMING": 0
+  }
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 요청), `CANCELED`(주문 취소), `CONFIRMING`(결제 확인 중) |
+| counts | 상태별 주문 수. `q`, `page`와 상관없는 전체 수입니다. 화면의 상태 탭에 씁니다 |
+
+- `status`가 위 값이 아니면 400 `INVALID_REQUEST`입니다. 범위를 넘은 `page`는 빈 `orders`를 돌려줍니다.
+- `CONFIRMING`은 토스의 응답을 기다리는 주문입니다. 서버가 1분마다 확인해 확정하므로 보통은 0이고, 오래 남아 있으면 토스 상점관리자에서 결제를 확인해야 합니다.
+
+## 관리자 주문 상세
+
+`GET /api/admin/orders/{orderNumber}` — 기능 A-05, A-06, A-07
+
+주소에는 주문번호를 씁니다. 관리자와 고객이 같은 번호로 이야기할 수 있게 하기 위해서입니다.
+
+```json
+{
+  "orderNumber": "NR261211A1B2C3D4",
+  "status": "PREPARING",
+  "orderedAt": "2026-12-11T14:29:50+09:00",
+  "orderName": "클리커 A 외 1건",
+  "madeToOrder": true,
+  "orderer": { "name": "김예원", "phone": "01012345678", "email": "yewon@example.com" },
+  "shipping": {
+    "recipientName": "김예원",
+    "recipientPhone": "01012345678",
+    "postalCode": "06236",
+    "address1": "서울 강남구 테헤란로 123",
+    "address2": "4층 401호",
+    "memo": "문 앞에 놓아주세요"
+  },
+  "items": [
+    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000 }
+  ],
+  "itemsAmount": 38000,
+  "couponDiscount": 0,
+  "shippingFee": 3000,
+  "totalAmount": 41000,
+  "payment": { "method": "카드", "approvedAt": "2026-12-11T14:30:00+09:00", "paymentKey": "tgen_20261211143000AbCd1" },
+  "courier": "CJ_LOGISTICS",
+  "trackingNumber": "123456789012",
+  "shippedAt": null
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| items | 주문 시점의 상품명·옵션명·단가 |
+| payment | 승인된 결제. 아직 승인되지 않았으면 `null`. `paymentKey`는 토스 상점관리자에서 결제를 찾을 때 씁니다 |
+| courier | 택배사. `CJ_LOGISTICS`(CJ대한통운), `EPOST`(우체국택배), `HANJIN`(한진택배), `LOTTE`(롯데택배), `LOGEN`(로젠택배), `OTHER`(기타). 입력 전이면 `null` |
+| trackingNumber | 송장번호. 입력 전이면 `null` |
+| shippedAt | 발송 완료로 바꾼 시각. 아니면 `null` |
+
+- 없는 주문번호면 404 `ORDER_NOT_FOUND`입니다. 목록에 나오지 않는 "결제 대기"·"결제 실패" 주문도 주문번호로는 볼 수 있습니다.
+
+## 관리자 주문 상태·송장 변경
+
+`PATCH /api/admin/orders/{orderNumber}` — 기능 A-06, A-07
+
+바꿀 칸만 보냅니다. 송장만 바꾸거나, 상태만 바꾸거나, 둘을 한 번에 바꿀 수 있습니다.
+
+```json
+{ "status": "SHIPPED", "courier": "CJ_LOGISTICS", "trackingNumber": "123456789012" }
+```
+
+| 칸 | 규칙 |
+| --- | --- |
+| status | `PAID`, `PREPARING`, `SHIPPED` 중 하나. 한 번에 한 단계씩만 바뀝니다 (아래 표) |
+| courier, trackingNumber | 둘을 함께 보냅니다. 송장번호는 영문·숫자·`-`로 30자 이하 |
+
+| 지금 상태 | 바꿀 수 있는 상태 |
+| --- | --- |
+| 결제 완료 | 제작·배송 준비 중 |
+| 제작·배송 준비 중 | 발송 완료, 결제 완료(되돌리기) |
+| 발송 완료 | 제작·배송 준비 중(되돌리기) |
+
+응답 (200): "관리자 주문 상세"와 같습니다.
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 값이 규칙에 맞지 않거나, 바꿀 칸이 하나도 없음 |
+| 400 | `TRACKING_REQUIRED` | 송장 없이 발송 완료로 바꾸려 함 |
+| 404 | `ORDER_NOT_FOUND` | 없는 주문번호 |
+| 409 | `INVALID_STATUS_CHANGE` | 위 표에 없는 변경 (두 단계 건너뛰기, 취소된 주문 등) |
+| 409 | `ORDER_STATUS_CHANGED` | 화면을 연 사이에 다른 곳에서 상태가 바뀜. 새로고침해서 다시 확인합니다 |
+
+- 송장은 결제 완료·준비 중·발송 완료 상태에서만 입력할 수 있고, 발송 완료 후에도 고칠 수 있습니다.
+- 서버는 상태를 "지금 이 상태일 때만" 바꿉니다. 두 관리자가 동시에 눌러도 한 번만 바뀝니다.
+- 송장을 입력하거나 상태를 바꿔도 고객에게 알림은 가지 않습니다.
+
+## 관리자 배송비 설정
+
+`GET /api/admin/settings`, `PUT /api/admin/settings` — 기능 A-12
+
+```json
+{ "shippingFee": 3000, "freeShippingThreshold": 50000 }
+```
+
+| 칸 | 규칙 |
+| --- | --- |
+| shippingFee | 기본 배송비. 0~100,000 (원) |
+| freeShippingThreshold | 상품 금액이 이 값 이상이면 배송비 0원. 0~10,000,000 (원) |
+
+`PUT`은 두 칸을 모두 보내고, 저장한 값을 200으로 돌려줍니다. 규칙에 맞지 않으면 400 `INVALID_REQUEST`입니다.
+
+- 바꾸면 장바구니 확인과 새 주문의 배송비에 바로 반영됩니다. 이미 들어온 주문의 배송비는 바뀌지 않습니다.
+
 ## 미정 사항
 
 아직 정하지 않은 것입니다. 정해지면 이 표에서 지우고 해당 항목으로 옮깁니다.
