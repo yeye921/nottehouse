@@ -49,6 +49,13 @@ public class Order {
 	private String trackingNumber;
 	private OffsetDateTime shippedAt;
 
+	@Enumerated(EnumType.STRING)
+	private CancelReason cancelReason;
+	private OffsetDateTime cancelRequestedAt;
+	@Enumerated(EnumType.STRING)
+	private OrderStatus cancelRequestedFrom;
+	private OffsetDateTime canceledAt;
+
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
 
@@ -143,6 +150,22 @@ public class Order {
 
 	public OffsetDateTime getShippedAt() {
 		return shippedAt;
+	}
+
+	public CancelReason getCancelReason() {
+		return cancelReason;
+	}
+
+	public OffsetDateTime getCancelRequestedAt() {
+		return cancelRequestedAt;
+	}
+
+	public OrderStatus getCancelRequestedFrom() {
+		return cancelRequestedFrom;
+	}
+
+	public OffsetDateTime getCanceledAt() {
+		return canceledAt;
 	}
 
 	public OffsetDateTime getCreatedAt() {
