@@ -67,6 +67,10 @@ public class Payment {
 		return orderId;
 	}
 
+	public PaymentStatus getStatus() {
+		return status;
+	}
+
 	public String getPaymentKey() {
 		return paymentKey;
 	}
