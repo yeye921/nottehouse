@@ -1,0 +1,96 @@
+# notteroom 자동 배포 (deploy/README.md)
+# main 에 합치면 이미지를 만들어 개발 서버에 올립니다. 운영 서버는 같은 이미지를 버튼(deploy_prod)으로 올립니다.
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "web"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_PIPELINE_SOURCE == "push"'
+      changes:
+        - backend/**/*
+        - frontend/**/*
+        - deploy/**/*
+        - .gitlab-ci.yml
+    - when: never
+
+stages:
+  - build
+  - prepare
+  - deploy
+
+variables:
+  KANIKO_IMAGE: ghcr.io/osscontainertools/kaniko:v1.29.2-debug@sha256:b3cadc638a5b0a7e8ae7b3b76704821b2b5f191163222da401283541c8fa2d41
+  KUBECTL_IMAGE: docker.io/alpine/k8s:1.34.0
+  NEXUS_REGISTRY: nexus.delete.team
+  K8S_NAMESPACE: notteroom
+
+.build_image:
+  stage: build
+  image:
+    name: $KANIKO_IMAGE
+    entrypoint: [""]
+  interruptible: true
+  script:
+    - sh deploy/ci/build-image.sh
+
+build_backend:
+  extends: .build_image
+  variables:
+    IMAGE_COMPONENT: backend
+    IMAGE_REPOSITORY: notteroom-backend
+  artifacts:
+    # 운영을 이전 버전으로 되돌릴 때 지난 파이프라인의 이미지를 씁니다.
+    expire_in: 30 days
+    paths:
+      - backend.image
+
+build_frontend:
+  extends: .build_image
+  variables:
+    IMAGE_COMPONENT: frontend
+    IMAGE_REPOSITORY: notteroom-front
+  artifacts:
+    expire_in: 30 days
+    paths:
+      - frontend.image
+
+prepare_registry:
+  stage: prepare
+  image:
+    name: $KUBECTL_IMAGE
+    entrypoint: [""]
+  script:
+    - sh deploy/ci/prepare-registry.sh
+
+.deploy:
+  stage: deploy
+  image:
+    name: $KUBECTL_IMAGE
+    entrypoint: [""]
+  interruptible: false
+  timeout: 15m
+  script:
+    - sh deploy/ci/deploy.sh
+
+deploy_dev:
+  extends: .deploy
+  needs: [build_backend, build_frontend, { job: prepare_registry, artifacts: false }]
+  resource_group: notteroom-dev
+  variables:
+    DEPLOY_ENV: dev
+  environment:
+    name: dev
+    deployment_tier: development
+    url: https://notteroom-dev.delete.team
+
+deploy_prod:
+  extends: .deploy
+  # 개발 서버에 올라간 뒤에만 누를 수 있습니다.
+  needs: [build_backend, build_frontend, { job: deploy_dev, artifacts: false }]
+  when: manual
+  resource_group: notteroom-prod
+  variables:
+    DEPLOY_ENV: prod
+  environment:
+    name: production
+    deployment_tier: production
+    # 운영 도메인이 정해지면 바꿉니다.
+    url: https://notteroom.delete.team
