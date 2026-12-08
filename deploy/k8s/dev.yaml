@@ -239,4 +239,4 @@ spec:
       port: 80
       targetPort: proxy
       # haproxy 가 이 번호로 넘깁니다. 다른 프로젝트와 겹치지 않는 번호를 서버 담당자와 확인해 정합니다.
-      nodePort: 30097
+      nodePort: 30096
