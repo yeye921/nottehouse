@@ -1,10 +1,12 @@
 # macOS
 .DS_Store
 
-# 환경 파일 (.env.example만 올립니다)
+# 환경 파일 (.env.example과, 대표님 결정으로 배포에 쓰는 아래 두 파일만 올립니다)
 .env
 .env.*
 !.env.example
+!backend/.env
+!frontend/.env.local
 
 # Node
 node_modules/
