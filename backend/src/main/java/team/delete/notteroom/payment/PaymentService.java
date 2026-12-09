@@ -55,13 +55,18 @@ public class PaymentService {
 		this.resolveAfter = resolveAfter;
 	}
 
-	public ConfirmPaymentResponse confirm(ConfirmPaymentRequest request) {
+	/** memberId 는 로그인한 회원의 번호이고, 비회원이면 null 입니다. */
+	public ConfirmPaymentResponse confirm(ConfirmPaymentRequest request, Long memberId) {
 		if (request == null || isBlank(request.paymentKey()) || isBlank(request.orderNumber())
 				|| request.amount() == null || request.paymentKey().length() > 200) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "결제 정보를 다시 확인해 주세요.");
 		}
 		Order order = orders.findByOrderNumber(request.orderNumber())
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "주문을 찾을 수 없습니다."));
+		// 회원 주문은 그 회원만 승인할 수 있습니다. 상태를 알려주기 전에 먼저 확인합니다.
+		if (order.getMemberId() != null && !order.getMemberId().equals(memberId)) {
+			throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "주문한 회원으로 로그인한 뒤 다시 시도해 주세요.");
+		}
 
 		if (order.getStatus() != OrderStatus.PENDING) {
 			return answerForStartedOrder(order, request.paymentKey());

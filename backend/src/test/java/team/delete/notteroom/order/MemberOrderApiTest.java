@@ -17,16 +17,19 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import team.delete.notteroom.support.FakeTossPaymentsClient;
 import team.delete.notteroom.support.TestOrders;
 import team.delete.notteroom.support.TestProducts;
 import tools.jackson.databind.ObjectMapper;
 
-/** 회원 주문 연결 (O-04, O-08, docs/api.md 주문 생성) */
+/** 회원 주문 연결과 결제 승인 소유자 확인 (O-04, O-08, docs/api.md 주문 생성·결제 승인) */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class MemberOrderApiTest {
 
+	/** 클리커 A 19,000원 1개 + 배송비 3,000원 */
+	private static final int TOTAL = 22000;
 	private static final String ITEM = "{\"productId\":1,\"optionId\":11,\"quantity\":1}";
 
 	@Autowired
@@ -38,8 +41,12 @@ class MemberOrderApiTest {
 	@Autowired
 	ObjectMapper json;
 
+	@Autowired
+	FakeTossPaymentsClient toss;
+
 	@BeforeEach
 	void setUp() {
+		toss.reset();
 		TestProducts.clear(jdbc);
 		jdbc.update("delete from member");
 		TestProducts.product(jdbc, 1, "클리커 A", 19000, "ON_SALE", true, 1);
@@ -62,6 +69,13 @@ class MemberOrderApiTest {
 
 	private String orderNumberOf(ResultActions result) throws Exception {
 		return json.readTree(result.andReturn().getResponse().getContentAsString()).path("orderNumber").asString();
+	}
+
+	private ResultActions confirm(MockHttpSession session, String orderNumber) throws Exception {
+		var request = post("/api/payments/confirm").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"paymentKey\":\"pk-%s\",\"orderNumber\":\"%s\",\"amount\":%d}"
+						.formatted(orderNumber, orderNumber, TOTAL));
+		return mvc.perform(session == null ? request : request.session(session));
 	}
 
 	private Long memberIdOf(String orderNumber) {
@@ -113,4 +127,33 @@ class MemberOrderApiTest {
 				.andExpect(jsonPath("$.code").value("LOGIN_REQUIRED"));
 	}
 
+	@Test
+	void 회원_주문은_그_회원만_승인할_수_있다() throws Exception {
+		MockHttpSession owner = signup("yewon97");
+		MockHttpSession other = signup("other97");
+		String orderNumber = orderNumberOf(createOrder(owner, TestOrders.body("owner-key", ITEM))
+				.andExpect(status().isCreated()));
+
+		confirm(other, orderNumber)
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+		confirm(null, orderNumber)
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+		assertThat(toss.confirmCalls).isEmpty();
+
+		toss.confirmResult = FakeTossPaymentsClient.done("카드", TOTAL);
+		confirm(owner, orderNumber).andExpect(status().isOk());
+		assertThat(toss.confirmCalls).hasSize(1);
+	}
+
+	@Test
+	void 비회원_주문은_로그인한_회원도_승인할_수_있다() throws Exception {
+		// 비회원으로 주문서를 열었다가 결제 중에 다른 탭에서 로그인한 경우입니다.
+		String orderNumber = orderNumberOf(createOrder(null, TestOrders.body("guest-key", ITEM))
+				.andExpect(status().isCreated()));
+
+		toss.confirmResult = FakeTossPaymentsClient.done("카드", TOTAL);
+		confirm(signup("yewon97"), orderNumber).andExpect(status().isOk());
+	}
 }
