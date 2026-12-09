@@ -348,7 +348,9 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 - 주문번호는 토스 규칙(영문 대소문자, 숫자, `-`, `_`로 6~64자)에 맞아야 합니다. 지금 형식은 맞습니다.
 - 서버는 글자 앞뒤의 빈칸을 지우고 저장합니다. 글자 수 제한이나 형식에 맞지 않으면 400 `INVALID_REQUEST`로 응답합니다.
 - 서버는 같은 `idempotencyKey`의 주문이 이미 있으면 요청의 다른 내용은 보지 않고 처음 만든 주문을 돌려줍니다.
-- 지금은 회원이 없어 모든 주문이 비회원 주문입니다. `agreements.guestPrivacy`가 `true`가 아니면 400 `AGREEMENT_REQUIRED`, `memberCouponId`가 `null`이 아니면 401 `LOGIN_REQUIRED`입니다.
+- 비회원은 `agreements.guestPrivacy`가 `true`가 아니면 400 `AGREEMENT_REQUIRED`, `memberCouponId`가 `null`이 아니면 401 `LOGIN_REQUIRED`입니다.
+- 회원 주문의 주문자 정보는 요청에 담긴 값을 그대로 저장합니다. 화면은 회원 정보로 미리 채워 두지만 고객이 바꿀 수 있습니다. (O-04)
+- 쿠폰 기능이 생기기 전까지 회원이 `memberCouponId`를 보내면 409 `COUPON_NOT_USABLE`입니다.
 
 ## 결제 승인
 
@@ -407,6 +409,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | --- | --- | --- |
 | 400 | `AMOUNT_MISMATCH` | 전달받은 금액이 주문 금액과 다름 |
 | 404 | `ORDER_NOT_FOUND` | 주문번호가 없음 |
+| 403 | `FORBIDDEN` | 회원 주문인데 그 회원으로 로그인하지 않음 (다른 회원이거나 로그인이 풀림) |
 | 409 | `ORDER_NOT_PAYABLE` | "결제 대기"가 아닌 주문 (이미 실패했거나 다른 결제 키로 처리됨) |
 | 409 | `ITEM_UNAVAILABLE` | 승인 직전에 품절로 바뀜 |
 | 409 | `COUPON_NOT_USABLE` | 승인 직전에 쿠폰을 쓸 수 없게 됨 |
