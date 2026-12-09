@@ -6,6 +6,7 @@ import { ProductImage } from "@/components/product/ProductImage";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
 import { Icon } from "@/components/ui/Icon";
 import { site } from "@/config/site";
 import type { OrderLookupResponse } from "@/lib/api";
@@ -192,17 +193,11 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
       )}
 
       {order.cancelable && (
-        <>
-          {/* 아래 고정 버튼에 내용이 가리지 않게 자리를 비워 둡니다. */}
-          <div aria-hidden className="h-20" />
-          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
-            <div className="mx-auto max-w-xl">
-              <Button variant="secondary" size="lg" fullWidth onClick={() => setCancelOpen(true)}>
-                주문 취소 신청
-              </Button>
-            </div>
-          </div>
-        </>
+        <FixedBottomBar>
+          <Button variant="secondary" size="lg" fullWidth onClick={() => setCancelOpen(true)}>
+            주문 취소 신청
+          </Button>
+        </FixedBottomBar>
       )}
 
       <BottomSheet open={cancelOpen} title="주문 취소 신청" onClose={() => setCancelOpen(false)}>
