@@ -6,11 +6,11 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
+import { Select } from "@/components/ui/Select";
 import { showToast } from "@/components/ui/Toast";
 import type { ProductOption, ProductStatus } from "@/lib/api";
 import { addCartItem, MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart/store";
 import { setBuyNowItem } from "@/lib/checkout/session";
-import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
 
 type ProductPurchasePanelProps = {
@@ -60,52 +60,32 @@ export function ProductPurchasePanel({ productId, price, status, options }: Prod
     router.push("/checkout?from=buynow");
   };
 
-  // 넓은 화면용과 아래 창용 두 곳에 그리므로 라디오 묶음 이름을 따로 줍니다.
-  const renderChooser = (place: "inline" | "sheet") => (
+  // 스위치 종류가 늘어날 수 있어 목록 대신 드롭다운으로 고릅니다.
+  const renderChooser = () => (
     <div className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2" disabled={productSoldOut}>
-        <legend className="mb-2 text-sm font-semibold text-ink">스위치 옵션</legend>
+      <Select
+        label="스위치 옵션"
+        value={selectedId ?? ""}
+        disabled={productSoldOut}
+        error={optionError ?? undefined}
+        onChange={(event) => {
+          setSelectedId(event.target.value ? Number(event.target.value) : null);
+          setOptionError(null);
+        }}
+      >
+        <option value="" disabled>
+          스위치를 선택해 주세요
+        </option>
         {options.map((option) => (
-          <label
-            key={option.id}
-            className={cn(
-              "flex min-h-12 items-center gap-3 rounded-lg border bg-white px-4 text-sm transition-colors",
-              option.soldOut
-                ? "cursor-not-allowed border-line text-mute"
-                : selectedId === option.id
-                  ? "cursor-pointer border-ink text-ink"
-                  : "cursor-pointer border-line text-ink hover:border-mute",
-            )}
-          >
-            <input
-              type="radio"
-              name={`option-${productId}-${place}`}
-              value={option.id}
-              checked={selectedId === option.id}
-              disabled={option.soldOut}
-              onChange={() => {
-                setSelectedId(option.id);
-                setOptionError(null);
-              }}
-              className="h-4 w-4 accent-point"
-            />
-            <span className="flex-1">{option.name}</span>
-            {option.soldOut ? (
-              <span className="text-xs">품절</span>
-            ) : (
-              option.extraPrice !== 0 && <span className="text-xs text-sub">+{formatPrice(option.extraPrice)}</span>
-            )}
-          </label>
+          <option key={option.id} value={option.id} disabled={option.soldOut}>
+            {option.name}
+            {option.soldOut ? " (품절)" : option.extraPrice !== 0 ? ` (+${formatPrice(option.extraPrice)})` : ""}
+          </option>
         ))}
-        {optionError && (
-          <p role="alert" className="text-xs text-danger">
-            {optionError}
-          </p>
-        )}
-      </fieldset>
+      </Select>
 
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold text-ink">수량</span>
+        <span className="text-sm text-ink">수량</span>
         <QuantityStepper
           label="수량"
           value={quantity}
@@ -140,7 +120,7 @@ export function ProductPurchasePanel({ productId, price, status, options }: Prod
             품절
           </Button>
         ) : (
-          renderChooser("inline")
+          renderChooser()
         )}
       </div>
 
@@ -157,7 +137,7 @@ export function ProductPurchasePanel({ productId, price, status, options }: Prod
       </FixedBottomBar>
 
       <BottomSheet open={sheetOpen} title="옵션 선택" onClose={() => setSheetOpen(false)}>
-        <div className="pt-2">{renderChooser("sheet")}</div>
+        <div className="pt-2">{renderChooser()}</div>
       </BottomSheet>
     </>
   );
