@@ -46,10 +46,18 @@ export function OrderLookupView() {
         order={found.order}
         phone={found.phone}
         onChange={(order) => setFound({ order, phone: found.phone })}
-        onBack={() => {
-          setFound(null);
-          setPhone("");
-        }}
+        back={
+          <button
+            type="button"
+            onClick={() => {
+              setFound(null);
+              setPhone("");
+            }}
+            className="text-sm text-sub underline underline-offset-2"
+          >
+            다른 주문 조회하기
+          </button>
+        }
       />
     );
   }

@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StateMessage } from "@/components/ui/StateMessage";
-import { ApiError, confirmPayment, type ConfirmPaymentResponse } from "@/lib/api";
+import { ApiError, confirmPayment, getMe, type ConfirmPaymentResponse } from "@/lib/api";
 import { checkoutReturnPath, finishPendingOrder } from "@/lib/checkout/session";
 import { formatPrice } from "@/lib/format";
 
@@ -41,6 +41,15 @@ export function PaymentResult() {
   const valid = Boolean(paymentKey && orderNumber && amount !== null);
 
   const [state, setState] = useState<State>({ status: "loading" });
+  // 회원이면 주문 조회 대신 마이페이지의 주문 상세로 보냅니다.
+  const [isMember, setIsMember] = useState(false);
+
+  useEffect(() => {
+    getMe().then(
+      () => setIsMember(true),
+      () => setIsMember(false),
+    );
+  }, []);
 
   useEffect(() => {
     if (!paymentKey || !orderNumber || amount === null) return;
@@ -144,20 +153,26 @@ export function PaymentResult() {
         </div>
       </dl>
 
-      <p className="text-xs text-sub">
-        비회원 주문은 주문번호와 휴대폰 번호로 조회하니 주문번호를 적어 두세요.
-      </p>
+      {!isMember && (
+        <p className="text-xs text-sub">
+          비회원 주문은 주문번호와 휴대폰 번호로 조회하니 주문번호를 적어 두세요.
+        </p>
+      )}
       <div className="flex flex-col gap-2">
         <ButtonLink href="/" size="lg" fullWidth>
           계속 둘러보기
         </ButtonLink>
         <ButtonLink
-          href={`/order-lookup?orderNumber=${encodeURIComponent(data.orderNumber)}`}
+          href={
+            isMember
+              ? `/mypage/orders/${encodeURIComponent(data.orderNumber)}`
+              : `/order-lookup?orderNumber=${encodeURIComponent(data.orderNumber)}`
+          }
           variant="secondary"
           size="lg"
           fullWidth
         >
-          주문 조회
+          {isMember ? "주문 상세 보기" : "주문 조회"}
         </ButtonLink>
       </div>
     </div>

@@ -9,21 +9,11 @@ import {
   ApiError,
   requestCancel,
   type CancelReason,
-  type CustomerOrderStatus,
   type OrderLookupResponse,
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { cancelReasonLabel, courierLabel } from "@/lib/order-labels";
-
-/** 고객에게 보이는 상태 이름 (docs/spec.md 9. 주문 상태) */
-const statusLabel: Record<CustomerOrderStatus, string> = {
-  PAID: "결제 완료",
-  PREPARING: "제작·배송 준비 중",
-  SHIPPED: "발송 완료",
-  CANCEL_REQUESTED: "취소 처리 중",
-  CANCELED: "주문 취소",
-};
+import { cancelReasonLabel, courierLabel, customerStatusLabel } from "@/lib/order-labels";
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -36,13 +26,15 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 type OrderLookupResultProps = {
   order: OrderLookupResponse;
-  phone: string;
+  /** 비회원 조회에서 입력한 번호. 회원의 내 주문은 번호 없이 취소를 신청합니다. */
+  phone?: string;
   onChange: (order: OrderLookupResponse) => void;
-  onBack: () => void;
+  /** 맨 아래 돌아가기 링크 */
+  back: ReactNode;
 };
 
 /** 조회한 주문과 취소 신청 (O-11, PAY-09) */
-export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLookupResultProps) {
+export function OrderLookupResult({ order, phone, onChange, back }: OrderLookupResultProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState<CancelReason | "">("");
   const [reasonDetail, setReasonDetail] = useState("");
@@ -87,7 +79,7 @@ export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLooku
             order.status === "CANCEL_REQUESTED" || order.status === "CANCELED" ? "text-sub" : "text-ink",
           )}
         >
-          {statusLabel[order.status]}
+          {customerStatusLabel[order.status]}
         </p>
         {order.status === "PAID" || order.status === "PREPARING" ? (
           <p className="text-sm text-sub">
@@ -210,9 +202,7 @@ export function OrderLookupResult({ order, phone, onChange, onBack }: OrderLooku
             이미 발송된 주문은 취소할 수 없습니다. 반품·교환은 {site.returnInquiry}로 문의해 주세요.
           </p>
         )}
-        <button type="button" onClick={onBack} className="text-sm text-sub underline underline-offset-2">
-          다른 주문 조회하기
-        </button>
+        {back}
       </section>
     </div>
   );
