@@ -2,7 +2,10 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { SectionBand } from "@/components/layout/SectionBand";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { Icon } from "@/components/ui/Icon";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { ApiError, confirmPayment, getMe, type ConfirmPaymentResponse } from "@/lib/api";
 import { checkoutReturnPath, finishPendingOrder } from "@/lib/checkout/session";
@@ -121,10 +124,17 @@ export function PaymentResult() {
   }
 
   const { data } = state;
+  const detailHref = isMember
+    ? `/mypage/orders/${encodeURIComponent(data.orderNumber)}`
+    : `/order-lookup?orderNumber=${encodeURIComponent(data.orderNumber)}`;
+
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6 py-10">
-      <div className="flex flex-col gap-2 text-center">
-        <h1 className="text-lg font-semibold text-ink">주문이 완료되었습니다.</h1>
+    <div className="mx-auto flex w-full max-w-xl flex-col">
+      <div className="flex flex-col items-center gap-3 pb-8 pt-6 text-center">
+        <span className="flex size-14 items-center justify-center rounded-full bg-point-soft text-point">
+          <Icon name="check" className="size-7" strokeWidth={1.75} />
+        </span>
+        <h1 className="text-xl font-semibold text-ink">주문이 완료되었습니다</h1>
         <p className="text-sm text-sub">
           {data.madeToOrder
             ? "주문 후 제작하는 상품이 있어 2~3일 내에 발송합니다."
@@ -132,47 +142,46 @@ export function PaymentResult() {
         </p>
       </div>
 
-      <dl className="flex flex-col gap-2 rounded-lg border border-line p-4 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-sub">주문번호</dt>
-          <dd className="text-ink">{data.orderNumber}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="shrink-0 text-sub">주문 상품</dt>
-          <dd className="text-right text-ink">{data.orderName}</dd>
-        </div>
-        {data.paymentMethod && (
-          <div className="flex justify-between gap-4">
-            <dt className="text-sub">결제 수단</dt>
-            <dd className="text-ink">{data.paymentMethod}</dd>
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
-          <dt className="text-ink">결제 금액</dt>
-          <dd className="text-xl font-medium text-ink">{formatPrice(data.totalAmount)}</dd>
-        </div>
-      </dl>
+      <SectionBand />
 
-      {!isMember && (
-        <p className="text-xs text-sub">
-          비회원 주문은 주문번호와 휴대폰 번호로 조회하니 주문번호를 적어 두세요.
-        </p>
-      )}
-      <div className="flex flex-col gap-2">
-        <ButtonLink href="/" size="lg" fullWidth>
-          계속 둘러보기
-        </ButtonLink>
-        <ButtonLink
-          href={
-            isMember
-              ? `/mypage/orders/${encodeURIComponent(data.orderNumber)}`
-              : `/order-lookup?orderNumber=${encodeURIComponent(data.orderNumber)}`
-          }
-          variant="secondary"
-          size="lg"
-          fullWidth
-        >
+      <section className="flex flex-col gap-4 py-6">
+        <h2 className="text-base font-semibold text-ink">주문 정보</h2>
+        <dl className="flex flex-col gap-2.5 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-sub">주문번호</dt>
+            <dd className="flex items-center gap-2 text-ink">
+              {data.orderNumber}
+              <CopyButton value={data.orderNumber} label="주문번호" />
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="shrink-0 text-sub">주문 상품</dt>
+            <dd className="text-right text-ink">{data.orderName}</dd>
+          </div>
+          {data.paymentMethod && (
+            <div className="flex justify-between gap-4">
+              <dt className="text-sub">결제 수단</dt>
+              <dd className="text-ink">{data.paymentMethod}</dd>
+            </div>
+          )}
+          <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-line pt-4">
+            <dt className="font-semibold text-ink">총 결제 금액</dt>
+            <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
+          </div>
+        </dl>
+        {!isMember && (
+          <p className="rounded-lg bg-surface px-4 py-3 text-xs text-sub">
+            비회원 주문은 주문번호와 휴대폰 번호로 조회합니다. 주문번호를 적어 두세요.
+          </p>
+        )}
+      </section>
+
+      <div className="flex gap-2 pt-2">
+        <ButtonLink href={detailHref} variant="secondary" size="lg" fullWidth>
           {isMember ? "주문 상세 보기" : "주문 조회"}
+        </ButtonLink>
+        <ButtonLink href="/" size="lg" fullWidth>
+          쇼핑 계속하기
         </ButtonLink>
       </div>
     </div>
