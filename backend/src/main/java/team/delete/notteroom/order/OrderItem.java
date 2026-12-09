@@ -37,6 +37,10 @@ public class OrderItem {
 		this.quantity = quantity;
 	}
 
+	public Long getOrderId() {
+		return orderId;
+	}
+
 	public Long getProductId() {
 		return productId;
 	}

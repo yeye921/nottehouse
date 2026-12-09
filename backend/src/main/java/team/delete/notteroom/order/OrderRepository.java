@@ -19,6 +19,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	Optional<Order> findByIdempotencyKey(String idempotencyKey);
 
+	List<Order> findByMemberIdAndStatusInOrderByCreatedAtDescIdDesc(Long memberId, Collection<OrderStatus> statuses);
+
 	boolean existsByOrderNumber(String orderNumber);
 
 	/**
