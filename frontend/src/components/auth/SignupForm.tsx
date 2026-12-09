@@ -150,7 +150,8 @@ export function SignupForm() {
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <div className="flex items-end gap-2">
-          <div className="flex-1">
+          {/* 입력칸이 기본 최소 폭보다 줄어들어야 좁은 화면에서 버튼이 밀려나지 않습니다. */}
+          <div className="min-w-0 flex-1">
             <Input
               label="아이디"
               autoComplete="username"
