@@ -17,6 +17,11 @@ export const site = {
     hostingProvider: "주식회사 딜리트",
     /** 공정위 사업자 정보 공개 페이지. 사업자등록번호를 하이픈 없이 붙입니다. */
     businessInfoUrl: "https://www.ftc.go.kr/bizCommPop.do?wrkr_no=1378702655",
+    /**
+     * 구매안전서비스(에스크로) 가입 확인 주소. 토스 계약 후 받아 넣습니다.
+     * 비어 있으면 푸터에 표시하지 않습니다.
+     */
+    escrowUrl: "",
   },
   /** 발송 후 반품·교환을 받을 문의 채널. 정해지면 이 값만 고칩니다. (PAY-09) */
   returnInquiry: "고객센터(02-6958-7808)",
