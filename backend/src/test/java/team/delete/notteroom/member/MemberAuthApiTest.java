@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import team.delete.notteroom.support.AdminSession;
+import team.delete.notteroom.support.TestProducts;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,6 +40,8 @@ class MemberAuthApiTest {
 
 	@BeforeEach
 	void setUp() {
+		// 회원 주문이 회원을 가리키므로 주문부터 지웁니다.
+		TestProducts.clear(jdbc);
 		jdbc.update("delete from member");
 	}
 

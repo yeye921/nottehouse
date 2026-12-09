@@ -62,8 +62,9 @@ public class OrderService {
 
 	/**
 	 * "결제 대기" 주문을 만듭니다. 같은 idempotencyKey의 주문이 있으면 새로 만들지 않고 그 주문을 돌려줍니다. (O-09, PAY-04)
+	 * memberId 는 로그인한 회원의 번호이고, 비회원이면 null 입니다.
 	 */
-	public Created create(CreateOrderRequest request) {
+	public Created create(CreateOrderRequest request, Long memberId) {
 		String key = requireKey(request);
 		Optional<Order> existing = orders.findByIdempotencyKey(key);
 		if (existing.isPresent()) {
@@ -73,13 +74,17 @@ public class OrderService {
 		Order.Orderer orderer = validatedOrderer(request.orderer());
 		Order.Shipping shipping = validatedShipping(request.shipping());
 		List<CreateOrderRequest.Item> items = validatedItems(request.items());
-		requireAgreements(request.agreements());
+		requireAgreements(request.agreements(), memberId != null);
 		if (request.memberCouponId() != null) {
-			throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_REQUIRED", "쿠폰은 로그인 후 사용할 수 있습니다.");
+			if (memberId == null) {
+				throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_REQUIRED", "쿠폰은 로그인 후 사용할 수 있습니다.");
+			}
+			// 쿠폰 기능을 만들기 전이라 쓸 수 있는 쿠폰이 없습니다. (docs/api.md 주문 생성)
+			throw new ApiException(HttpStatus.CONFLICT, "COUPON_NOT_USABLE", "사용할 수 없는 쿠폰입니다.");
 		}
 
 		try {
-			Order order = transaction.execute(status -> insert(key, orderer, shipping, items));
+			Order order = transaction.execute(status -> insert(key, memberId, orderer, shipping, items));
 			return new Created(CreateOrderResponse.of(order), true);
 		}
 		catch (DataIntegrityViolationException e) {
@@ -98,7 +103,7 @@ public class OrderService {
 				.allMatch(item -> isAvailable(productById.get(item.getProductId()), optionById.get(item.getOptionId())));
 	}
 
-	private Order insert(String key, Order.Orderer orderer, Order.Shipping shipping,
+	private Order insert(String key, Long memberId, Order.Orderer orderer, Order.Shipping shipping,
 			List<CreateOrderRequest.Item> items) {
 		Map<Long, Product> productById = productsOf(items.stream().map(CreateOrderRequest.Item::productId).toList());
 		Map<Long, ProductOption> optionById = optionsOf(items.stream().map(CreateOrderRequest.Item::optionId).toList());
@@ -120,7 +125,7 @@ public class OrderService {
 		int shippingFee = settings.get().shippingFeeFor(itemsAmount);
 		String orderName = orderName(productById.get(items.get(0).productId()).getName(), items.size());
 
-		Order order = orders.save(new Order(newOrderNumber(), key, orderer, shipping, orderName, madeToOrder,
+		Order order = orders.save(new Order(newOrderNumber(), key, memberId, orderer, shipping, orderName, madeToOrder,
 				itemsAmount, shippingFee));
 		List<OrderItem> rows = new ArrayList<>();
 		for (CreateOrderRequest.Item item : items) {
@@ -215,9 +220,10 @@ public class OrderService {
 	}
 
 	/** 지금은 회원이 없어 모든 주문이 비회원 주문입니다. 두 동의가 모두 필요합니다. (O-08) */
-	private static void requireAgreements(CreateOrderRequest.Agreements agreements) {
+	/** 주문 확인·결제 동의는 모두에게, 개인정보 수집·이용 동의는 비회원에게만 받습니다. 회원은 가입할 때 동의했습니다. (O-08) */
+	private static void requireAgreements(CreateOrderRequest.Agreements agreements, boolean member) {
 		if (agreements == null || !Boolean.TRUE.equals(agreements.orderConfirm())
-				|| !Boolean.TRUE.equals(agreements.guestPrivacy())) {
+				|| (!member && !Boolean.TRUE.equals(agreements.guestPrivacy()))) {
 			throw new ApiException(HttpStatus.BAD_REQUEST, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
 		}
 	}
