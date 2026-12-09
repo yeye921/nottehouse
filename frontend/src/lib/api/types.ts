@@ -319,3 +319,28 @@ export type OrderLookupResponse = {
   cancelRequestedAt: string | null;
   cancelable: boolean;
 };
+
+/** 회원 로그인 상태 (docs/api.md 회원 로그인) */
+export type MemberMe = {
+  loginId: string;
+  name: string;
+};
+
+export type CheckIdResponse = {
+  available: boolean;
+};
+
+/** 회원 가입 요청 (docs/api.md 회원 가입, M-01~M-04) */
+export type SignupRequest = {
+  loginId: string;
+  password: string;
+  name: string;
+  /** 숫자만 (예: 01012345678) */
+  phone: string;
+  email: string;
+  agreements: {
+    terms: boolean;
+    privacy: boolean;
+    age14: boolean;
+  };
+};

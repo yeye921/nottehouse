@@ -1,0 +1,85 @@
+import { ApiError } from "../client";
+import type { CheckIdResponse, MemberMe, SignupRequest } from "../types";
+
+// 회원 가입·로그인을 흉내 냅니다. (docs/api.md 회원 가입·회원 로그인)
+// 새로고침해도 로그인이 유지되도록 가입한 회원과 로그인 상태를 브라우저 저장소에 둡니다.
+
+type MockMember = MemberMe & { password: string; email: string };
+
+const MEMBERS_KEY = "notteroom.mock.members";
+const SESSION_KEY = "notteroom.mock.session";
+const LOGIN_ID = /^[a-z][a-z0-9]{3,15}$/;
+const RESERVED_PARTS = ["admin", "notteroom"];
+const RESERVED_IDS = ["root", "manager", "master", "system", "operator", "support", "help", "staff", "official", "webmaster"];
+
+// 가짜 데이터로 바로 로그인해 볼 수 있는 회원
+const SAMPLE: MockMember = { loginId: "test1234", name: "테스트", password: "password1", email: "test@example.com" };
+
+function loadMembers(): MockMember[] {
+  try {
+    const raw = window.localStorage.getItem(MEMBERS_KEY);
+    return raw ? (JSON.parse(raw) as MockMember[]) : [SAMPLE];
+  } catch {
+    return [SAMPLE];
+  }
+}
+
+function saveMembers(members: MockMember[]) {
+  window.localStorage.setItem(MEMBERS_KEY, JSON.stringify(members));
+}
+
+function startSession(member: MockMember): MemberMe {
+  window.localStorage.setItem(SESSION_KEY, member.loginId);
+  return { loginId: member.loginId, name: member.name };
+}
+
+function assertLoginId(loginId: string) {
+  const reserved = RESERVED_IDS.includes(loginId) || RESERVED_PARTS.some((part) => loginId.includes(part));
+  if (!LOGIN_ID.test(loginId) || reserved) {
+    throw new ApiError(400, "LOGIN_ID_INVALID", "아이디는 영문 소문자로 시작하는 영문 소문자·숫자 4~16자로 입력해 주세요.");
+  }
+}
+
+export async function mockCheckId(loginId: string): Promise<CheckIdResponse> {
+  if (!LOGIN_ID.test(loginId)) assertLoginId(loginId);
+  const reserved = RESERVED_IDS.includes(loginId) || RESERVED_PARTS.some((part) => loginId.includes(part));
+  return { available: !reserved && !loadMembers().some((member) => member.loginId === loginId) };
+}
+
+export async function mockSignup(body: SignupRequest): Promise<MemberMe> {
+  assertLoginId(body.loginId);
+  const { terms, privacy, age14 } = body.agreements;
+  if (!terms || !privacy || !age14) {
+    throw new ApiError(400, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
+  }
+  const members = loadMembers();
+  const email = body.email.trim().toLowerCase();
+  if (members.some((member) => member.loginId === body.loginId)) {
+    throw new ApiError(409, "LOGIN_ID_TAKEN", "이미 사용 중인 아이디입니다.");
+  }
+  if (members.some((member) => member.email === email)) {
+    throw new ApiError(409, "EMAIL_TAKEN", "이미 가입한 이메일입니다.");
+  }
+  const member: MockMember = { loginId: body.loginId, name: body.name.trim(), password: body.password, email };
+  saveMembers([...members, member]);
+  return startSession(member);
+}
+
+export async function mockLogin(loginId: string, password: string): Promise<MemberMe> {
+  const member = loadMembers().find((item) => item.loginId === loginId.trim().toLowerCase());
+  if (!member || member.password !== password) {
+    throw new ApiError(401, "LOGIN_FAILED", "아이디 또는 비밀번호가 맞지 않습니다.");
+  }
+  return startSession(member);
+}
+
+export async function mockLogout(): Promise<void> {
+  window.localStorage.removeItem(SESSION_KEY);
+}
+
+export async function mockGetMe(): Promise<MemberMe> {
+  const loginId = window.localStorage.getItem(SESSION_KEY);
+  const member = loadMembers().find((item) => item.loginId === loginId);
+  if (!member) throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
+  return { loginId: member.loginId, name: member.name };
+}
