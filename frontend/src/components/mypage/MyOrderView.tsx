@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { OrderLookupResult } from "@/components/order/OrderLookupResult";
@@ -44,8 +43,9 @@ export function MyOrderView() {
     return (
       <div role="status" className="flex flex-col gap-3">
         <span className="sr-only">불러오고 있습니다</span>
-        <div className="h-28 animate-pulse rounded-lg bg-surface" />
-        <div className="h-40 animate-pulse rounded-lg bg-surface" />
+        <div className="h-44 animate-pulse rounded-lg bg-surface" />
+        <div className="h-24 animate-pulse rounded-lg bg-surface" />
+        <div className="h-32 animate-pulse rounded-lg bg-surface" />
       </div>
     );
   }
@@ -76,14 +76,6 @@ export function MyOrderView() {
   }
 
   return (
-    <OrderLookupResult
-      order={state.order}
-      onChange={(order) => setState({ status: "ready", order })}
-      back={
-        <Link href="/mypage" className="text-center text-sm text-sub underline underline-offset-2">
-          주문 내역으로
-        </Link>
-      }
-    />
+    <OrderLookupResult order={state.order} onChange={(order) => setState({ status: "ready", order })} />
   );
 }

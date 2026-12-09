@@ -2,24 +2,30 @@
 
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { site } from "@/config/site";
-import {
-  ApiError,
-  requestCancel,
-  type CancelReason,
-  type OrderLookupResponse,
-} from "@/lib/api";
+import type { OrderLookupResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { cancelReasonLabel, courierLabel, customerStatusLabel } from "@/lib/order-labels";
+import { cancelReasonLabel, courierLabel } from "@/lib/order-labels";
+import { CancelRequestForm } from "./CancelRequestForm";
+import { OrderProgress } from "./OrderProgress";
+import { OrderStatusBadge } from "./OrderStatusBadge";
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Section({ title, children, first }: { title: string; children: ReactNode; first?: boolean }) {
   return (
-    <div className="flex gap-4 text-sm">
-      <dt className="w-20 shrink-0 text-sub">{label}</dt>
-      <dd className="min-w-0 flex-1 break-words text-ink">{children}</dd>
+    <section className={cn("flex flex-col gap-3", !first && "border-t border-line pt-6")}>
+      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function AmountRow({ label, children, strong }: { label: string; children: ReactNode; strong?: boolean }) {
+  return (
+    <div className={cn("flex items-baseline justify-between gap-4", strong ? "text-base" : "text-sm")}>
+      <dt className={strong ? "font-semibold text-ink" : "text-sub"}>{label}</dt>
+      <dd className={cn("text-right text-ink", strong && "text-lg font-semibold")}>{children}</dd>
     </div>
   );
 }
@@ -29,75 +35,56 @@ type OrderLookupResultProps = {
   /** 비회원 조회에서 입력한 번호. 회원의 내 주문은 번호 없이 취소를 신청합니다. */
   phone?: string;
   onChange: (order: OrderLookupResponse) => void;
-  /** 맨 아래 돌아가기 링크 */
-  back: ReactNode;
+  /** 맨 아래에 놓을 링크 */
+  footer?: ReactNode;
 };
 
-/** 조회한 주문과 취소 신청 (O-11, PAY-09) */
-export function OrderLookupResult({ order, phone, onChange, back }: OrderLookupResultProps) {
+/** 주문 상세와 취소 신청. 비회원 주문 조회와 마이페이지가 함께 씁니다. (O-11, PAY-09) */
+export function OrderLookupResult({ order, phone, onChange, footer }: OrderLookupResultProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [reason, setReason] = useState<CancelReason | "">("");
-  const [reasonDetail, setReasonDetail] = useState("");
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const handleCancel = async () => {
-    if (!reason) {
-      setError("취소 사유를 골라 주세요.");
-      return;
-    }
-    if (reason === "OTHER" && !reasonDetail.trim()) {
-      setDetailError("취소 사유를 입력해 주세요.");
-      return;
-    }
-    setSubmitting(true);
-    setError(null);
-    try {
-      onChange(
-        await requestCancel(order.orderNumber, phone, reason, reason === "OTHER" ? reasonDetail.trim() : undefined),
-      );
-      setCancelOpen(false);
-      setNotice("취소를 신청했습니다. 환불이 끝나면 \"주문 취소\"로 바뀝니다.");
-    } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "신청하지 못했습니다. 다시 시도해 주세요.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const preparing = order.status === "PAID" || order.status === "PREPARING";
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-2 rounded-lg border border-line p-4">
-        <p className="text-xs text-sub">
-          {order.orderNumber} · {formatDateTime(order.orderedAt)} 주문
-        </p>
-        <p
-          className={cn(
-            "text-lg font-semibold",
-            order.status === "CANCEL_REQUESTED" || order.status === "CANCELED" ? "text-sub" : "text-ink",
-          )}
-        >
-          {customerStatusLabel[order.status]}
-        </p>
-        {order.status === "PAID" || order.status === "PREPARING" ? (
-          <p className="text-sm text-sub">
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-5 rounded-lg border border-line bg-white p-4">
+        <div className="flex flex-col gap-2">
+          <OrderStatusBadge status={order.status} className="self-start" />
+          <div className="flex items-center gap-2 text-sm text-ink">
+            <span className="break-all">{order.orderNumber}</span>
+            <CopyButton value={order.orderNumber} label="주문번호" />
+          </div>
+          <p className="text-xs text-sub">{formatDateTime(order.orderedAt)} 주문</p>
+        </div>
+
+        <OrderProgress status={order.status} />
+
+        {preparing && (
+          <p className="rounded-md bg-surface px-3 py-2.5 text-sm text-ink">
             {order.madeToOrder ? "주문 후 제작하는 상품이 있어 2~3일 내에 발송합니다." : "곧 발송합니다."}
           </p>
-        ) : null}
+        )}
         {order.status === "SHIPPED" && order.courier && order.trackingNumber && (
-          <p className="text-sm text-ink">
-            {courierLabel[order.courier]} {order.trackingNumber}
-            {order.shippedAt && <span className="text-sub"> · {formatDateTime(order.shippedAt)} 발송</span>}
-          </p>
+          <div className="flex flex-col gap-1 rounded-md bg-surface px-3 py-2.5 text-sm">
+            <div className="flex items-center gap-2 text-ink">
+              <span>
+                {courierLabel[order.courier]} {order.trackingNumber}
+              </span>
+              <CopyButton value={order.trackingNumber} label="송장번호" />
+            </div>
+            {order.shippedAt && <p className="text-xs text-sub">{formatDateTime(order.shippedAt)} 발송</p>}
+          </div>
         )}
         {order.status === "CANCEL_REQUESTED" && (
-          <p className="text-sm text-sub">
-            {order.cancelReason &&
-              `사유: ${cancelReasonLabel[order.cancelReason]}${order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""} · `}
-            환불이 끝나면 &quot;주문 취소&quot;로 바뀝니다. 환불은 결제한 수단으로 돌아갑니다.
-          </p>
+          <div className="flex flex-col gap-1 rounded-md bg-surface px-3 py-2.5 text-sm">
+            {order.cancelReason && (
+              <p className="text-ink">
+                사유: {cancelReasonLabel[order.cancelReason]}
+                {order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""}
+              </p>
+            )}
+            <p className="text-xs text-sub">환불이 끝나면 &quot;주문 취소&quot;로 바뀝니다. 환불은 결제한 수단으로 돌아갑니다.</p>
+          </div>
         )}
       </section>
 
@@ -107,103 +94,76 @@ export function OrderLookupResult({ order, phone, onChange, back }: OrderLookupR
         </p>
       )}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold text-ink">주문 상품</h2>
-        <ul className="flex flex-col gap-2">
+      <Section title="주문 상품" first>
+        <ul className="flex flex-col gap-3">
           {order.items.map((item, index) => (
-            <li key={index} className="flex justify-between gap-3 text-sm">
-              <span className="text-ink">
-                {item.productName} · {item.optionName} · {item.quantity}개
-              </span>
-              <span className="shrink-0 text-ink">{formatPrice(item.lineAmount)}</span>
+            <li key={index} className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm text-ink">{item.productName}</p>
+                <p className="text-xs text-sub">
+                  {item.optionName} · {item.quantity}개
+                </p>
+              </div>
+              <span className="shrink-0 text-sm text-ink">{formatPrice(item.lineAmount)}</span>
             </li>
           ))}
         </ul>
-        <dl className="flex flex-col gap-1.5 border-t border-line pt-3">
-          <Row label="상품 금액">{formatPrice(order.itemsAmount)}</Row>
-          {order.couponDiscount > 0 && <Row label="쿠폰 할인">−{formatPrice(order.couponDiscount)}</Row>}
-          <Row label="배송비">{order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)}</Row>
-          <Row label="결제 금액">
-            <strong className="font-semibold">{formatPrice(order.totalAmount)}</strong>
-            {order.paymentMethod && <span className="text-sub"> · {order.paymentMethod}</span>}
-          </Row>
-        </dl>
-      </section>
+      </Section>
 
-      <section className="flex flex-col gap-3 border-t border-line pt-6">
-        <h2 className="text-base font-semibold text-ink">배송지</h2>
-        <dl className="flex flex-col gap-1.5">
-          <Row label="받는 사람">
-            {order.shipping.recipientName} · {order.shipping.recipientPhone}
-          </Row>
-          <Row label="주소">
+      <Section title="결제 정보">
+        <dl className="flex flex-col gap-2">
+          <AmountRow label="상품 금액">{formatPrice(order.itemsAmount)}</AmountRow>
+          {order.couponDiscount > 0 && <AmountRow label="쿠폰 할인">−{formatPrice(order.couponDiscount)}</AmountRow>}
+          <AmountRow label="배송비">{order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)}</AmountRow>
+          {order.paymentMethod && <AmountRow label="결제 수단">{order.paymentMethod}</AmountRow>}
+          <div className="mt-1 border-t border-line pt-3">
+            <AmountRow label="결제 금액" strong>
+              {formatPrice(order.totalAmount)}
+            </AmountRow>
+          </div>
+        </dl>
+      </Section>
+
+      <Section title="배송지">
+        <div className="flex flex-col gap-1 text-sm">
+          <p className="text-ink">
+            {order.shipping.recipientName} <span className="text-sub">· {order.shipping.recipientPhone}</span>
+          </p>
+          <p className="break-words text-ink">
             ({order.shipping.postalCode}) {order.shipping.address1} {order.shipping.address2}
-          </Row>
-          {order.shipping.memo && <Row label="배송 메모">{order.shipping.memo}</Row>}
-        </dl>
-      </section>
+          </p>
+          {order.shipping.memo && <p className="text-sub">배송 메모: {order.shipping.memo}</p>}
+        </div>
+      </Section>
 
-      <section className="flex flex-col gap-3 border-t border-line pt-6">
-        {order.cancelable && !cancelOpen && (
-          <Button variant="secondary" fullWidth onClick={() => setCancelOpen(true)}>
-            주문 취소 신청
-          </Button>
-        )}
-        {order.cancelable && cancelOpen && (
-          <div className="flex flex-col gap-3 rounded-lg border border-line p-4">
-            <Select
-              label="취소 사유"
-              value={reason}
-              disabled={submitting}
-              error={error ?? undefined}
-              onChange={(event) => {
-                setReason(event.target.value as CancelReason | "");
-                setError(null);
-                setDetailError(null);
-              }}
-            >
-              <option value="">사유를 골라 주세요</option>
-              {(Object.keys(cancelReasonLabel) as CancelReason[]).map((value) => (
-                <option key={value} value={value}>
-                  {cancelReasonLabel[value]}
-                </option>
-              ))}
-            </Select>
-            {reason === "OTHER" && (
-              <Input
-                label="기타 사유"
-                placeholder="취소하시는 이유를 적어 주세요"
-                maxLength={100}
-                value={reasonDetail}
-                disabled={submitting}
-                error={detailError ?? undefined}
-                hint={`${reasonDetail.length} / 100자`}
-                onChange={(event) => {
-                  setReasonDetail(event.target.value);
-                  setDetailError(null);
+      {(order.cancelable || order.status === "SHIPPED" || footer) && (
+        <section className="flex flex-col gap-4 border-t border-line pt-6">
+          {order.cancelable &&
+            (cancelOpen ? (
+              <CancelRequestForm
+                orderNumber={order.orderNumber}
+                phone={phone}
+                onClose={() => setCancelOpen(false)}
+                onDone={(updated) => {
+                  onChange(updated);
+                  setCancelOpen(false);
+                  setNotice("취소를 신청했습니다. 환불이 끝나면 \"주문 취소\"로 바뀝니다.");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
               />
-            )}
+            ) : (
+              <Button variant="secondary" fullWidth onClick={() => setCancelOpen(true)}>
+                주문 취소 신청
+              </Button>
+            ))}
+          {order.status === "SHIPPED" && (
             <p className="text-xs text-sub">
-              신청 후 확인을 거쳐 환불합니다. 환불이 끝나면 &quot;주문 취소&quot;로 바뀝니다.
+              이미 발송된 주문은 취소할 수 없습니다. 반품·교환은 {site.returnInquiry}로 문의해 주세요.
             </p>
-            <div className="flex gap-2">
-              <Button variant="secondary" fullWidth disabled={submitting} onClick={() => setCancelOpen(false)}>
-                닫기
-              </Button>
-              <Button fullWidth disabled={submitting} onClick={handleCancel}>
-                {submitting ? "신청하고 있습니다" : "취소 신청"}
-              </Button>
-            </div>
-          </div>
-        )}
-        {order.status === "SHIPPED" && (
-          <p className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
-            이미 발송된 주문은 취소할 수 없습니다. 반품·교환은 {site.returnInquiry}로 문의해 주세요.
-          </p>
-        )}
-        {back}
-      </section>
+          )}
+          {footer && <div className="flex justify-center">{footer}</div>}
+        </section>
+      )}
     </div>
   );
 }

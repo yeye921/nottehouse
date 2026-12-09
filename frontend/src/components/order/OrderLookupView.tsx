@@ -46,7 +46,7 @@ export function OrderLookupView() {
         order={found.order}
         phone={found.phone}
         onChange={(order) => setFound({ order, phone: found.phone })}
-        back={
+        footer={
           <button
             type="button"
             onClick={() => {
