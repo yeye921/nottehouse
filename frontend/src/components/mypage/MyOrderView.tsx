@@ -43,9 +43,9 @@ export function MyOrderView() {
     return (
       <div role="status" className="flex flex-col gap-3">
         <span className="sr-only">불러오고 있습니다</span>
-        <div className="h-52 animate-pulse rounded-xl bg-surface" />
-        <div className="h-36 animate-pulse rounded-xl bg-surface" />
-        <div className="h-40 animate-pulse rounded-xl bg-surface" />
+        <div className="h-14 animate-pulse rounded-lg bg-surface" />
+        <div className="h-64 animate-pulse rounded-lg bg-surface" />
+        <div className="h-32 animate-pulse rounded-lg bg-surface" />
       </div>
     );
   }
