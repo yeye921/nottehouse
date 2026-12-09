@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
-import { ApiError, lookupOrder, type OrderLookupResponse } from "@/lib/api";
+import { ApiError, getMe, lookupOrder, type OrderLookupResponse } from "@/lib/api";
 import { OrderLookupResult } from "./OrderLookupResult";
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
@@ -20,6 +21,14 @@ export function OrderLookupView() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [found, setFound] = useState<{ order: OrderLookupResponse; phone: string } | null>(null);
+  const [isMember, setIsMember] = useState(false);
+
+  useEffect(() => {
+    getMe().then(
+      () => setIsMember(true),
+      () => setIsMember(false),
+    );
+  }, []);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -64,8 +73,12 @@ export function OrderLookupView() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
+      >
         <p className="text-sm text-sub">주문 완료 화면의 주문번호와, 주문할 때 입력한 주문자 휴대폰 번호로 조회합니다.</p>
         <Input
           label="주문번호"
@@ -93,13 +106,20 @@ export function OrderLookupView() {
           {submitting ? "조회하고 있습니다" : "조회하기"}
         </Button>
       </form>
-      <p className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
-        회원으로 주문하셨나요?{" "}
-        <Link href="/login?next=/mypage" className="text-point underline underline-offset-2 hover:text-point-strong">
-          로그인
-        </Link>
-        하면 주문번호 없이 마이페이지에서 볼 수 있습니다.
-      </p>
+      <Link
+        href={isMember ? "/mypage" : "/login?next=/mypage"}
+        className="flex items-center justify-between gap-3 rounded-xl bg-surface px-5 py-4 transition-colors hover:bg-line"
+      >
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-medium text-ink">
+            {isMember ? "마이페이지에서 주문 내역 보기" : "회원으로 주문하셨나요?"}
+          </span>
+          <span className="text-xs text-sub">
+            {isMember ? "회원 주문은 주문번호 없이 볼 수 있습니다." : "로그인하면 주문번호 없이 주문 내역을 볼 수 있습니다."}
+          </span>
+        </span>
+        <Icon name="chevron-right" className="size-5 text-sub" />
+      </Link>
     </div>
   );
 }
