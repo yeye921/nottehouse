@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
@@ -63,33 +64,42 @@ export function OrderLookupView() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <p className="text-sm text-sub">주문 완료 화면의 주문번호와, 주문할 때 입력한 주문자 휴대폰 번호로 조회합니다.</p>
-      <Input
-        label="주문번호"
-        placeholder="NR로 시작하는 16자리"
-        autoCapitalize="characters"
-        value={orderNumber}
-        disabled={submitting}
-        onChange={(event) => setOrderNumber(event.target.value)}
-      />
-      <Input
-        label="주문자 휴대폰 번호"
-        type="tel"
-        inputMode="numeric"
-        placeholder="01012345678"
-        value={phone}
-        disabled={submitting}
-        onChange={(event) => setPhone(event.target.value)}
-      />
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      <Button type="submit" size="lg" fullWidth disabled={submitting}>
-        {submitting ? "조회하고 있습니다" : "조회하기"}
-      </Button>
-    </form>
+    <div className="flex flex-col gap-6">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <p className="text-sm text-sub">주문 완료 화면의 주문번호와, 주문할 때 입력한 주문자 휴대폰 번호로 조회합니다.</p>
+        <Input
+          label="주문번호"
+          placeholder="NR로 시작하는 16자리"
+          autoCapitalize="characters"
+          value={orderNumber}
+          disabled={submitting}
+          onChange={(event) => setOrderNumber(event.target.value)}
+        />
+        <Input
+          label="주문자 휴대폰 번호"
+          type="tel"
+          inputMode="numeric"
+          placeholder="01012345678"
+          value={phone}
+          disabled={submitting}
+          onChange={(event) => setPhone(event.target.value)}
+        />
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" fullWidth disabled={submitting}>
+          {submitting ? "조회하고 있습니다" : "조회하기"}
+        </Button>
+      </form>
+      <p className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
+        회원으로 주문하셨나요?{" "}
+        <Link href="/login?next=/mypage" className="text-point underline underline-offset-2 hover:text-point-strong">
+          로그인
+        </Link>
+        하면 주문번호 없이 마이페이지에서 볼 수 있습니다.
+      </p>
+    </div>
   );
 }
