@@ -71,7 +71,9 @@ class MemberAuthApiTest {
 
 		mvc.perform(get("/api/auth/me").session(session))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.loginId").value("yewon97"));
+				.andExpect(jsonPath("$.loginId").value("yewon97"))
+				.andExpect(jsonPath("$.phone").value("01012345678"))
+				.andExpect(jsonPath("$.email").value("yewon@example.com"));
 
 		// 이메일은 소문자로, 비밀번호는 해시로 저장합니다.
 		String email = jdbc.queryForObject("select email from member where login_id = 'yewon97'", String.class);

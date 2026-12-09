@@ -56,6 +56,13 @@ public class MemberAuthController {
 		}
 	}
 
+	/** 로그인 상태 확인 응답. 주문서를 미리 채우도록 연락처를 함께 줍니다. (O-04) */
+	public record ProfileResponse(String loginId, String name, String phone, String email) {
+		static ProfileResponse of(Member member) {
+			return new ProfileResponse(member.getLoginId(), member.getName(), member.getPhone(), member.getEmail());
+		}
+	}
+
 	@GetMapping("/check-id")
 	public AvailableResponse checkId(@RequestParam(required = false) String loginId) {
 		return new AvailableResponse(authService.isAvailable(loginId));
@@ -96,10 +103,10 @@ public class MemberAuthController {
 
 	/** 관리자로만 로그인한 경우에도 "회원 로그인이 필요하다"는 뜻으로 401을 줍니다. */
 	@GetMapping("/me")
-	public MeResponse me(Authentication authentication) {
+	public ProfileResponse me(Authentication authentication) {
 		return CurrentMember.id(authentication)
 				.flatMap(authService::findActive)
-				.map(MeResponse::of)
+				.map(ProfileResponse::of)
 				.orElseThrow(MemberAuthController::loginRequired);
 	}
 
