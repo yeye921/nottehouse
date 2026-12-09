@@ -1,0 +1,78 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { ApiError, login } from "@/lib/api";
+import { notifyAuthChange, safeNextPath } from "@/lib/authEvents";
+
+/** 아이디·비밀번호 로그인 (M-05). 로그인하면 주소의 next 로 돌아갑니다. */
+export function LoginForm() {
+  const router = useRouter();
+  const next = safeNextPath(useSearchParams().get("next"));
+  const [loginId, setLoginId] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (submitting) return;
+    if (!loginId.trim() || !password) {
+      setError("아이디와 비밀번호를 입력해 주세요.");
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await login(loginId.trim(), password);
+      notifyAuthChange();
+      router.replace(next);
+      router.refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "로그인하지 못했습니다. 다시 시도해 주세요.");
+      setSubmitting(false);
+    }
+  };
+
+  const signupHref = next === "/" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <Input
+          label="아이디"
+          autoComplete="username"
+          autoCapitalize="none"
+          value={loginId}
+          disabled={submitting}
+          onChange={(event) => setLoginId(event.target.value)}
+        />
+        <Input
+          label="비밀번호"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          disabled={submitting}
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" fullWidth disabled={submitting}>
+          {submitting ? "로그인하고 있습니다" : "로그인"}
+        </Button>
+      </form>
+      <p className="text-center text-sm text-sub">
+        아직 회원이 아니신가요?{" "}
+        <Link href={signupHref} className="text-point underline underline-offset-2">
+          회원가입
+        </Link>
+      </p>
+    </div>
+  );
+}
