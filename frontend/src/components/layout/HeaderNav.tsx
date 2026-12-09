@@ -32,14 +32,14 @@ export function HeaderNav() {
   return (
     <nav className="-mr-2 flex items-center gap-1">
       <Link href={me ? "/mypage" : "/login"} aria-label={me ? "마이페이지" : "로그인"} className={iconLinkClass}>
-        <Icon name="user" className="size-6" />
+        <Icon name="user" strokeWidth={1.1} className="size-5.5" />
       </Link>
       <Link href="/cart" aria-label={cartCount > 0 ? `장바구니 ${cartCount}개` : "장바구니"} className={iconLinkClass}>
-        <Icon name="bag" className="size-6" />
+        <Icon name="bag" strokeWidth={1.1} className="size-5.5" />
         {cartCount > 0 && (
           <span
             aria-hidden
-            className="absolute right-0.5 top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-ink px-1 text-xs leading-none text-white"
+            className="absolute left-6.5 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-point px-1 text-xs leading-none text-white ring-2 ring-paper"
           >
             {cartCount > 99 ? "99+" : cartCount}
           </span>
