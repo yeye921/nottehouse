@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ProductImage } from "@/components/product/ProductImage";
+import { Icon } from "@/components/ui/Icon";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import type { CartCheckItem } from "@/lib/api";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart/store";
@@ -23,10 +24,10 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
   const reason = item.unavailableReason;
 
   return (
-    <li className="flex gap-3 border-b border-line py-4">
+    <li className="flex gap-3 py-5">
       <Link
         href={`/products/${item.productId}`}
-        className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-surface"
+        className="h-25 w-20 shrink-0 overflow-hidden rounded-md bg-surface"
       >
         {item.thumbnailUrl && (
           <ProductImage
@@ -37,7 +38,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
         )}
       </Link>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className={cn("text-sm", item.available ? "text-ink" : "text-mute")}>{name}</p>
@@ -47,9 +48,9 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
             type="button"
             onClick={onRemove}
             aria-label={`${name} 삭제`}
-            className="shrink-0 text-xs text-sub underline underline-offset-2 hover:text-ink"
+            className="-mr-2 -mt-2 flex size-9 shrink-0 items-center justify-center rounded-full text-sub hover:bg-surface hover:text-ink"
           >
-            삭제
+            <Icon name="close" />
           </button>
         </div>
 
@@ -64,7 +65,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
               max={MAX_QUANTITY}
               onChange={onQuantityChange}
             />
-            <p className="text-base font-medium text-ink">{formatPrice(item.lineAmount)}</p>
+            <p className="text-base font-semibold text-ink">{formatPrice(item.lineAmount)}</p>
           </div>
         )}
       </div>
