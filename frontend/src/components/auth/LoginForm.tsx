@@ -62,12 +62,6 @@ export function LoginForm() {
           {socialError}
         </p>
       )}
-      <SocialLoginButtons next={next} />
-      <div className="flex items-center gap-3 text-xs text-mute">
-        <span className="h-px flex-1 bg-line" />
-        또는 아이디로 로그인
-        <span className="h-px flex-1 bg-line" />
-      </div>
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           label="아이디"
@@ -97,12 +91,21 @@ export function LoginForm() {
           {lastWasId && <RecentBadge />}
         </div>
       </form>
-      <p className="text-center text-sm text-sub">
+      <p className="-mt-2 text-center text-sm text-sub">
         아직 회원이 아니신가요?{" "}
         <Link href={signupHref} className="text-point underline underline-offset-2">
           회원가입
         </Link>
       </p>
+      {/* 쇼핑몰들처럼 아이디 로그인 아래에 간편 로그인을 둡니다. */}
+      <div className="flex flex-col gap-4 pt-2">
+        <div className="flex items-center gap-3 text-xs text-sub">
+          <span className="h-px flex-1 bg-line" />
+          SNS 계정으로 간편 로그인
+          <span className="h-px flex-1 bg-line" />
+        </div>
+        <SocialLoginButtons next={next} />
+      </div>
       <div className="flex flex-col gap-3 border-t border-line pt-6">
         <p className="text-center text-xs text-sub">회원가입 없이 주문하셨나요?</p>
         <ButtonLink href="/order-lookup" variant="secondary" fullWidth>
