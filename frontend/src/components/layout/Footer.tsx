@@ -38,6 +38,30 @@ export function Footer() {
             </div>
           ))}
         </dl>
+        <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs">
+          <li>
+            <a
+              href={business.businessInfoUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sub underline underline-offset-2 hover:text-point"
+            >
+              사업자 정보 확인
+            </a>
+          </li>
+          {business.escrowUrl && (
+            <li>
+              <a
+                href={business.escrowUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sub underline underline-offset-2 hover:text-point"
+              >
+                구매안전서비스 가입 확인
+              </a>
+            </li>
+          )}
+        </ul>
       </div>
     </footer>
   );
