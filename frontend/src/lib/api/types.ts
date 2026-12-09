@@ -183,6 +183,7 @@ export type AdminProductDetail = {
   mainImages: string[];
   detailImages: string[];
   options: AdminProductOption[];
+  infoNotice: InfoNoticeItem[];
 };
 
 export type AdminProductRequest = {
@@ -196,6 +197,8 @@ export type AdminProductRequest = {
   detailImages: string[];
   /** 새 옵션은 id가 null */
   options: { id: number | null; name: string; extraPrice: number; soldOut: boolean }[];
+  /** 보낼 때마다 통째로 바뀝니다. */
+  infoNotice: InfoNoticeItem[];
 };
 
 export type UploadResponse = {
