@@ -994,11 +994,72 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 `GET /api/auth/me` — 로그인 상태 확인. 회원으로 로그인했으면 200, 아니면 401 `LOGIN_REQUIRED`입니다.
 
 ```json
-{ "loginId": "yewon97", "name": "김예원", "phone": "01012345678", "email": "yewon@example.com" }
+{ "loginId": "yewon97", "name": "김예원", "phone": "01012345678", "email": "yewon@example.com", "provider": "ID" }
 ```
 
-- `phone`, `email`은 주문서의 주문자 정보를 미리 채우는 데 씁니다. (O-04) 본인에게만 내려갑니다. 소셜 회원은 비어 있을 수 있습니다(`null`).
+- `phone`, `email`은 주문서의 주문자 정보를 미리 채우는 데 씁니다. (O-04) 본인에게만 내려갑니다. 소셜 회원은 비어 있습니다(`null`).
+- `provider`는 가입한 방법입니다. `ID`, `KAKAO`, `NAVER` 중 하나입니다. 소셜 회원은 `loginId`가 `null`이고, `name`에는 카카오·네이버 닉네임이 들어갑니다(없으면 `null`).
+- 프론트는 `provider`를 브라우저에 저장해 두고 로그인 화면에 "최근 로그인" 표시를 붙입니다. (M-11)
 - 가입·로그인 응답은 지금처럼 `loginId`, `name`만 담습니다.
+
+## 소셜 로그인
+
+기능 M-08~M-11. 카카오·네이버 로그인은 화면 이동으로 진행합니다. 프론트는 API를 `fetch`로 부르지 않고 링크로 이동합니다.
+
+### 시작
+
+`GET /api/auth/oauth/{provider}?next=/mypage` — `provider`는 `kakao` 또는 `naver`
+
+- 서버가 카카오·네이버 로그인 화면으로 보냅니다(302).
+- `next`는 로그인이 끝난 뒤 돌아갈 우리 사이트 안의 경로입니다. `/`로 시작하지 않거나 `//`로 시작하면 `/`로 봅니다. 빼면 `/`입니다.
+- 서버에 키가 설정되지 않았으면 `/login?error=social_unavailable`로 보냅니다.
+
+### 복귀
+
+`GET /api/auth/oauth/{provider}/callback` — 카카오·네이버가 로그인 후 브라우저를 보내는 주소입니다. 각 개발자 앱에 이 주소를 등록합니다.
+
+| 경우 | 서버가 보내는 곳 |
+| --- | --- |
+| 이미 가입한 회원 | 로그인한 뒤 시작할 때 받은 `next` |
+| 처음 온 사람 | `/signup/social` (가입 대기 정보를 세션에 10분간 둡니다) |
+| 카카오·네이버 화면에서 취소 | `/login?error=social_canceled` |
+| 그 밖의 실패(시작 없이 들어옴, 위조된 요청, 카카오·네이버 응답 실패) | `/login?error=social_failed` |
+
+- 서버는 카카오·네이버에서 회원 고유번호와 닉네임만 받습니다. 이메일·이름·연락처는 받지 않습니다. (M-08)
+- 탈퇴한 회원의 소셜 계정으로 다시 들어오면 처음 온 사람으로 봅니다.
+
+### 가입 대기 정보
+
+`GET /api/auth/oauth/pending` — `/signup/social` 화면이 처음에 부릅니다.
+
+```json
+{ "provider": "KAKAO", "nickname": "예원", "next": "/mypage" }
+```
+
+- 가입 대기 정보가 없거나 10분이 지났으면 404 `SOCIAL_SIGNUP_EXPIRED`입니다. 프론트는 "다시 로그인해 주세요"와 로그인 화면으로 가는 버튼을 보여줍니다.
+- `nickname`은 없을 수 있습니다(`null`).
+- `next`는 시작할 때 받은 돌아갈 경로입니다. 프론트는 가입을 마친 뒤 이 경로로 이동합니다.
+
+### 가입 마무리
+
+`POST /api/auth/oauth/complete` — 기능 M-10
+
+```json
+{ "agreements": { "terms": true, "privacy": true, "age14": true } }
+```
+
+응답 (201): 가입과 동시에 로그인됩니다. 본문은 회원 가입 응답과 같습니다.
+
+```json
+{ "loginId": null, "name": "예원" }
+```
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `AGREEMENT_REQUIRED` | 필수 동의가 빠짐 |
+| 404 | `SOCIAL_SIGNUP_EXPIRED` | 가입 대기 정보가 없거나 10분이 지남 |
+
+- 같은 소셜 계정으로 이미 가입돼 있으면(다른 창에서 먼저 가입한 경우) 새로 만들지 않고 그 회원으로 로그인합니다.
 
 ## 내 주문 목록
 
