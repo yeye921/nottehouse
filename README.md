@@ -1,6 +1,6 @@
 # 노뜨룸 자사몰
 
-3D 프린터 생활소품 브랜드 "노뜨룸"의 자사 쇼핑몰입니다. (notteroom.co.kr)
+3D 프린터 생활소품 브랜드 "노뜨룸"의 자사 쇼핑몰입니다. (notteroom.delete.team)
 
 ## 문서
 
@@ -13,9 +13,9 @@
 ```
 NOTTEROOM_SHOP/
 ├── docs/        # 기능명세, API 약속
-├── deploy/      # nginx 설정, 서버 실행·백업 스크립트 (예정)
+├── deploy/      # 이미지 만드는 설정, 쿠버네티스 설정, 자동 배포 스크립트
 ├── frontend/    # Next.js
-└── backend/     # Spring Boot (예정)
+└── backend/     # Spring Boot
 ```
 
 ## 프론트엔드
@@ -32,10 +32,9 @@ Next.js(App Router), TypeScript, Tailwind CSS, npm을 씁니다.
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local
 ```
 
-`.env.local`은 저장소에 올라가지 않습니다. 필요한 값만 고쳐 씁니다.
+`.env.local`은 저장소에 들어 있어 받으면 바로 쓸 수 있습니다. 필요한 값만 고쳐 씁니다.
 
 | 환경 변수 | 설명 | 예시 |
 | --- | --- | --- |
@@ -75,14 +74,9 @@ Java, Spring Boot, Gradle, Spring Data JPA, PostgreSQL을 씁니다.
 
 ### 처음 한 번
 
-```bash
-cd backend
-cp .env.example .env
-```
+`backend/.env`는 저장소에 들어 있어 받으면 바로 쓸 수 있습니다. 들어 있는 값은 아래와 같습니다.
 
-`.env`에 값을 넣습니다. `.env`는 저장소에 올라가지 않습니다.
-
-- `DB_PASSWORD`: 아무 문자열이나 넣습니다. 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다.
+- `DB_PASSWORD`: 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다. 이미 DB를 만든 뒤에 바꾸면 접속이 안 되니 바꾸지 않습니다.
 - `TOSS_SECRET_KEY`: 토스페이먼츠 개발자센터의 결제위젯 연동 키 중 시크릿 키(`test_gsk_`로 시작)를 넣습니다. `frontend/.env.local`의 클라이언트 키와 짝이 맞아야 결제가 승인됩니다.
 - `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_PASSWORD`: 첫 관리자 계정의 아이디와 비밀번호(10자 이상)입니다. 관리자가 한 명도 없을 때 서버가 켜지면서 이 값으로 계정을 만듭니다.
 
@@ -141,7 +135,7 @@ docker compose up -d     # 개발용 DB 켜기
 | `DB_URL`, `DB_USERNAME`, `FLYWAY_URL` | DB 주소와 계정. `FLYWAY_URL`은 테이블 변경만 다른 주소로 붙을 때 씁니다 | 서버 |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | 사진 저장소(S3) | 서버 |
 
-DB 이름(`notteroom_dev`), 계정(`notteroom`), PostgreSQL 버전(15)은 사내 서버에 맞춘 값입니다. 사내 서버의 개발 DB를 받으면 `application.yml`의 주소만 바꿉니다.
+DB 이름(`notteroom_dev`), 계정(`notteroom`), PostgreSQL 버전(15)은 사내 서버에 맞춘 값입니다. 사내 서버에서는 DB 주소와 계정을 위 표의 환경 변수로 받습니다. ([deploy/README.md](deploy/README.md))
 
 ## 서버 배포
 
