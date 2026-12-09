@@ -16,6 +16,17 @@ const images = (productId: number) => ({
   detailImages: [`/images/mock/product-${productId}-detail-1.svg`],
 });
 
+const infoNotice = (name: string) => [
+  { label: "품명 및 모델명", value: name },
+  { label: "재질", value: "PLA(본체), 기계식 키보드 스위치" },
+  { label: "크기", value: "가로 40mm × 세로 40mm × 높이 25mm" },
+  { label: "제조자(수입자)", value: "주식회사 딜리트" },
+  { label: "제조국", value: "대한민국" },
+  { label: "취급 시 주의사항", value: "뜨거운 곳에 두면 변형될 수 있습니다." },
+  { label: "품질보증기준", value: "관련 법 및 소비자분쟁해결기준에 따름" },
+  { label: "A/S 책임자와 전화번호", value: "주식회사 딜리트 02-6958-7808" },
+];
+
 export const mockProducts: ProductDetail[] = [
   {
     id: 1,
@@ -26,6 +37,7 @@ export const mockProducts: ProductDetail[] = [
     madeToOrder: true,
     ...images(1),
     options: switchOptions(1, true),
+    infoNotice: infoNotice("클리커 A"),
   },
   {
     id: 2,
@@ -36,6 +48,8 @@ export const mockProducts: ProductDetail[] = [
     madeToOrder: true,
     ...images(2),
     options: switchOptions(2),
+    // 고시가 없는 상품의 화면을 보려고 비워 둡니다.
+    infoNotice: [],
   },
   {
     id: 3,
@@ -46,6 +60,7 @@ export const mockProducts: ProductDetail[] = [
     madeToOrder: false,
     ...images(3),
     options: switchOptions(3),
+    infoNotice: infoNotice("클리커 C"),
   },
   {
     id: 4,
@@ -56,6 +71,7 @@ export const mockProducts: ProductDetail[] = [
     madeToOrder: false,
     ...images(4),
     options: switchOptions(4),
+    infoNotice: infoNotice("클리커 D"),
   },
 ];
 

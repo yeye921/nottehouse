@@ -16,9 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 import team.delete.notteroom.common.error.ApiException;
 import team.delete.notteroom.order.OrderItemRepository;
 import team.delete.notteroom.product.ImageKind;
+import team.delete.notteroom.product.InfoNoticeItem;
 import team.delete.notteroom.product.Product;
 import team.delete.notteroom.product.ProductImage;
 import team.delete.notteroom.product.ProductImageRepository;
+import team.delete.notteroom.product.ProductInfoNotice;
+import team.delete.notteroom.product.ProductInfoNoticeRepository;
 import team.delete.notteroom.product.ProductOption;
 import team.delete.notteroom.product.ProductOptionRepository;
 import team.delete.notteroom.product.ProductRepository;
@@ -35,6 +38,7 @@ public class AdminProductService {
 	static final int MAX_MAIN_IMAGES = 10;
 	static final int MAX_DETAIL_IMAGES = 20;
 	static final int MAX_OPTIONS = 50;
+	static final int MAX_INFO_NOTICES = 30;
 
 	/** 사진 경로는 /images/ 아래의 경로만 받습니다. 다른 사이트 주소나 상위 폴더(..)를 가리키지 못하게 합니다. */
 	private static final Pattern IMAGE_PATH = Pattern.compile("/images/[A-Za-z0-9._/-]{1,290}");
@@ -42,14 +46,17 @@ public class AdminProductService {
 	private final ProductRepository products;
 	private final ProductOptionRepository options;
 	private final ProductImageRepository images;
+	private final ProductInfoNoticeRepository infoNotices;
 	private final OrderItemRepository orderItems;
 	private final ProductService productService;
 
 	public AdminProductService(ProductRepository products, ProductOptionRepository options,
-			ProductImageRepository images, OrderItemRepository orderItems, ProductService productService) {
+			ProductImageRepository images, ProductInfoNoticeRepository infoNotices, OrderItemRepository orderItems,
+			ProductService productService) {
 		this.products = products;
 		this.options = options;
 		this.images = images;
+		this.infoNotices = infoNotices;
 		this.orderItems = orderItems;
 		this.productService = productService;
 	}
@@ -112,6 +119,14 @@ public class AdminProductService {
 		}
 		images.saveAll(rows);
 
+		infoNotices.deleteByProductId(productId);
+		List<ProductInfoNotice> notices = new ArrayList<>();
+		for (int i = 0; i < valid.infoNotice().size(); i++) {
+			InfoNoticeItem item = valid.infoNotice().get(i);
+			notices.add(new ProductInfoNotice(productId, item.label(), item.value(), i + 1));
+		}
+		infoNotices.saveAll(notices);
+
 		Map<Long, ProductOption> existing = options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(productId)
 				.stream().collect(Collectors.toMap(ProductOption::getId, Function.identity()));
 		Set<Long> kept = new HashSet<>();
@@ -164,7 +179,8 @@ public class AdminProductService {
 				options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(product.getId()).stream()
 						.map(option -> new AdminProductDetailResponse.Option(option.getId(), option.getName(),
 								option.getExtraPrice(), option.isSoldOut()))
-						.toList());
+						.toList(),
+				productService.infoNoticeOf(product.getId()));
 	}
 
 	private static List<String> pathsOf(List<ProductImage> productImages, ImageKind kind) {
@@ -173,7 +189,7 @@ public class AdminProductService {
 
 	private record Valid(String name, int price, String description, ProductStatus status, boolean madeToOrder,
 			int displayOrder, List<String> mainImages, List<String> detailImages,
-			List<AdminProductRequest.Option> options) {
+			List<AdminProductRequest.Option> options, List<InfoNoticeItem> infoNotice) {
 	}
 
 	private static Valid validate(AdminProductRequest request) {
@@ -229,7 +245,30 @@ public class AdminProductService {
 		}
 
 		return new Valid(name, request.price(), description, status, request.madeToOrder(), request.displayOrder(),
-				mainImages, detailImages, optionList);
+				mainImages, detailImages, optionList, infoNotice(request.infoNotice()));
+	}
+
+	/** 상품 정보 고시 (P-09). 빠뜨리면 빈 목록으로 봅니다. 앞뒤 공백은 지웁니다. */
+	private static List<InfoNoticeItem> infoNotice(List<InfoNoticeItem> items) {
+		if (items == null) {
+			return List.of();
+		}
+		if (items.size() > MAX_INFO_NOTICES) {
+			throw invalid("상품 정보 고시는 30개까지 입력할 수 있습니다.");
+		}
+		List<InfoNoticeItem> cleaned = new ArrayList<>();
+		for (InfoNoticeItem item : items) {
+			String label = item == null || item.label() == null ? "" : item.label().strip();
+			String value = item == null || item.value() == null ? "" : item.value().strip();
+			if (label.isEmpty() || label.length() > 50) {
+				throw invalid("상품 정보 고시의 항목명은 1~50자로 입력해 주세요.");
+			}
+			if (value.isEmpty() || value.length() > 500) {
+				throw invalid("상품 정보 고시 \"" + label + "\"의 내용은 1~500자로 입력해 주세요.");
+			}
+			cleaned.add(new InfoNoticeItem(label, value));
+		}
+		return cleaned;
 	}
 
 	private static ProductStatus parseStatus(String value) {

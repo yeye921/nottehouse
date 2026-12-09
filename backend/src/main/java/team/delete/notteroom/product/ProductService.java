@@ -18,12 +18,14 @@ public class ProductService {
 	private final ProductRepository products;
 	private final ProductOptionRepository options;
 	private final ProductImageRepository images;
+	private final ProductInfoNoticeRepository infoNotices;
 
 	public ProductService(ProductRepository products, ProductOptionRepository options,
-			ProductImageRepository images) {
+			ProductImageRepository images, ProductInfoNoticeRepository infoNotices) {
 		this.products = products;
 		this.options = options;
 		this.images = images;
+		this.infoNotices = infoNotices;
 	}
 
 	/** 판매 중·품절 상품을 노출 순서대로 (P-01, P-04) */
@@ -37,7 +39,7 @@ public class ProductService {
 				.toList());
 	}
 
-	/** 상품 상세와 옵션 (P-02~P-05). 없거나 숨김이면 404 */
+	/** 상품 상세와 옵션, 상품 정보 고시 (P-02~P-05, P-09). 없거나 숨김이면 404 */
 	public ProductDetailResponse detail(Long id) {
 		Product product = products.findByIdAndStatusNotAndDeletedFalse(id, ProductStatus.HIDDEN)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다."));
@@ -48,7 +50,15 @@ public class ProductService {
 				options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(id).stream()
 						.map(option -> new ProductDetailResponse.Option(option.getId(), option.getName(),
 								option.getExtraPrice(), option.isSoldOut()))
-						.toList());
+						.toList(),
+				infoNoticeOf(id));
+	}
+
+	/** 상품 정보 고시 (P-09). 화면 순서대로 */
+	public List<InfoNoticeItem> infoNoticeOf(Long productId) {
+		return infoNotices.findByProductIdOrderByDisplayOrderAscIdAsc(productId).stream()
+				.map(notice -> new InfoNoticeItem(notice.getLabel(), notice.getContent()))
+				.toList();
 	}
 
 	/** 상품별 썸네일(첫 번째 대표 사진) 경로. 사진이 없는 상품은 들어 있지 않습니다. */

@@ -22,6 +22,12 @@ export type ProductOption = {
   soldOut: boolean;
 };
 
+/** 상품 정보 고시 한 줄 (P-09) */
+export type InfoNoticeItem = {
+  label: string;
+  value: string;
+};
+
 export type ProductDetail = {
   id: number;
   name: string;
@@ -32,6 +38,8 @@ export type ProductDetail = {
   mainImages: string[];
   detailImages: string[];
   options: ProductOption[];
+  /** 비어 있으면 고시 영역을 숨깁니다. */
+  infoNotice: InfoNoticeItem[];
 };
 
 export type CartCheckRequestItem = {
@@ -175,6 +183,7 @@ export type AdminProductDetail = {
   mainImages: string[];
   detailImages: string[];
   options: AdminProductOption[];
+  infoNotice: InfoNoticeItem[];
 };
 
 export type AdminProductRequest = {
@@ -188,6 +197,8 @@ export type AdminProductRequest = {
   detailImages: string[];
   /** 새 옵션은 id가 null */
   options: { id: number | null; name: string; extraPrice: number; soldOut: boolean }[];
+  /** 보낼 때마다 통째로 바뀝니다. */
+  infoNotice: InfoNoticeItem[];
 };
 
 export type UploadResponse = {

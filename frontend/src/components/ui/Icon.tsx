@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 const paths = {
   "chevron-left": <path d="M10 3.5L5.5 8l4.5 4.5" />,
   "chevron-right": <path d="M6 3.5L10.5 8 6 12.5" />,
+  "chevron-down": <path d="M3.5 6l4.5 4.5L12.5 6" />,
   close: <path d="M4 4l8 8M12 4l-8 8" />,
   copy: (
     <>

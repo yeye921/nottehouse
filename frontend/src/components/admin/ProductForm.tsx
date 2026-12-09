@@ -17,6 +17,12 @@ import {
 } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { ImageListEditor } from "./ImageListEditor";
+import {
+  defaultInfoNoticeRows,
+  InfoNoticeEditor,
+  newInfoNoticeRow,
+  type InfoNoticeRow,
+} from "./InfoNoticeEditor";
 import { newOptionRow, OptionListEditor, type OptionRow } from "./OptionListEditor";
 import { statusLabel } from "./status";
 
@@ -30,6 +36,7 @@ type FormState = {
   mainImages: string[];
   detailImages: string[];
   options: OptionRow[];
+  infoNotice: InfoNoticeRow[];
 };
 
 function fromProduct(product: AdminProductDetail | null): FormState {
@@ -45,6 +52,7 @@ function fromProduct(product: AdminProductDetail | null): FormState {
       mainImages: [],
       detailImages: [],
       options: [newOptionRow()],
+      infoNotice: defaultInfoNoticeRows(),
     };
   }
   return {
@@ -63,6 +71,7 @@ function fromProduct(product: AdminProductDetail | null): FormState {
       extraPrice: String(option.extraPrice),
       soldOut: option.soldOut,
     })),
+    infoNotice: product.infoNotice.map((item) => newInfoNoticeRow(item.label, item.value)),
   };
 }
 
@@ -76,12 +85,15 @@ function validate(form: FormState): string | null {
   }
   if (form.options.some((option) => !option.name.trim())) return "옵션명을 모두 입력해 주세요.";
   if (form.options.some((option) => option.extraPrice === "")) return "옵션 추가금을 모두 입력해 주세요. 없으면 0입니다.";
+  if (form.infoNotice.some((row) => !row.label.trim() || !row.value.trim())) {
+    return "상품 정보 고시의 항목명과 내용을 모두 입력해 주세요. 쓰지 않는 항목은 지워 주세요.";
+  }
   return null;
 }
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
-/** 상품 등록·수정 (A-02, A-03, A-04) */
+/** 상품 등록·수정 (A-02, A-03, A-04, P-09) */
 export function ProductForm({ product }: { product: AdminProductDetail | null }) {
   const router = useRouter();
   const [saved, setSaved] = useState<AdminProductDetail | null>(product);
@@ -121,6 +133,7 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
         extraPrice: Number(option.extraPrice),
         soldOut: option.soldOut,
       })),
+      infoNotice: form.infoNotice.map((row) => ({ label: row.label.trim(), value: row.value.trim() })),
     };
     try {
       const result = saved ? await updateAdminProduct(saved.id, body) : await createAdminProduct(body);
@@ -238,6 +251,10 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
 
       <section className="border-t border-line pt-6">
         <OptionListEditor rows={form.options} disabled={saving} onChange={(rows) => set("options", rows)} />
+      </section>
+
+      <section className="border-t border-line pt-6">
+        <InfoNoticeEditor rows={form.infoNotice} disabled={saving} onChange={(rows) => set("infoNotice", rows)} />
       </section>
 
       <div className="sticky bottom-0 flex flex-col gap-2 border-t border-line bg-white py-4">

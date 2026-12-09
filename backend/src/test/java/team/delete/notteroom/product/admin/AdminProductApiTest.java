@@ -101,6 +101,35 @@ class AdminProductApiTest {
 	}
 
 	@Test
+	void 상품_정보_고시를_순서대로_저장하고_수정하면_통째로_바꾼다() throws Exception {
+		String notice = """
+				,"infoNotice":[{"label":" 품명 및 모델명 ","value":" 클리커 E "},{"label":"재질","value":"PLA"}]}
+				""";
+		JsonNode product = created(body("ON_SALE", TWO_OPTIONS).strip().replaceFirst("}$", notice));
+		long id = product.path("id").asLong();
+		assertThat(product.path("infoNotice").size()).isEqualTo(2);
+
+		// 앞뒤 공백은 지우고 순서대로 돌려줍니다.
+		mvc.perform(get("/api/products/" + id))
+				.andExpect(jsonPath("$.infoNotice.length()").value(2))
+				.andExpect(jsonPath("$.infoNotice[0].label").value("품명 및 모델명"))
+				.andExpect(jsonPath("$.infoNotice[0].value").value("클리커 E"))
+				.andExpect(jsonPath("$.infoNotice[1].label").value("재질"));
+
+		update(id, body("ON_SALE", TWO_OPTIONS).strip()
+				.replaceFirst("}$", ",\"infoNotice\":[{\"label\":\"제조국\",\"value\":\"대한민국\"}]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.infoNotice.length()").value(1))
+				.andExpect(jsonPath("$.infoNotice[0].label").value("제조국"));
+		assertThat(jdbc.queryForObject("select count(*) from product_info_notice where product_id = ?",
+				Integer.class, id)).isEqualTo(1);
+
+		// 빠뜨리면 빈 목록이 되고, 고객 화면에도 빈 배열로 나옵니다.
+		update(id, body("ON_SALE", TWO_OPTIONS)).andExpect(jsonPath("$.infoNotice.length()").value(0));
+		mvc.perform(get("/api/products/" + id)).andExpect(jsonPath("$.infoNotice.length()").value(0));
+	}
+
+	@Test
 	void 관리자_목록에는_숨김_상품도_나온다() throws Exception {
 		created(body("HIDDEN", TWO_OPTIONS).replace("\"displayOrder\":3", "\"displayOrder\":1"));
 		created(body("ON_SALE", TWO_OPTIONS).replace("클리커 E", "클리커 F"));
@@ -199,6 +228,11 @@ class AdminProductApiTest {
 				body("ON_SALE", TWO_OPTIONS.replace("\"extraPrice\":1000", "\"extraPrice\":-500")),
 				valid.replace("/images/uploads/2026/12/a.jpg", "https://evil.example/x.jpg"),
 				valid.replace("/images/uploads/2026/12/a.jpg", "/images/../secret"),
+				valid.strip().replaceFirst("}$", ",\"infoNotice\":[{\"label\":\" \",\"value\":\"PLA\"}]}"),
+				valid.strip().replaceFirst("}$", ",\"infoNotice\":[{\"label\":\"재질\",\"value\":\"\"}]}"),
+				valid.strip().replaceFirst("}$", ",\"infoNotice\":[{\"label\":\"재질\",\"value\":\"" + "가".repeat(501) + "\"}]}"),
+				valid.strip().replaceFirst("}$", ",\"infoNotice\":[" + String.join(",",
+						java.util.Collections.nCopies(31, "{\"label\":\"재질\",\"value\":\"PLA\"}")) + "]}"),
 				// 숨김이 아닌데 대표 사진이 없음
 				valid.replace("\"/images/uploads/2026/12/a.jpg\",\"/images/uploads/2026/12/b.png\"", ""))) {
 			create(broken).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
