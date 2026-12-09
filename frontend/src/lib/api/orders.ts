@@ -1,10 +1,17 @@
 import { env } from "@/lib/env";
 import { request } from "./client";
-import { mockCreateOrder, mockLookupOrder, mockRequestCancel } from "./mock/orders";
+import {
+  mockCreateOrder,
+  mockGetMyOrder,
+  mockGetMyOrders,
+  mockLookupOrder,
+  mockRequestCancel,
+} from "./mock/orders";
 import type {
   CancelReason,
   CreateOrderRequest,
   CreateOrderResponse,
+  MemberOrderListResponse,
   OrderLookupRequest,
   OrderLookupResponse,
 } from "./types";
@@ -21,13 +28,26 @@ export function lookupOrder(body: OrderLookupRequest): Promise<OrderLookupRespon
   return request<OrderLookupResponse>("/api/orders/lookup", { method: "POST", body });
 }
 
+/** 로그인한 회원의 주문 목록. 결제가 끝난 주문만 최근 주문부터 옵니다. (M-12) */
+export function getMyOrders(): Promise<MemberOrderListResponse> {
+  if (env.useMock) return mockGetMyOrders();
+  return request<MemberOrderListResponse>("/api/orders");
+}
+
+/** 로그인한 회원의 주문 상세. 휴대폰 번호 없이 봅니다. (O-11) */
+export function getMyOrder(orderNumber: string): Promise<OrderLookupResponse> {
+  if (env.useMock) return mockGetMyOrder(orderNumber);
+  return request<OrderLookupResponse>(`/api/orders/${encodeURIComponent(orderNumber)}`);
+}
+
 /**
  * 취소 신청. 관리자가 환불한 뒤 승인하면 주문 취소가 됩니다. (PAY-09)
+ * 로그인한 회원이 자기 주문을 취소할 때는 phone 을 비워도 됩니다.
  * reasonDetail 은 사유가 "기타"일 때만 보냅니다.
  */
 export function requestCancel(
   orderNumber: string,
-  phone: string,
+  phone: string | undefined,
   reason: CancelReason,
   reasonDetail?: string,
 ): Promise<OrderLookupResponse> {

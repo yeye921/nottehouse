@@ -6,6 +6,7 @@ import type {
   CreateOrderRequest,
   CreateOrderResponse,
   CustomerOrderStatus,
+  MemberOrderListResponse,
   OrderLookupRequest,
   OrderLookupResponse,
 } from "../types";
@@ -24,6 +25,8 @@ type MockOrder = CreateOrderResponse & {
   status?: "PENDING" | CustomerOrderStatus;
   createdAt?: string;
   ordererPhone?: string;
+  /** 로그인한 채로 주문했으면 그 회원의 아이디 */
+  memberLoginId?: string | null;
   shipping?: CreateOrderRequest["shipping"];
   items?: OrderLookupResponse["items"];
   cancelReason?: CancelReason | null;
@@ -85,10 +88,11 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
     throw new ApiError(400, "INVALID_REQUEST", "입력하신 내용을 다시 확인해 주세요.");
   }
   // 회원은 개인정보 동의를 받지 않습니다. (O-08)
-  const member = await mockGetMe().then(
-    () => true,
-    () => false,
+  const memberLoginId = await mockGetMe().then(
+    (me) => me.loginId,
+    () => null,
   );
+  const member = memberLoginId !== null;
   if (!agreements.orderConfirm || (!member && !agreements.guestPrivacy)) {
     throw new ApiError(400, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
   }
@@ -145,6 +149,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
     status: "PENDING",
     createdAt: new Date().toISOString(),
     ordererPhone: orderer.phone,
+    memberLoginId,
     shipping,
     items,
     cancelReason: null,
@@ -246,14 +251,65 @@ export async function mockLookupOrder(request: OrderLookupRequest): Promise<Orde
   return toLookupResponse(findOwned(loadOrders(), request.orderNumber, request.phone));
 }
 
+const isVisible = (order: MockOrder) => Boolean(order.status) && order.status !== "PENDING";
+
+async function currentLoginId(): Promise<string> {
+  return mockGetMe().then(
+    (me) => me.loginId,
+    () => {
+      throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
+    },
+  );
+}
+
+/** 로그인한 회원이 그 회원으로 주문한, 결제가 끝난 주문 */
+function findMemberOrder(orders: MockOrder[], loginId: string, orderNumber: string): MockOrder | undefined {
+  return orders.find(
+    (order) =>
+      order.orderNumber === orderNumber.trim().toUpperCase() && order.memberLoginId === loginId && isVisible(order),
+  );
+}
+
+export async function mockGetMyOrders(): Promise<MemberOrderListResponse> {
+  const loginId = await currentLoginId();
+  const orders = loadOrders()
+    .filter((order) => order.memberLoginId === loginId && isVisible(order))
+    .reverse();
+  return {
+    orders: orders.map((order) => {
+      const product = mockProducts.find((candidate) => candidate.id === order.items?.[0]?.productId);
+      return {
+        orderNumber: order.orderNumber,
+        status: order.status as CustomerOrderStatus,
+        orderedAt: order.createdAt!,
+        orderName: order.orderName,
+        totalAmount: order.totalAmount,
+        thumbnailUrl: product?.mainImages[0] ?? null,
+      };
+    }),
+  };
+}
+
+export async function mockGetMyOrder(orderNumber: string): Promise<OrderLookupResponse> {
+  const order = findMemberOrder(loadOrders(), await currentLoginId(), orderNumber);
+  if (!order) throw new ApiError(404, "ORDER_NOT_FOUND", "주문을 찾을 수 없습니다.");
+  return toLookupResponse(order);
+}
+
 export async function mockRequestCancel(
   orderNumber: string,
-  phone: string,
+  phone: string | undefined,
   reason: CancelReason,
   reasonDetail?: string,
 ): Promise<OrderLookupResponse> {
   const orders = loadOrders();
-  const order = findOwned(orders, orderNumber, phone);
+  // 로그인한 회원의 자기 주문이면 휴대폰 번호를 보지 않습니다.
+  const loginId = await mockGetMe().then(
+    (me) => me.loginId,
+    () => null,
+  );
+  const order =
+    (loginId && findMemberOrder(orders, loginId, orderNumber)) || findOwned(orders, orderNumber, phone ?? "");
   const detail = reason === "OTHER" ? (reasonDetail ?? "").trim() : null;
   if (detail !== null && (detail.length === 0 || detail.length > 100)) {
     throw new ApiError(400, "INVALID_REQUEST", "기타 사유를 100자 안에서 입력해 주세요.");
