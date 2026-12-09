@@ -242,7 +242,7 @@ export const privacy: PolicyDocument = {
       paragraphs: ["회사는 원활한 서비스를 위해 다음과 같이 개인정보 처리 업무를 맡기고 있습니다."],
       items: [
         "토스페이먼츠 주식회사: 결제 처리, 결제 도용 방지",
-        "(확정 전: 택배사 이름): 상품 배송",
+        "CJ대한통운 주식회사: 상품 배송",
       ],
     },
     {
@@ -317,7 +317,7 @@ export function shippingPolicy(shippingFeeText: string): PolicyDocument {
       {
         heading: "배송",
         items: [
-          "택배사: (확정 전: 택배사 이름)",
+          "택배사: CJ대한통운",
           `배송비: ${shippingFeeText}. 도서산간 지역도 추가 배송비가 없습니다.`,
           "주문 후 제작 상품은 결제 후 2~3일 안에 발송합니다.",
           "그 밖의 상품은 결제 후 영업일 기준 1~3일 안에 발송합니다.",
