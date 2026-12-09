@@ -14,6 +14,7 @@ public final class TestProducts {
 		jdbc.update("delete from order_item");
 		jdbc.update("delete from orders");
 		jdbc.update("delete from product_image");
+		jdbc.update("delete from product_info_notice");
 		jdbc.update("delete from product_option");
 		jdbc.update("delete from product");
 	}
