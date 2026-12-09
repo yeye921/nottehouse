@@ -4,8 +4,10 @@ import { useSearchParams } from "next/navigation";
 import type { TossPaymentsWidgets } from "@tosspayments/tosspayments-sdk";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ProductImage } from "@/components/product/ProductImage";
+import { SectionBand } from "@/components/layout/SectionBand";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
+import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
 import { Input } from "@/components/ui/Input";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { ApiError, checkCart, createOrder, getMe, type CartCheckResponse } from "@/lib/api";
@@ -96,10 +98,13 @@ export function CheckoutSkeleton() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 border-t border-line pt-6">
-      <h2 className="text-lg text-ink">{title}</h2>
-      {children}
-    </section>
+    <>
+      <SectionBand />
+      <section className="flex flex-col gap-4 py-6">
+        <h2 className="text-base font-semibold text-ink">{title}</h2>
+        {children}
+      </section>
+    </>
   );
 }
 
@@ -340,27 +345,35 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
     }
   };
 
+  const submitButton = (
+    <Button type="submit" size="lg" fullWidth disabled={submitting || !widgets}>
+      {submitting ? "처리 중입니다" : `${formatPrice(data.totalAmount)} 결제하기`}
+    </Button>
+  );
+
   return (
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="flex flex-col gap-8 md:grid md:grid-cols-3 md:items-start md:gap-10"
+      className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-10"
     >
-      <div className="flex flex-col gap-8 md:col-span-2">
-        <section className="flex flex-col gap-2">
-          <h2 className="text-lg text-ink">주문 상품</h2>
+      <div className="flex flex-col md:col-span-2">
+        <section className="flex flex-col gap-3 pb-6">
+          <h2 className="text-base font-semibold text-ink">
+            주문 상품 <span className="font-normal text-sub">{orderItems.length}</span>
+          </h2>
           {excludedCount > 0 && (
             <p role="status" className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
               지금 구매할 수 없는 상품 {excludedCount}개는 주문에서 제외했습니다.
             </p>
           )}
-          <ul className="border-t border-line">
+          <ul className="divide-y divide-line">
             {orderItems.map((item) => (
               <li
                 key={`${item.productId}-${item.optionId}`}
-                className="flex gap-3 border-b border-line py-4 last:border-b-0 last:pb-0"
+                className="flex gap-3 py-4 first:pt-1 last:pb-0"
               >
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
+                <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                   {item.thumbnailUrl && (
                     <ProductImage
                       src={imageUrl(item.thumbnailUrl)}
@@ -378,7 +391,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
                     <p className="text-xs text-sub">주문 후 제작, 2~3일 내 발송</p>
                   )}
                 </div>
-                <p className="shrink-0 text-sm font-medium text-ink">
+                <p className="shrink-0 text-sm font-semibold text-ink">
                   {formatPrice(item.lineAmount)}
                 </p>
               </li>
@@ -468,12 +481,16 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
         </Section>
       </div>
 
+      <div className="md:hidden">
+        <SectionBand />
+      </div>
       <section
         aria-label="결제 금액"
-        // 고정 머리말(높이 56px) 아래에 붙어 따라오고, 화면보다 길면 상자 안에서 스크롤됩니다.
-        className="flex flex-col gap-4 rounded-lg border border-line p-4 md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto"
+        // 넓은 화면에서는 고정 머리말(높이 56px) 아래에 붙어 따라오고, 화면보다 길면 상자 안에서 스크롤됩니다.
+        className="flex flex-col gap-4 py-6 md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:rounded-lg md:border md:border-line md:bg-white md:p-5"
       >
-        <dl className="flex flex-col gap-2 text-sm">
+        <h2 className="text-base font-semibold text-ink">결제 금액</h2>
+        <dl className="flex flex-col gap-2.5 text-sm">
           <div className="flex justify-between">
             <dt className="text-sub">상품 금액</dt>
             <dd className="text-ink">{formatPrice(data.itemsAmount)}</dd>
@@ -484,9 +501,9 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
               {data.shippingFee === 0 ? "무료" : formatPrice(data.shippingFee)}
             </dd>
           </div>
-          <div className="flex items-center justify-between border-t border-line pt-3">
-            <dt className="text-ink">결제 금액</dt>
-            <dd className="text-xl font-medium text-ink">{formatPrice(data.totalAmount)}</dd>
+          <div className="mt-1.5 flex items-baseline justify-between border-t border-line pt-4">
+            <dt className="font-semibold text-ink">총 결제 금액</dt>
+            <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
           </div>
         </dl>
 
@@ -527,10 +544,10 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
             {formError}
           </p>
         )}
-        <Button type="submit" size="lg" fullWidth disabled={submitting || !widgets}>
-          {submitting ? "처리 중입니다" : `${formatPrice(data.totalAmount)} 결제하기`}
-        </Button>
+        <div className="hidden md:block">{submitButton}</div>
       </section>
+
+      <FixedBottomBar mobileOnly>{submitButton}</FixedBottomBar>
     </form>
   );
 }
