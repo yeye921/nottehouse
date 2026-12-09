@@ -18,6 +18,7 @@ import {
   type Courier,
 } from "@/lib/api";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { AdminReturnPanel } from "./AdminReturnPanel";
 import { cancelReasonLabel, courierLabel, orderStatusLabel } from "./orderLabels";
 
 type State =
@@ -52,7 +53,7 @@ function formatPhone(digits: string): string {
       : digits;
 }
 
-/** 관리자 주문 상세 (A-05, A-06, A-07) */
+/** 관리자 주문 상세 (A-05, A-06, A-07), 반품·교환 처리 (A-14) */
 export function AdminOrderDetail() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -267,6 +268,8 @@ export function AdminOrderDetail() {
           <p className="text-xs text-sub">발송 완료로 바꾸려면 아래에 송장을 먼저 입력해 주세요.</p>
         )}
       </section>
+
+      {order.returns.length > 0 && <AdminReturnPanel order={order} onChange={show} />}
 
       {trackingEditable.includes(order.status) && (
         <form noValidate onSubmit={handleTracking} className="flex flex-col gap-3">

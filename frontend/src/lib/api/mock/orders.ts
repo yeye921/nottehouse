@@ -6,9 +6,12 @@ import type {
   CreateOrderRequest,
   CreateOrderResponse,
   CustomerOrderStatus,
+  CustomerReturn,
   MemberOrderListResponse,
   OrderLookupRequest,
   OrderLookupResponse,
+  ReturnPhotoResponse,
+  ReturnRequestBody,
 } from "../types";
 import { mockGetMe } from "./auth";
 import { mockProducts, mockShippingSetting } from "./data";
@@ -32,6 +35,7 @@ type MockOrder = CreateOrderResponse & {
   cancelReason?: CancelReason | null;
   cancelReasonDetail?: string | null;
   cancelRequestedAt?: string | null;
+  returns?: CustomerReturn[];
 };
 
 const STORAGE_KEY = "notteroom.mock.orders";
@@ -117,6 +121,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
     }
     const unitPrice = product.price + option.extraPrice;
     items.push({
+      orderItemId: items.length + 1,
       productId: product.id,
       productName: product.name,
       optionName: option.name,
@@ -124,6 +129,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
       quantity: item.quantity,
       lineAmount: unitPrice * item.quantity,
       thumbnailUrl: product.mainImages[0] ?? null,
+      returnableQuantity: 0,
     });
     itemsAmount += unitPrice * item.quantity;
     madeToOrder ||= product.madeToOrder;
@@ -219,9 +225,28 @@ function findOwned(orders: MockOrder[], orderNumber: string, phone: string): Moc
   return order;
 }
 
+/** 주문 상품 번호 → 더 신청할 수 있는 수량. 거절된 신청의 수량은 다시 셉니다. */
+function returnableQuantities(order: MockOrder): Map<number, number> {
+  const left = new Map<number, number>();
+  const shipped = order.status === "SHIPPED";
+  (order.items ?? []).forEach((item, index) => left.set(item.orderItemId ?? index + 1, shipped ? item.quantity : 0));
+  if (!shipped) return left;
+  for (const request of order.returns ?? []) {
+    if (request.status === "REJECTED") continue;
+    for (const item of request.items) {
+      const current = left.get(item.orderItemId);
+      if (current !== undefined) left.set(item.orderItemId, Math.max(0, current - item.quantity));
+    }
+  }
+  return left;
+}
+
 function toLookupResponse(order: MockOrder): OrderLookupResponse {
   const status = order.status as CustomerOrderStatus;
   const shipping = order.shipping!;
+  const returns = order.returns ?? [];
+  const left = returnableQuantities(order);
+  const open = returns.some((request) => request.status === "REQUESTED" || request.status === "COLLECTING");
   return {
     orderNumber: order.orderNumber,
     status,
@@ -229,9 +254,11 @@ function toLookupResponse(order: MockOrder): OrderLookupResponse {
     orderName: order.orderName,
     madeToOrder: order.madeToOrder,
     // 사진 칸이 생기기 전에 저장된 주문도 있어서 상품 정보에서 다시 채웁니다.
-    items: (order.items ?? []).map((item) => ({
+    items: (order.items ?? []).map((item, index) => ({
       ...item,
+      orderItemId: item.orderItemId ?? index + 1,
       thumbnailUrl: mockProducts.find((product) => product.id === item.productId)?.mainImages[0] ?? null,
+      returnableQuantity: left.get(item.orderItemId ?? index + 1) ?? 0,
     })),
     itemsAmount: order.itemsAmount,
     couponDiscount: order.couponDiscount,
@@ -246,6 +273,8 @@ function toLookupResponse(order: MockOrder): OrderLookupResponse {
     cancelReasonDetail: order.cancelReasonDetail ?? null,
     cancelRequestedAt: order.cancelRequestedAt ?? null,
     cancelable: status === "PAID" || status === "PREPARING",
+    returnable: status === "SHIPPED" && !open && [...left.values()].some((quantity) => quantity > 0),
+    returns,
   };
 }
 
@@ -326,13 +355,92 @@ export async function mockRequestCancel(
     throw new ApiError(
       409,
       "ORDER_NOT_CANCELABLE",
-      "이미 발송되었거나 취소된 주문이라 취소를 신청할 수 없습니다. 반품은 문의 채널로 접수해 주세요.",
+      "이미 발송되었거나 취소된 주문이라 취소를 신청할 수 없습니다. 발송된 주문은 반품·교환을 신청해 주세요.",
     );
   }
   order.status = "CANCEL_REQUESTED";
   order.cancelReason = reason;
   order.cancelReasonDetail = detail;
   order.cancelRequestedAt = new Date().toISOString();
+  saveOrders(orders);
+  return toLookupResponse(order);
+}
+
+/** 로그인한 회원의 자기 주문이면 휴대폰 번호를 보지 않습니다. 그 밖에는 번호가 맞아야 합니다. */
+async function findForCustomer(orders: MockOrder[], orderNumber: string, phone: string | undefined) {
+  const loginId = await mockGetMe().then(memberKey, () => null);
+  return (loginId && findMemberOrder(orders, loginId, orderNumber)) || findOwned(orders, orderNumber, phone ?? "");
+}
+
+function requireShipped(order: MockOrder) {
+  if (order.status !== "SHIPPED") {
+    throw new ApiError(409, "ORDER_NOT_RETURNABLE", "발송 완료된 주문만 반품·교환을 신청할 수 있습니다.");
+  }
+}
+
+// 가짜 데이터에서는 사진을 저장하지 않고 위치만 만들어 돌려줍니다.
+export async function mockUploadReturnPhoto(
+  orderNumber: string,
+  phone: string | undefined,
+  file: File,
+): Promise<ReturnPhotoResponse> {
+  requireShipped(await findForCustomer(loadOrders(), orderNumber, phone));
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+    throw new ApiError(400, "INVALID_IMAGE", "JPG, PNG, WebP 사진만 올릴 수 있습니다.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new ApiError(400, "FILE_TOO_LARGE", "사진은 한 장에 5MB까지 올릴 수 있습니다.");
+  }
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return { photoKey: `${now.getFullYear()}/${month}/${crypto.randomUUID()}.jpg` };
+}
+
+export async function mockRequestReturn(
+  orderNumber: string,
+  phone: string | undefined,
+  body: ReturnRequestBody,
+): Promise<OrderLookupResponse> {
+  const orders = loadOrders();
+  const order = await findForCustomer(orders, orderNumber, phone);
+  const invalid = (message: string) => new ApiError(400, "INVALID_REQUEST", message);
+  const detail = (body.detail ?? "").trim();
+  if (detail.length > 500) throw invalid("설명은 500자까지 쓸 수 있습니다.");
+  if (!detail && body.reason === "OTHER") throw invalid("기타 사유를 설명에 적어 주세요.");
+  if (!detail && body.type === "EXCHANGE") throw invalid("어떤 옵션으로 바꿀지 설명에 적어 주세요.");
+  if (body.photoKeys.length > 3) throw invalid("사진은 3장까지 붙일 수 있습니다.");
+  if (body.items.length === 0) throw invalid("돌려보낼 상품을 골라 주세요.");
+  requireShipped(order);
+  const returns = order.returns ?? [];
+  if (returns.some((request) => request.status === "REQUESTED" || request.status === "COLLECTING")) {
+    throw new ApiError(409, "RETURN_IN_PROGRESS", "처리 중인 반품·교환 신청이 있습니다. 처리가 끝난 뒤에 다시 신청해 주세요.");
+  }
+  const left = returnableQuantities(order);
+  const items = body.items.map(({ orderItemId, quantity }) => {
+    const index = (order.items ?? []).findIndex((item, i) => (item.orderItemId ?? i + 1) === orderItemId);
+    const available = left.get(orderItemId);
+    if (index < 0 || available === undefined) throw invalid("이 주문의 상품이 아닙니다.");
+    if (quantity < 1 || quantity > available) {
+      throw invalid("신청할 수 있는 수량을 넘었습니다. 새로고침해서 다시 확인해 주세요.");
+    }
+    const item = order.items![index];
+    return { orderItemId, productName: item.productName, optionName: item.optionName, quantity };
+  });
+  order.returns = [
+    ...returns,
+    {
+      id: returns.length + 1,
+      type: body.type,
+      reason: body.reason,
+      detail: detail || null,
+      status: "REQUESTED",
+      items,
+      photoCount: body.photoKeys.length,
+      rejectReason: null,
+      refundAmount: null,
+      requestedAt: new Date().toISOString(),
+    },
+  ];
   saveOrders(orders);
   return toLookupResponse(order);
 }

@@ -227,6 +227,8 @@ export type AdminOrderSummary = {
   ordererName: string;
   orderName: string;
   totalAmount: number;
+  /** 처리 중인 반품·교환 신청. 없으면 null */
+  openReturn: { type: ReturnType; status: ReturnStatus } | null;
 };
 
 export type AdminOrderListResponse = {
@@ -235,6 +237,8 @@ export type AdminOrderListResponse = {
   totalPages: number;
   totalCount: number;
   counts: Record<AdminListedOrderStatus, number>;
+  /** 처리 중인 반품·교환 신청이 있는 주문 수 */
+  openReturnCount: number;
 };
 
 export type AdminOrderDetail = {
@@ -253,6 +257,7 @@ export type AdminOrderDetail = {
     memo: string;
   };
   items: {
+    orderItemId: number;
     productId: number;
     productName: string;
     optionName: string;
@@ -272,12 +277,64 @@ export type AdminOrderDetail = {
   cancelReasonDetail: string | null;
   cancelRequestedAt: string | null;
   canceledAt: string | null;
+  returns: AdminReturn[];
 };
 
 export type AdminOrderUpdateRequest = {
   status?: "PAID" | "PREPARING" | "SHIPPED";
   courier?: Courier;
   trackingNumber?: string;
+};
+
+// 반품·교환 (docs/api.md 반품·교환 신청, 관리자 반품·교환 처리)
+
+export type ReturnType = "RETURN" | "EXCHANGE";
+export type ReturnReason = "CHANGED_MIND" | "DEFECTIVE" | "WRONG_ITEM" | "OTHER";
+/** 접수됨, 회수 진행 중, 완료, 거절됨 */
+export type ReturnStatus = "REQUESTED" | "COLLECTING" | "COMPLETED" | "REJECTED";
+
+export type ReturnItem = {
+  orderItemId: number;
+  productName: string;
+  optionName: string;
+  quantity: number;
+};
+
+/** 고객 화면의 반품·교환 신청. 사진은 장수만 옵니다. */
+export type CustomerReturn = {
+  id: number;
+  type: ReturnType;
+  reason: ReturnReason;
+  detail: string | null;
+  status: ReturnStatus;
+  items: ReturnItem[];
+  photoCount: number;
+  rejectReason: string | null;
+  /** 반품이 완료되어 환불한 금액. 그 밖에는 null */
+  refundAmount: number | null;
+  requestedAt: string;
+};
+
+/** 관리자 화면의 반품·교환 신청. photos 는 관리자만 열 수 있는 사진 주소입니다. */
+export type AdminReturn = Omit<CustomerReturn, "photoCount"> & {
+  photos: string[];
+  collectingAt: string | null;
+  completedAt: string | null;
+  rejectedAt: string | null;
+};
+
+export type ReturnRequestBody = {
+  type: ReturnType;
+  reason: ReturnReason;
+  /** 기타와 교환은 필수, 500자까지 */
+  detail?: string;
+  items: { orderItemId: number; quantity: number }[];
+  /** 반품·교환 사진 올리기에서 받은 값, 0~3개 */
+  photoKeys: string[];
+};
+
+export type ReturnPhotoResponse = {
+  photoKey: string;
 };
 
 // 비회원 주문 조회·취소 신청 (docs/api.md 주문 조회, 취소 신청)
@@ -315,6 +372,7 @@ export type OrderLookupResponse = {
   orderName: string;
   madeToOrder: boolean;
   items: {
+    orderItemId: number;
     productId: number;
     productName: string;
     optionName: string;
@@ -323,6 +381,8 @@ export type OrderLookupResponse = {
     lineAmount: number;
     /** 그 상품의 지금 대표 사진. 없거나 상품이 지워졌으면 null */
     thumbnailUrl: string | null;
+    /** 더 반품·교환 신청할 수 있는 수량. 발송 완료가 아니면 0 */
+    returnableQuantity: number;
   }[];
   itemsAmount: number;
   couponDiscount: number;
@@ -346,6 +406,10 @@ export type OrderLookupResponse = {
   cancelReasonDetail: string | null;
   cancelRequestedAt: string | null;
   cancelable: boolean;
+  /** 지금 반품·교환을 신청할 수 있는지 (PAY-11) */
+  returnable: boolean;
+  /** 반품·교환 신청. 먼저 신청한 것부터 */
+  returns: CustomerReturn[];
 };
 
 /** 회원 로그인 상태 (docs/api.md 회원 로그인) */
