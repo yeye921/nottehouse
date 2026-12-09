@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { StateMessage } from "@/components/ui/StateMessage";
-import { ApiError, checkCart, createOrder, type CartCheckResponse } from "@/lib/api";
+import { ApiError, checkCart, createOrder, getMe, type CartCheckResponse } from "@/lib/api";
 import { useCartItems, type CartItem } from "@/lib/cart/store";
 import { savePendingOrder, useBuyNowItem, type CheckoutSource } from "@/lib/checkout/session";
 import { formatPrice } from "@/lib/format";
@@ -61,7 +61,8 @@ const digitsOnly = (value: string) => value.replace(/\D/g, "");
 const isMobilePhone = (value: string) => /^01\d{8,9}$/.test(digitsOnly(value));
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-function validate(fields: Fields, orderConfirm: boolean, guestPrivacy: boolean): Errors {
+/** guest 가 false 면 회원 주문이라 개인정보 동의를 받지 않습니다. (O-08) */
+function validate(fields: Fields, orderConfirm: boolean, guestPrivacy: boolean, guest: boolean): Errors {
   const errors: Errors = {};
   if (!fields.ordererName.trim()) errors.ordererName = "주문자 이름을 입력해 주세요.";
   if (!isMobilePhone(fields.ordererPhone))
@@ -72,7 +73,7 @@ function validate(fields: Fields, orderConfirm: boolean, guestPrivacy: boolean):
     errors.recipientPhone = "휴대폰 번호를 정확히 입력해 주세요.";
   if (!fields.postalCode || !fields.address1) errors.postalCode = "주소를 검색해 주세요.";
   if (!orderConfirm) errors.orderConfirm = "주문 내용 확인 및 결제에 동의해 주세요.";
-  if (!guestPrivacy) errors.guestPrivacy = "개인정보 수집·이용에 동의해 주세요.";
+  if (guest && !guestPrivacy) errors.guestPrivacy = "개인정보 수집·이용에 동의해 주세요.";
   return errors;
 }
 
@@ -121,6 +122,8 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
   const [fields, setFields] = useState<Fields>(EMPTY_FIELDS);
   const [orderConfirm, setOrderConfirm] = useState(false);
   const [guestPrivacy, setGuestPrivacy] = useState(false);
+  // 확인 중이면 undefined, 비회원이면 false. 비회원 동의 칸은 비회원으로 확인된 뒤에만 보여줍니다.
+  const [isMember, setIsMember] = useState<boolean | undefined>(undefined);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -132,6 +135,28 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
   );
   // 같은 주문서에서 버튼을 여러 번 눌러도 주문이 하나만 만들어지게 하는 고유 값 (PAY-04)
   const idempotencyKey = useRef<string | null>(null);
+
+  // 회원이면 주문자 정보를 가입 정보로 미리 채웁니다. 이미 입력한 칸은 덮어쓰지 않습니다. (O-04)
+  useEffect(() => {
+    let cancelled = false;
+    getMe()
+      .then((me) => {
+        if (cancelled) return;
+        setIsMember(true);
+        setFields((previous) => ({
+          ...previous,
+          ordererName: previous.ordererName || me.name || "",
+          ordererPhone: previous.ordererPhone || me.phone || "",
+          ordererEmail: previous.ordererEmail || me.email || "",
+        }));
+      })
+      .catch(() => {
+        if (!cancelled) setIsMember(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // 주문서에 들어올 때 서버에서 현재 가격·품절을 다시 받습니다.
   useEffect(() => {
@@ -247,7 +272,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
     if (submitting) return;
 
     if (!widgets) return;
-    const nextErrors = validate(effective, orderConfirm, guestPrivacy);
+    const nextErrors = validate(effective, orderConfirm, guestPrivacy, isMember === false);
     setErrors(nextErrors);
     setFormError(null);
     const firstInvalid = FIELD_ORDER.find((name) => nextErrors[name]);
@@ -285,7 +310,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
           memo: fields.memo.trim(),
         },
         memberCouponId: null,
-        agreements: { orderConfirm, guestPrivacy },
+        agreements: { orderConfirm, guestPrivacy: isMember ? false : guestPrivacy },
       });
       savePendingOrder({ orderNumber: order.orderNumber, source, items: requestItems });
 
@@ -477,20 +502,24 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
               setErrors((previous) => ({ ...previous, orderConfirm: undefined }));
             }}
           />
-          <Checkbox
-            id={fieldId("guestPrivacy")}
-            label="비회원 주문을 위한 개인정보 수집·이용에 동의합니다. (필수)"
-            checked={guestPrivacy}
-            disabled={submitting}
-            error={errors.guestPrivacy}
-            onChange={(event) => {
-              setGuestPrivacy(event.target.checked);
-              setErrors((previous) => ({ ...previous, guestPrivacy: undefined }));
-            }}
-          />
-          <p className="pl-6 text-xs text-sub">
-            수집 항목: 이름, 휴대폰 번호, 이메일, 배송지 주소 · 이용 목적: 주문 처리와 배송
-          </p>
+          {isMember === false && (
+            <>
+              <Checkbox
+                id={fieldId("guestPrivacy")}
+                label="비회원 주문을 위한 개인정보 수집·이용에 동의합니다. (필수)"
+                checked={guestPrivacy}
+                disabled={submitting}
+                error={errors.guestPrivacy}
+                onChange={(event) => {
+                  setGuestPrivacy(event.target.checked);
+                  setErrors((previous) => ({ ...previous, guestPrivacy: undefined }));
+                }}
+              />
+              <p className="pl-6 text-xs text-sub">
+                수집 항목: 이름, 휴대폰 번호, 이메일, 배송지 주소 · 이용 목적: 주문 처리와 배송
+              </p>
+            </>
+          )}
         </div>
 
         {formError && (
