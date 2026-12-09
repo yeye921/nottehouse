@@ -49,6 +49,7 @@ class OrderLookupApiTest {
 		TestProducts.clear(jdbc);
 		TestProducts.product(jdbc, 1, "클리커 A", 19000, "ON_SALE", true, 1);
 		TestProducts.option(jdbc, 11, 1, "HMX V0-T", 0, false, 1);
+		TestProducts.image(jdbc, 1, "/images/uploads/clicker-a.jpg", "MAIN", 1);
 	}
 
 	/** 주문을 만들고 상태를 바꿔 둡니다. 받는 사람 번호는 주문자와 다르게 둡니다. */
@@ -95,6 +96,7 @@ class OrderLookupApiTest {
 				.andExpect(jsonPath("$.status").value("PREPARING"))
 				.andExpect(jsonPath("$.items[0].productName").value("클리커 A"))
 				.andExpect(jsonPath("$.items[0].lineAmount").value(38000))
+				.andExpect(jsonPath("$.items[0].thumbnailUrl").value("/images/uploads/clicker-a.jpg"))
 				.andExpect(jsonPath("$.totalAmount").value(41000))
 				.andExpect(jsonPath("$.paymentMethod").value("간편결제"))
 				.andExpect(jsonPath("$.shipping.recipientPhone").value("010-****-5432"))

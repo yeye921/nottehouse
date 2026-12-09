@@ -276,6 +276,21 @@ export type CancelReason = "CHANGED_MIND" | "WRONG_OPTION" | "WRONG_SHIPPING_INF
 /** 고객에게 보이는 주문 상태 */
 export type CustomerOrderStatus = "PAID" | "PREPARING" | "SHIPPED" | "CANCEL_REQUESTED" | "CANCELED";
 
+/** 내 주문 목록의 한 줄 (docs/api.md 내 주문 목록) */
+export type MemberOrderSummary = {
+  orderNumber: string;
+  status: CustomerOrderStatus;
+  orderedAt: string;
+  orderName: string;
+  totalAmount: number;
+  /** 첫 번째 주문 상품의 대표 사진. 없으면 null */
+  thumbnailUrl: string | null;
+};
+
+export type MemberOrderListResponse = {
+  orders: MemberOrderSummary[];
+};
+
 export type OrderLookupRequest = {
   orderNumber: string;
   /** 주문자 휴대폰 번호, 숫자만 */
@@ -295,6 +310,8 @@ export type OrderLookupResponse = {
     unitPrice: number;
     quantity: number;
     lineAmount: number;
+    /** 그 상품의 지금 대표 사진. 없거나 상품이 지워졌으면 null */
+    thumbnailUrl: string | null;
   }[];
   itemsAmount: number;
   couponDiscount: number;

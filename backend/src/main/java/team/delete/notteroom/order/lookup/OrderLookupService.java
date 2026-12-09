@@ -2,6 +2,9 @@ package team.delete.notteroom.order.lookup;
 
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -12,13 +15,15 @@ import org.springframework.transaction.annotation.Transactional;
 import team.delete.notteroom.common.error.ApiException;
 import team.delete.notteroom.order.CancelReason;
 import team.delete.notteroom.order.Order;
+import team.delete.notteroom.order.OrderItem;
 import team.delete.notteroom.order.OrderItemRepository;
 import team.delete.notteroom.order.OrderRepository;
 import team.delete.notteroom.order.OrderStatus;
 import team.delete.notteroom.payment.PaymentRepository;
 import team.delete.notteroom.payment.PaymentStatus;
+import team.delete.notteroom.product.ProductService;
 
-/** 비회원 주문 조회와 취소 신청 (O-11, PAY-09) */
+/** 주문 조회와 취소 신청 (O-11, PAY-09), 회원의 내 주문 (M-12) */
 @Service
 public class OrderLookupService {
 
@@ -32,11 +37,14 @@ public class OrderLookupService {
 	private final OrderRepository orders;
 	private final OrderItemRepository orderItems;
 	private final PaymentRepository payments;
+	private final ProductService products;
 
-	public OrderLookupService(OrderRepository orders, OrderItemRepository orderItems, PaymentRepository payments) {
+	public OrderLookupService(OrderRepository orders, OrderItemRepository orderItems, PaymentRepository payments,
+			ProductService products) {
 		this.orders = orders;
 		this.orderItems = orderItems;
 		this.payments = payments;
+		this.products = products;
 	}
 
 	@Transactional(readOnly = true)
@@ -44,12 +52,36 @@ public class OrderLookupService {
 		return toResponse(findOwned(orderNumber, phone));
 	}
 
+	@Transactional(readOnly = true)
+	public MemberOrderListResponse memberOrders(long memberId) {
+		List<Order> found = orders.findByMemberIdAndStatusInOrderByCreatedAtDescIdDesc(memberId, VISIBLE);
+		// 주문마다 첫 번째 상품을 골라 그 상품의 대표 사진을 씁니다.
+		Map<Long, Long> firstProductByOrder = new LinkedHashMap<>();
+		for (OrderItem item : orderItems.findByOrderIdInOrderByIdAsc(found.stream().map(Order::getId).toList())) {
+			firstProductByOrder.putIfAbsent(item.getOrderId(), item.getProductId());
+		}
+		Map<Long, String> thumbnails = products.thumbnailsOf(Set.copyOf(firstProductByOrder.values()));
+		return new MemberOrderListResponse(found.stream()
+				.map(order -> new MemberOrderListResponse.Summary(order.getOrderNumber(), order.getStatus(),
+						seoul(order.getCreatedAt()), order.getOrderName(), order.getTotalAmount(),
+						thumbnails.get(firstProductByOrder.get(order.getId()))))
+				.toList());
+	}
+
+	@Transactional(readOnly = true)
+	public OrderLookupResponse memberOrder(long memberId, String orderNumber) {
+		return toResponse(findMemberOrder(memberId, orderNumber)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ORDER_NOT_FOUND", "주문을 찾을 수 없습니다.")));
+	}
+
 	static final int MAX_REASON_DETAIL_LENGTH = 100;
 
+	/** 로그인한 회원이 자기 회원 주문을 보내면 휴대폰 번호를 보지 않습니다. 그 밖에는 번호가 맞아야 합니다. */
 	@Transactional
 	public OrderLookupResponse requestCancel(String orderNumber, String phone, String reasonValue,
-			String reasonDetailValue) {
-		Order order = findOwned(orderNumber, phone);
+			String reasonDetailValue, Long memberId) {
+		Optional<Order> memberOrder = memberId == null ? Optional.empty() : findMemberOrder(memberId, orderNumber);
+		Order order = memberOrder.isPresent() ? memberOrder.get() : findOwned(orderNumber, phone);
 		CancelReason reason = reason(reasonValue);
 		String reasonDetail = reasonDetail(reason, reasonDetailValue);
 		if (order.getStatus() == OrderStatus.CANCEL_REQUESTED) {
@@ -89,17 +121,27 @@ public class OrderLookupService {
 		return found.get();
 	}
 
+	private Optional<Order> findMemberOrder(long memberId, String orderNumber) {
+		String number = orderNumber == null ? "" : orderNumber.strip().toUpperCase();
+		return orders.findByOrderNumber(number)
+				.filter(order -> order.getMemberId() != null && order.getMemberId() == memberId)
+				.filter(order -> VISIBLE.contains(order.getStatus()));
+	}
+
 	private OrderLookupResponse toResponse(Order order) {
 		Order.Shipping shipping = order.getShipping();
+		List<OrderItem> items = orderItems.findByOrderId(order.getId());
+		Map<Long, String> thumbnails = products
+				.thumbnailsOf(items.stream().map(OrderItem::getProductId).filter(id -> id != null).distinct().toList());
 		String paymentMethod = payments.findByOrderId(order.getId())
 				.filter(payment -> payment.getStatus() == PaymentStatus.DONE).map(payment -> payment.getMethod())
 				.orElse(null);
 		return new OrderLookupResponse(order.getOrderNumber(), order.getStatus(), seoul(order.getCreatedAt()),
 				order.getOrderName(), order.isMadeToOrder(),
-				orderItems.findByOrderId(order.getId()).stream()
+				items.stream()
 						.map(item -> new OrderLookupResponse.Item(item.getProductId(), item.getProductName(),
 								item.getOptionName(), item.getUnitPrice(), item.getQuantity(),
-								item.getUnitPrice() * item.getQuantity()))
+								item.getUnitPrice() * item.getQuantity(), thumbnails.get(item.getProductId())))
 						.toList(),
 				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
 				paymentMethod,

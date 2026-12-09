@@ -27,7 +27,7 @@
 | 장바구니 확인 | 고객의 브라우저 | |
 | 주문 생성, 결제 승인 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
 | 관리자 API 전체 | 관리자의 브라우저 | 관리자 세션 쿠키와 CSRF 토큰이 함께 갑니다. `NEXT_PUBLIC_USE_MOCK`과 상관없이 항상 실제 서버를 부릅니다 |
-| 회원 가입·로그인 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
+| 회원 가입·로그인, 내 주문 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
 
 - 브라우저는 화면과 같은 주소의 `/api/...`를 부릅니다. 화면 주소와 API 주소가 같아서 쿠키가 그대로 오갑니다.
     - 서버(개발·운영)에서는 프론트 Pod 안의 nginx가 `/api`와 `/images`를 백엔드로, 나머지를 Next로 보냅니다. (`deploy/README.md`)
@@ -782,7 +782,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "orderName": "클리커 A 외 1건",
   "madeToOrder": true,
   "items": [
-    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000 }
+    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000, "thumbnailUrl": "/images/uploads/ab12.jpg" }
   ],
   "itemsAmount": 38000,
   "couponDiscount": 0,
@@ -810,6 +810,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 칸 | 설명 |
 | --- | --- |
 | status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 처리 중), `CANCELED`(주문 취소) |
+| items[].thumbnailUrl | 그 상품의 지금 대표 사진. 사진이 없거나 상품이 지워졌으면 `null` |
 | shipping.recipientPhone | 가운데를 가린 받는 사람 휴대폰 번호 |
 | courier, trackingNumber | "관리자 주문 상세"와 같은 값. 입력 전이면 `null` |
 | cancelReason | 아래 표의 값. 취소를 신청하지 않았으면 `null` |
@@ -846,6 +847,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 | 칸 | 설명 |
 | --- | --- |
+| phone | 주문자 휴대폰 번호. 로그인한 회원이 자기 주문을 취소할 때는 보내지 않아도 됩니다 |
 | reason | "주문 조회"의 사유 표 값 |
 | reasonDetail | `reason`이 `OTHER`일 때만 씁니다. 필수이며 1~100자. 다른 사유와 함께 보내면 서버는 무시합니다 |
 
@@ -862,6 +864,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 - 이미 취소 요청 중인 주문에 다시 보내면 처음 신청 내용을 그대로 200으로 돌려줍니다.
 - 환불은 바로 되지 않습니다. 관리자가 토스 상점관리자에서 환불한 뒤 승인하면 "주문 취소"가 됩니다. (PAY-10)
+- 로그인한 회원이 자기 회원 주문을 보내면 서버는 휴대폰 번호를 보지 않습니다. 그 밖의 경우(비회원, 다른 회원의 주문)는 휴대폰 번호가 맞아야 합니다.
 
 ## 관리자 취소 승인·거절
 
@@ -980,6 +983,50 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 - `phone`, `email`은 주문서의 주문자 정보를 미리 채우는 데 씁니다. (O-04) 본인에게만 내려갑니다. 소셜 회원은 비어 있을 수 있습니다(`null`).
 - 가입·로그인 응답은 지금처럼 `loginId`, `name`만 담습니다.
+
+## 내 주문 목록
+
+`GET /api/orders` — 기능 M-12
+
+로그인한 회원의 주문을 최근 주문부터 돌려줍니다. 결제가 끝난 주문만 나옵니다(주문 조회의 `status` 다섯 가지).
+
+응답 (200)
+
+```json
+{
+  "orders": [
+    {
+      "orderNumber": "NR261211A1B2C3D4",
+      "status": "PAID",
+      "orderedAt": "2026-12-11T14:29:50+09:00",
+      "orderName": "클리커 A 외 1건",
+      "totalAmount": 41000,
+      "thumbnailUrl": "/images/uploads/ab12.jpg"
+    }
+  ]
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| thumbnailUrl | 첫 번째 주문 상품의 대표 사진. 사진이 없으면 `null` |
+
+- 주문이 없으면 `orders`가 빈 배열입니다.
+- 페이지를 나누지 않습니다. 한 회원의 주문이 많지 않아서입니다.
+- 로그인하지 않았으면 401 `LOGIN_REQUIRED`입니다.
+
+## 내 주문 상세
+
+`GET /api/orders/{orderNumber}` — 기능 O-11
+
+로그인한 회원이 자기 주문을 주문번호와 휴대폰 번호 없이 봅니다. 응답은 "주문 조회"와 같습니다.
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 401 | `LOGIN_REQUIRED` | 로그인하지 않음 |
+| 404 | `ORDER_NOT_FOUND` | 주문번호가 없거나, 내 주문이 아니거나, 결제가 끝나지 않은 주문. 어느 경우인지는 알려주지 않습니다 |
 
 ## 미정 사항
 
