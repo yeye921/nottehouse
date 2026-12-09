@@ -782,7 +782,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "orderName": "클리커 A 외 1건",
   "madeToOrder": true,
   "items": [
-    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000 }
+    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000, "thumbnailUrl": "/images/uploads/ab12.jpg" }
   ],
   "itemsAmount": 38000,
   "couponDiscount": 0,
@@ -810,6 +810,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 칸 | 설명 |
 | --- | --- |
 | status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 처리 중), `CANCELED`(주문 취소) |
+| items[].thumbnailUrl | 그 상품의 지금 대표 사진. 사진이 없거나 상품이 지워졌으면 `null` |
 | shipping.recipientPhone | 가운데를 가린 받는 사람 휴대폰 번호 |
 | courier, trackingNumber | "관리자 주문 상세"와 같은 값. 입력 전이면 `null` |
 | cancelReason | 아래 표의 값. 취소를 신청하지 않았으면 `null` |
