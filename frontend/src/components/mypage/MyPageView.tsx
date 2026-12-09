@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { OrderStatusBadge } from "@/components/order/OrderStatusBadge";
+import { SectionBand } from "@/components/layout/SectionBand";
+import { orderStatusTone } from "@/components/order/orderStatusTone";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -21,6 +22,7 @@ import { notifyAuthChange } from "@/lib/authEvents";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { imageUrl } from "@/lib/image";
+import { customerStatusLabel } from "@/lib/order-labels";
 
 type State =
   | { status: "loading" }
@@ -65,10 +67,10 @@ export function MyPageView() {
     return (
       <div role="status" className="flex flex-col gap-8">
         <span className="sr-only">불러오고 있습니다</span>
-        <div className="h-40 animate-pulse rounded-xl bg-surface" />
+        <div className="h-24 animate-pulse rounded-lg bg-surface" />
         <div className="flex flex-col gap-3">
           {[0, 1, 2].map((key) => (
-            <div key={key} className="h-40 animate-pulse rounded-xl bg-surface" />
+            <div key={key} className="h-32 animate-pulse rounded-lg bg-surface" />
           ))}
         </div>
       </div>
@@ -104,48 +106,49 @@ export function MyPageView() {
   ];
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="flex flex-col gap-5 rounded-xl border border-line bg-white p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="truncate text-lg font-semibold text-ink">{state.me.name}님</p>
-            <p className="truncate text-xs text-sub">{state.me.loginId}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="h-8 shrink-0 rounded-full border border-line px-3 text-xs text-sub hover:border-mute hover:text-ink"
-          >
-            로그아웃
-          </button>
+    <div className="flex flex-col">
+      <section className="flex items-center justify-between gap-4 pb-5">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="truncate text-lg font-semibold text-ink">{state.me.name}님</p>
+          <p className="truncate text-xs text-sub">{state.me.loginId}</p>
         </div>
-        <dl className="grid grid-cols-4 rounded-lg bg-surface py-3">
-          {summary.map((item) => (
-            <div key={item.label} className="flex flex-col-reverse items-center gap-1">
-              <dt className="text-xs text-sub">{item.label}</dt>
-              <dd className={cn("text-lg font-semibold", item.value > 0 ? "text-ink" : "text-mute")}>{item.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="h-8 shrink-0 rounded-full border border-line bg-white px-3 text-xs text-sub hover:border-mute hover:text-ink"
+        >
+          로그아웃
+        </button>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <dl className="mb-6 grid grid-cols-4 divide-x divide-line rounded-lg border border-line bg-white py-4">
+        {summary.map((item) => (
+          <div key={item.label} className="flex flex-col-reverse items-center gap-1">
+            <dt className="text-xs text-sub">{item.label}</dt>
+            <dd className={cn("text-lg font-semibold", item.value > 0 ? "text-ink" : "text-mute")}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <SectionBand />
+
+      <section className="flex flex-col pt-6">
         <h2 className="flex items-baseline gap-1.5 text-base font-semibold text-ink">
           주문 내역
-          {state.orders.length > 0 && <span className="text-sm font-normal text-sub">{state.orders.length}건</span>}
+          {state.orders.length > 0 && <span className="text-sm font-normal text-sub">{state.orders.length}</span>}
         </h2>
         {state.orders.length === 0 ? (
-          <div className="flex flex-col items-center gap-4 rounded-xl border border-line bg-white px-5 py-14 text-center">
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
             <p className="text-sm text-sub">아직 주문한 상품이 없습니다.</p>
             <ButtonLink href="/" variant="secondary">
               상품 보러 가기
             </ButtonLink>
           </div>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col divide-y divide-line">
             {state.orders.map((order) => (
               <li key={order.orderNumber}>
-                <MyOrderCard order={order} />
+                <MyOrderRow order={order} />
               </li>
             ))}
           </ul>
@@ -155,16 +158,13 @@ export function MyPageView() {
   );
 }
 
-function MyOrderCard({ order }: { order: MemberOrderSummary }) {
+function MyOrderRow({ order }: { order: MemberOrderSummary }) {
   const canceled = order.status === "CANCEL_REQUESTED" || order.status === "CANCELED";
   return (
-    <Link
-      href={`/mypage/orders/${encodeURIComponent(order.orderNumber)}`}
-      className="group flex flex-col gap-4 rounded-xl border border-line bg-white p-5 transition-colors hover:border-mute"
-    >
+    <Link href={`/mypage/orders/${encodeURIComponent(order.orderNumber)}`} className="group flex flex-col gap-3 py-5">
       <div className="flex items-center justify-between gap-3">
-        <OrderStatusBadge status={order.status} />
-        <span className="flex items-center gap-0.5 text-xs text-sub group-hover:text-ink">
+        <p className="text-sm font-semibold text-ink">{formatDateTime(order.orderedAt)}</p>
+        <span className="flex items-center text-xs text-sub group-hover:text-ink">
           주문 상세
           <Icon name="chevron-right" className="size-3.5" />
         </span>
@@ -179,10 +179,12 @@ function MyOrderCard({ order }: { order: MemberOrderSummary }) {
             />
           )}
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-          <p className="text-xs text-sub">{formatDateTime(order.orderedAt)}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <p className={cn("text-xs font-semibold", orderStatusTone[order.status])}>
+            {customerStatusLabel[order.status]}
+          </p>
           <p className="line-clamp-2 text-sm text-ink">{order.orderName}</p>
-          <p className="text-base font-semibold text-ink">{formatPrice(order.totalAmount)}</p>
+          <p className="mt-1 text-sm font-semibold text-ink">{formatPrice(order.totalAmount)}</p>
         </div>
       </div>
     </Link>
