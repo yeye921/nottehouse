@@ -24,6 +24,8 @@ public class Order {
 
 	private String orderNumber;
 	private String idempotencyKey;
+	/** 주문한 회원. 비회원 주문이면 null */
+	private Long memberId;
 
 	private String ordererName;
 	private String ordererPhone;
@@ -64,11 +66,12 @@ public class Order {
 	}
 
 	/** "결제 대기" 주문을 만듭니다. 금액은 서버가 DB 가격으로 계산한 값만 받습니다. */
-	public Order(String orderNumber, String idempotencyKey, Orderer orderer, Shipping shipping, String orderName,
-			boolean madeToOrder, int itemsAmount, int shippingFee) {
+	public Order(String orderNumber, String idempotencyKey, Long memberId, Orderer orderer, Shipping shipping,
+			String orderName, boolean madeToOrder, int itemsAmount, int shippingFee) {
 		OffsetDateTime now = OffsetDateTime.now();
 		this.orderNumber = orderNumber;
 		this.idempotencyKey = idempotencyKey;
+		this.memberId = memberId;
 		this.ordererName = orderer.name();
 		this.ordererPhone = orderer.phone();
 		this.ordererEmail = orderer.email();
@@ -99,6 +102,10 @@ public class Order {
 
 	public Long getId() {
 		return id;
+	}
+
+	public Long getMemberId() {
+		return memberId;
 	}
 
 	public String getOrderNumber() {

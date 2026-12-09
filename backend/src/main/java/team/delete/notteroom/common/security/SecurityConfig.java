@@ -35,19 +35,21 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * 로그인과 접근 권한 (docs/api.md 관리자 공통).
- * 지금은 /api/admin/** 만 로그인이 필요하고, 고객 API는 모두 열려 있습니다.
+ * 서버 설정으로 막는 곳은 /api/admin/** 입니다. 회원 로그인이 필요한 API는 컨트롤러가 직접 확인합니다(GET /api/auth/me).
  */
 @Configuration
 public class SecurityConfig {
 
 	public static final String ADMIN_ROLE = "ADMIN";
+	public static final String MEMBER_ROLE = "MEMBER";
 	private static final String ADMIN_PATH = "/api/admin/";
 	private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper json,
 			@Value("${notteroom.rate-limit.per-minute}") int rateLimitPerMinute) throws Exception {
-		// CSRF 토큰은 관리자 API의 쓰기 요청에만 요구합니다. 고객 API는 아직 로그인이 없어 몰래 보낼 이유가 없습니다.
+		// CSRF 토큰은 관리자 API의 쓰기 요청에만 요구합니다. 고객 API는 세션 쿠키가 SameSite=Lax 라서
+		// 다른 사이트에서 보낸 POST 에 쿠키가 실리지 않습니다. (docs/api.md 회원 공통)
 		RequestMatcher adminWrite = request -> request.getRequestURI().startsWith(ADMIN_PATH)
 				&& !SAFE_METHODS.contains(request.getMethod());
 

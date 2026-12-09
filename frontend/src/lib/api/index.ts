@@ -17,6 +17,7 @@ export {
   uploadImage,
 } from "./admin";
 export type { AdminOrderQuery } from "./admin";
+export { checkLoginId, getMe, login, logout, signup } from "./auth";
 export { ApiError } from "./client";
 export { checkCart } from "./cart";
 export { createOrder, lookupOrder, requestCancel } from "./orders";

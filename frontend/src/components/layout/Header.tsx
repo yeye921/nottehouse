@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
 
 export function Header() {
@@ -13,6 +14,7 @@ export function Header() {
           <Link href="/cart" className="text-sm text-ink hover:text-point">
             장바구니
           </Link>
+          <AccountMenu />
         </nav>
       </div>
     </header>

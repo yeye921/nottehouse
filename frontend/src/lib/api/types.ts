@@ -319,3 +319,34 @@ export type OrderLookupResponse = {
   cancelRequestedAt: string | null;
   cancelable: boolean;
 };
+
+/** 회원 로그인 상태 (docs/api.md 회원 로그인) */
+export type MemberMe = {
+  loginId: string;
+  name: string;
+};
+
+/** 로그인 상태 확인 응답. 주문서를 미리 채우는 데 씁니다. (O-04) 소셜 회원은 연락처가 비어 있을 수 있습니다. */
+export type MemberProfile = MemberMe & {
+  phone: string | null;
+  email: string | null;
+};
+
+export type CheckIdResponse = {
+  available: boolean;
+};
+
+/** 회원 가입 요청 (docs/api.md 회원 가입, M-01~M-04) */
+export type SignupRequest = {
+  loginId: string;
+  password: string;
+  name: string;
+  /** 숫자만 (예: 01012345678) */
+  phone: string;
+  email: string;
+  agreements: {
+    terms: boolean;
+    privacy: boolean;
+    age14: boolean;
+  };
+};
