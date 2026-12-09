@@ -326,6 +326,12 @@ export type MemberMe = {
   name: string;
 };
 
+/** 로그인 상태 확인 응답. 주문서를 미리 채우는 데 씁니다. (O-04) 소셜 회원은 연락처가 비어 있을 수 있습니다. */
+export type MemberProfile = MemberMe & {
+  phone: string | null;
+  email: string | null;
+};
+
 export type CheckIdResponse = {
   available: boolean;
 };

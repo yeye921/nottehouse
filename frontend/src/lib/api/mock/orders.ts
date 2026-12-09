@@ -9,6 +9,7 @@ import type {
   OrderLookupRequest,
   OrderLookupResponse,
 } from "../types";
+import { mockGetMe } from "./auth";
 import { mockProducts, mockShippingSetting } from "./data";
 
 // 주문 생성·결제 승인을 흉내 냅니다. (docs/api.md)
@@ -83,10 +84,16 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
   ) {
     throw new ApiError(400, "INVALID_REQUEST", "입력하신 내용을 다시 확인해 주세요.");
   }
-  if (!agreements.orderConfirm || !agreements.guestPrivacy) {
+  // 회원은 개인정보 동의를 받지 않습니다. (O-08)
+  const member = await mockGetMe().then(
+    () => true,
+    () => false,
+  );
+  if (!agreements.orderConfirm || (!member && !agreements.guestPrivacy)) {
     throw new ApiError(400, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
   }
   if (request.memberCouponId !== null) {
+    if (member) throw new ApiError(409, "COUPON_NOT_USABLE", "사용할 수 없는 쿠폰입니다.");
     throw new ApiError(401, "LOGIN_REQUIRED", "쿠폰은 로그인 후 사용할 수 있습니다.");
   }
 

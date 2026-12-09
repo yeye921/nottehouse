@@ -1,7 +1,7 @@
 import { env } from "@/lib/env";
 import { request } from "./client";
 import { mockCheckId, mockGetMe, mockLogin, mockLogout, mockSignup } from "./mock/auth";
-import type { CheckIdResponse, MemberMe, SignupRequest } from "./types";
+import type { CheckIdResponse, MemberMe, MemberProfile, SignupRequest } from "./types";
 
 /** 아이디 중복 확인. 결과는 안내용이고, 가입할 때 서버가 다시 확인합니다. (M-02) */
 export function checkLoginId(loginId: string): Promise<CheckIdResponse> {
@@ -27,7 +27,7 @@ export function logout(): Promise<void> {
 }
 
 /** 로그인 상태. 로그인하지 않았으면 401 LOGIN_REQUIRED 로 실패합니다. */
-export function getMe(): Promise<MemberMe> {
+export function getMe(): Promise<MemberProfile> {
   if (env.useMock) return mockGetMe();
-  return request<MemberMe>("/api/auth/me");
+  return request<MemberProfile>("/api/auth/me");
 }

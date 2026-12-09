@@ -1,10 +1,10 @@
 import { ApiError } from "../client";
-import type { CheckIdResponse, MemberMe, SignupRequest } from "../types";
+import type { CheckIdResponse, MemberMe, MemberProfile, SignupRequest } from "../types";
 
 // 회원 가입·로그인을 흉내 냅니다. (docs/api.md 회원 가입·회원 로그인)
 // 새로고침해도 로그인이 유지되도록 가입한 회원과 로그인 상태를 브라우저 저장소에 둡니다.
 
-type MockMember = MemberMe & { password: string; email: string };
+type MockMember = MemberMe & { password: string; email: string; phone: string };
 
 const MEMBERS_KEY = "notteroom.mock.members";
 const SESSION_KEY = "notteroom.mock.session";
@@ -13,7 +13,13 @@ const RESERVED_PARTS = ["admin", "notteroom"];
 const RESERVED_IDS = ["root", "manager", "master", "system", "operator", "support", "help", "staff", "official", "webmaster"];
 
 // 가짜 데이터로 바로 로그인해 볼 수 있는 회원
-const SAMPLE: MockMember = { loginId: "test1234", name: "테스트", password: "password1", email: "test@example.com" };
+const SAMPLE: MockMember = {
+  loginId: "test1234",
+  name: "테스트",
+  password: "password1",
+  email: "test@example.com",
+  phone: "01012345678",
+};
 
 function loadMembers(): MockMember[] {
   try {
@@ -60,7 +66,13 @@ export async function mockSignup(body: SignupRequest): Promise<MemberMe> {
   if (members.some((member) => member.email === email)) {
     throw new ApiError(409, "EMAIL_TAKEN", "이미 가입한 이메일입니다.");
   }
-  const member: MockMember = { loginId: body.loginId, name: body.name.trim(), password: body.password, email };
+  const member: MockMember = {
+    loginId: body.loginId,
+    name: body.name.trim(),
+    password: body.password,
+    email,
+    phone: body.phone,
+  };
   saveMembers([...members, member]);
   return startSession(member);
 }
@@ -77,9 +89,10 @@ export async function mockLogout(): Promise<void> {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
-export async function mockGetMe(): Promise<MemberMe> {
+export async function mockGetMe(): Promise<MemberProfile> {
   const loginId = window.localStorage.getItem(SESSION_KEY);
   const member = loadMembers().find((item) => item.loginId === loginId);
   if (!member) throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
-  return { loginId: member.loginId, name: member.name };
+  // 전화번호 칸이 생기기 전에 저장된 가짜 회원에는 없을 수 있습니다.
+  return { loginId: member.loginId, name: member.name, phone: member.phone ?? null, email: member.email };
 }
