@@ -91,10 +91,12 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 ### 요청 횟수 제한
 
-남의 주문번호나 비밀번호를 맞혀 보지 못하게, 아래 API는 같은 IP에서 1분에 5회까지만 받습니다. (spec 13장)
+남의 주문번호나 비밀번호를 맞혀 보지 못하게, 아래 API는 같은 IP에서 1분에 5회까지만 받습니다. 따로 적은 것은 그 횟수까지 받습니다. (spec 13장)
 
 - `POST /api/orders/lookup` (주문 조회)
 - `POST /api/orders/{orderNumber}/cancel-request` (취소 신청)
+- `POST /api/orders/{orderNumber}/return-photos` (반품·교환 사진 올리기. 10회까지)
+- `POST /api/orders/{orderNumber}/return-request` (반품·교환 신청)
 - `POST /api/admin/login` (관리자 로그인)
 - `POST /api/auth/login` (회원 로그인)
 - `GET /api/auth/check-id` (아이디 중복 확인)
@@ -631,6 +633,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | --- | --- |
 | status | 이 상태의 주문만. `PAID`, `PREPARING`, `SHIPPED`, `CANCEL_REQUESTED`, `CANCELED`, `CONFIRMING` 중 하나. 없으면 `CONFIRMING`을 뺀 나머지 전부 |
 | q | 주문번호의 일부. 대소문자는 가리지 않습니다 |
+| returns | `OPEN`이면 처리 중인 반품·교환 신청(접수됨, 회수 진행 중)이 있는 주문만. 이때 `status`는 함께 보내지 않습니다 |
 | page | 1부터 시작하는 페이지 번호. 없으면 1 |
 
 ```json
@@ -642,7 +645,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "orderedAt": "2026-12-11T14:29:50+09:00",
       "ordererName": "김예원",
       "orderName": "클리커 A 외 1건",
-      "totalAmount": 41000
+      "totalAmount": 41000,
+      "openReturn": null
     }
   ],
   "page": 1,
@@ -651,7 +655,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "counts": {
     "PAID": 12, "PREPARING": 5, "SHIPPED": 35,
     "CANCEL_REQUESTED": 0, "CANCELED": 0, "CONFIRMING": 0
-  }
+  },
+  "openReturnCount": 1
 }
 ```
 
@@ -659,8 +664,10 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | --- | --- |
 | status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 요청), `CANCELED`(주문 취소), `CONFIRMING`(결제 확인 중) |
 | counts | 상태별 주문 수. `q`, `page`와 상관없는 전체 수입니다. 화면의 상태 탭에 씁니다 |
+| orders[].openReturn | 처리 중인 반품·교환 신청이 있으면 `{ "type": "RETURN", "status": "REQUESTED" }` 형태, 없으면 `null` |
+| openReturnCount | 처리 중인 반품·교환 신청이 있는 주문 수. 화면의 "반품·교환" 탭에 씁니다 |
 
-- `status`가 위 값이 아니면 400 `INVALID_REQUEST`입니다. 범위를 넘은 `page`는 빈 `orders`를 돌려줍니다.
+- `status`나 `returns`가 위 값이 아니면 400 `INVALID_REQUEST`입니다. 범위를 넘은 `page`는 빈 `orders`를 돌려줍니다.
 - `CONFIRMING`은 토스의 응답을 기다리는 주문입니다. 서버가 1분마다 확인해 확정하므로 보통은 0이고, 오래 남아 있으면 토스 상점관리자에서 결제를 확인해야 합니다.
 
 ## 관리자 주문 상세
@@ -686,7 +693,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
     "memo": "문 앞에 놓아주세요"
   },
   "items": [
-    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000 }
+    { "orderItemId": 501, "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000 }
   ],
   "itemsAmount": 38000,
   "couponDiscount": 0,
@@ -699,7 +706,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "cancelReason": null,
   "cancelReasonDetail": null,
   "cancelRequestedAt": null,
-  "canceledAt": null
+  "canceledAt": null,
+  "returns": []
 }
 ```
 
@@ -714,6 +722,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | cancelReasonDetail | 사유가 "기타"일 때 고객이 직접 쓴 사유. 아니면 `null` |
 | cancelRequestedAt | 취소 신청 시각. 아니면 `null` |
 | canceledAt | 관리자가 취소를 승인한 시각. 아니면 `null` |
+| returns | 반품·교환 신청. "반품·교환 신청"의 칸에 `photos`, `collectingAt`, `completedAt`, `rejectedAt`이 더해집니다. 칸은 "관리자 반품·교환 처리"를 봅니다 |
 
 - 없는 주문번호면 404 `ORDER_NOT_FOUND`입니다. 목록에 나오지 않는 "결제 대기"·"결제 실패" 주문도 주문번호로는 볼 수 있습니다.
 
@@ -798,7 +807,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "orderName": "클리커 A 외 1건",
   "madeToOrder": true,
   "items": [
-    { "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000, "thumbnailUrl": "/images/uploads/ab12.jpg" }
+    { "orderItemId": 501, "productId": 1, "productName": "클리커 A", "optionName": "HMX V0-T", "unitPrice": 19000, "quantity": 2, "lineAmount": 38000, "thumbnailUrl": "/images/uploads/ab12.jpg", "returnableQuantity": 1 }
   ],
   "itemsAmount": 38000,
   "couponDiscount": 0,
@@ -819,19 +828,38 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "cancelReason": null,
   "cancelReasonDetail": null,
   "cancelRequestedAt": null,
-  "cancelable": false
+  "cancelable": false,
+  "returnable": false,
+  "returns": [
+    {
+      "id": 31,
+      "type": "EXCHANGE",
+      "reason": "WRONG_ITEM",
+      "detail": "HMX V0-T로 주문했는데 다른 스위치가 왔어요. V0-T로 바꿔 주세요.",
+      "status": "COLLECTING",
+      "items": [{ "orderItemId": 501, "productName": "클리커 A", "optionName": "HMX V0-T", "quantity": 1 }],
+      "photoCount": 2,
+      "rejectReason": null,
+      "refundAmount": null,
+      "requestedAt": "2026-12-14T09:00:00+09:00"
+    }
+  ]
 }
 ```
 
 | 칸 | 설명 |
 | --- | --- |
-| status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 처리 중), `CANCELED`(주문 취소) |
+| status | `PAID`(결제 완료), `PREPARING`(제작·배송 준비 중), `SHIPPED`(발송 완료), `CANCEL_REQUESTED`(취소 처리 중), `CANCELED`(주문 취소). 반품·교환을 신청해도 주문 상태는 바뀌지 않고, 진행 상황은 `returns`에 나옵니다 |
+| items[].orderItemId | 주문 상품 번호. 반품·교환을 신청할 때 씁니다 |
+| items[].returnableQuantity | 이 상품을 더 반품·교환 신청할 수 있는 수량. 주문 수량에서 거절되지 않은 신청의 수량을 뺀 값입니다. 발송 완료가 아니면 0 |
 | items[].thumbnailUrl | 그 상품의 지금 대표 사진. 사진이 없거나 상품이 지워졌으면 `null` |
 | shipping.recipientPhone | 가운데를 가린 받는 사람 휴대폰 번호 |
 | courier, trackingNumber | "관리자 주문 상세"와 같은 값. 입력 전이면 `null` |
 | cancelReason | 아래 표의 값. 취소를 신청하지 않았으면 `null` |
 | cancelReasonDetail | `cancelReason`이 `OTHER`일 때 고객이 직접 쓴 사유. 그 밖에는 `null` |
 | cancelable | 지금 취소를 신청할 수 있으면 `true` (결제 완료, 제작·배송 준비 중) |
+| returnable | 지금 반품·교환을 신청할 수 있으면 `true`. 발송 완료이고, 처리 중인 신청이 없고, 더 신청할 수 있는 상품이 남아 있을 때입니다 |
+| returns | 이 주문의 반품·교환 신청. 먼저 신청한 것부터. 없으면 빈 배열. 칸은 "반품·교환 신청"의 표를 봅니다 |
 
 | cancelReason | 화면에 보일 이름 |
 | --- | --- |
@@ -849,7 +877,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
 
 - 프론트는 조회한 휴대폰 번호를 브라우저에 저장하지 않습니다. 새로고침하면 다시 입력합니다.
-- 발송 완료 후에는 취소 버튼 대신 반품 문의 안내를 보여줍니다. (PAY-09)
+- 발송 완료 후에는 취소 버튼 대신 반품·교환 신청 버튼을 보여줍니다. `returnable`이 `false`면 버튼을 보이지 않습니다. (PAY-09, PAY-11)
 
 ## 취소 신청
 
@@ -901,6 +929,153 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 409 | `ORDER_STATUS_CHANGED` | 화면을 연 사이에 다른 곳에서 상태가 바뀜 |
 
 - 취소 요청 주문은 상태 변경(`PATCH`)으로 발송 완료가 될 수 없습니다. 승인하거나 거절한 뒤에만 다른 상태로 바꿀 수 있습니다. (A-09)
+
+## 반품·교환 사진 올리기
+
+`POST /api/orders/{orderNumber}/return-photos` — 기능 PAY-11
+
+반품·교환 신청에 붙일 사진을 한 장씩 올립니다. 신청은 사진을 다 올린 뒤 받은 `photoKey`를 담아 보냅니다.
+
+`multipart/form-data`로 보냅니다.
+
+| 칸 | 설명 |
+| --- | --- |
+| file | 사진 한 장. JPG, PNG, WebP. 5MB 이하 |
+| phone | 주문자 휴대폰 번호. 로그인한 회원이 자기 주문에 올릴 때는 보내지 않아도 됩니다 |
+
+응답 (201)
+
+```json
+{ "photoKey": "2026/12/3f1c9a2e-5b7d-4e8a-9c21-7d4e5f6a8b90.jpg" }
+```
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `FILE_TOO_LARGE` | 5MB를 넘음 |
+| 400 | `INVALID_IMAGE` | JPG, PNG, WebP가 아님 |
+| 404 | `ORDER_NOT_FOUND` | "주문 조회"와 같음 |
+| 409 | `ORDER_NOT_RETURNABLE` | 발송 완료가 아님 |
+| 429 | `TOO_MANY_REQUESTS` | 1분에 10회를 넘음 |
+| 503 | `UPLOAD_UNAVAILABLE` | 사진 저장 위치가 설정되지 않음 |
+
+- 사진은 손님 집 안이 찍힐 수 있어 `/images/` 주소로 공개하지 않습니다. 관리자만 "관리자 반품·교환 사진"으로 봅니다. 고객 화면에는 올린 장수만 보여줍니다.
+- 올리기만 하고 신청에 쓰지 않은 사진은 그대로 남습니다.
+
+## 반품·교환 신청
+
+`POST /api/orders/{orderNumber}/return-request` — 기능 PAY-11
+
+요청
+
+```json
+{
+  "phone": "01012345678",
+  "type": "EXCHANGE",
+  "reason": "WRONG_ITEM",
+  "detail": "HMX V0-T로 주문했는데 다른 스위치가 왔어요. V0-T로 바꿔 주세요.",
+  "items": [{ "orderItemId": 501, "quantity": 1 }],
+  "photoKeys": ["2026/12/3f1c9a2e-5b7d-4e8a-9c21-7d4e5f6a8b90.jpg"]
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| phone | 주문자 휴대폰 번호. 로그인한 회원이 자기 주문을 신청할 때는 보내지 않아도 됩니다 |
+| type | `RETURN`(반품), `EXCHANGE`(교환) |
+| reason | 아래 표의 값 |
+| detail | 설명. 500자까지. `reason`이 `OTHER`이거나 `type`이 `EXCHANGE`(바꿀 옵션을 적음)면 필수, 그 밖에는 비워도 됩니다 |
+| items | 돌려보낼 상품과 수량. 1개 이상. 같은 `orderItemId`를 두 번 넣지 않습니다. 수량은 1 이상 `returnableQuantity` 이하 |
+| photoKeys | "반품·교환 사진 올리기"에서 받은 값. 0~3개. 비워도 됩니다 |
+
+| reason | 화면에 보일 이름 |
+| --- | --- |
+| `CHANGED_MIND` | 단순 변심 |
+| `DEFECTIVE` | 상품 불량 |
+| `WRONG_ITEM` | 잘못 배송 |
+| `OTHER` | 기타 |
+
+응답 (200): "주문 조회"와 같습니다. `returns` 맨 뒤에 새 신청이 `REQUESTED`로 들어갑니다.
+
+`returns[]`의 칸
+
+| 칸 | 설명 |
+| --- | --- |
+| type, reason, detail | 신청한 값. `detail`이 없으면 `null` |
+| status | `REQUESTED`(접수됨), `COLLECTING`(회수 진행 중), `COMPLETED`(완료), `REJECTED`(거절됨) |
+| items | 신청한 상품. 이름은 주문 시점 값 |
+| photoCount | 붙인 사진 수 |
+| rejectReason | 거절 사유. 거절되지 않았으면 `null` |
+| refundAmount | 반품이 완료되어 환불한 금액. 그 밖에는 `null` |
+| requestedAt | 신청 시각 |
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | `type`·`reason`이 표의 값이 아님, 필수인 `detail`이 비었거나 500자를 넘음, `items`가 비었거나 이 주문의 상품이 아니거나 수량이 맞지 않음, `photoKeys`가 4개 이상이거나 형식이 틀림 |
+| 404 | `ORDER_NOT_FOUND` | "주문 조회"와 같음 |
+| 409 | `ORDER_NOT_RETURNABLE` | 발송 완료가 아님 |
+| 409 | `RETURN_IN_PROGRESS` | 처리 중인 신청(접수됨, 회수 진행 중)이 이미 있음. 끝난 뒤에 다른 상품을 다시 신청할 수 있습니다 |
+| 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
+
+- 신청 기한(단순 변심 7일, 불량·오배송 3개월)은 화면에서 막지 않고 관리자가 판단합니다. 불량은 3개월까지 받아야 해서, 날짜로 막으면 받아야 할 신청을 못 받게 됩니다.
+- 로그인한 회원과 휴대폰 번호의 처리는 "취소 신청"과 같습니다.
+- 환불과 교환 상품 발송은 관리자가 직접 합니다. 서버는 토스에 환불을 요청하지 않습니다.
+
+## 관리자 반품·교환 처리
+
+기능 A-14, PAY-12
+
+| 주소 | 하는 일 | 바뀌는 상태 |
+| --- | --- | --- |
+| `POST /api/admin/orders/{orderNumber}/returns/{returnId}/collect` | 택배사에 회수를 예약한 뒤 누릅니다 | 접수됨 → 회수 진행 중 |
+| `POST /api/admin/orders/{orderNumber}/returns/{returnId}/complete` | 반품은 토스 상점관리자에서 환불한 뒤, 교환은 새 상품을 보낸 뒤 누릅니다 | 접수됨 또는 회수 진행 중 → 완료 |
+| `POST /api/admin/orders/{orderNumber}/returns/{returnId}/reject` | 받을 수 없는 신청을 거절합니다 | 접수됨 또는 회수 진행 중 → 거절됨 |
+
+`complete` 요청
+
+```json
+{ "refundAmount": 16000 }
+```
+
+- 반품이면 필수입니다. 토스에서 실제로 환불한 금액을 적습니다. 0 이상, 결제 금액에서 앞서 완료된 반품의 환불 금액을 뺀 값 이하입니다.
+- 교환이면 보내지 않습니다. 보내도 저장하지 않습니다.
+
+`reject` 요청
+
+```json
+{ "reason": "사용 흔적이 있어 반품할 수 없습니다." }
+```
+
+- 1~200자. 고객 화면에 그대로 보입니다.
+
+`collect`는 본문이 없습니다. 세 API 모두 응답 (200)은 "관리자 주문 상세"와 같습니다.
+
+관리자 주문 상세의 `returns[]`에 더해지는 칸
+
+| 칸 | 설명 |
+| --- | --- |
+| photos | 사진 주소 목록. "관리자 반품·교환 사진"의 주소입니다 |
+| collectingAt, completedAt, rejectedAt | 각 상태로 바꾼 시각. 아니면 `null` |
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 반품 완료인데 `refundAmount`가 없거나 범위를 넘음, 거절 사유가 비었거나 200자를 넘음 |
+| 404 | `RETURN_NOT_FOUND` | 이 주문의 신청이 아님 |
+| 409 | `INVALID_STATUS_CHANGE` | 지금 상태에서 할 수 없는 처리 (예: 완료된 신청을 거절) |
+| 409 | `ORDER_STATUS_CHANGED` | 화면을 연 사이에 다른 곳에서 상태가 바뀜 |
+
+- 반품이 완료되어도 주문 상태는 발송 완료로 남고, 쿠폰은 돌아오지 않습니다. 쿠폰은 "주문 취소"일 때만 돌아옵니다.
+
+## 관리자 반품·교환 사진
+
+`GET /api/admin/return-photos/{year}/{month}/{file}` — 기능 A-14
+
+관리자 주문 상세의 `returns[].photos`에 담긴 주소입니다. 관리자 로그인이 필요하고, 브라우저가 저장해 두지 않게 `Cache-Control: private, no-store`로 내려줍니다. 없으면 404 `NOT_FOUND`입니다.
 
 ## 회원 공통
 
