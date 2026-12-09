@@ -11,7 +11,6 @@ import {
   type AdminOrderDetail,
   type AdminReturn,
 } from "@/lib/api";
-import { adminImageUrl } from "@/lib/image";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { returnReasonLabel, returnStatusLabel, returnTypeLabel } from "./orderLabels";
 
@@ -103,17 +102,18 @@ function ReturnCard({
       {request.detail && <p className="whitespace-pre-line break-words text-sm text-ink">{request.detail}</p>}
       {request.photos.length > 0 && (
         <div className="flex flex-wrap gap-2">
+          {/* 사진은 관리자 로그인이 필요한 /api 주소라, 다른 API처럼 화면과 같은 주소로 엽니다. */}
           {request.photos.map((photo, index) => (
             <a
               key={photo}
-              href={adminImageUrl(photo)}
+              href={photo}
               target="_blank"
               rel="noreferrer"
               className="block h-24 w-24 overflow-hidden rounded-md border border-line bg-white"
             >
               {/* 관리자만 열 수 있는 주소라 next/image 최적화를 거치지 않습니다. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={adminImageUrl(photo)} alt={`고객이 보낸 사진 ${index + 1}`} className="h-full w-full object-cover" />
+              <img src={photo} alt={`고객이 보낸 사진 ${index + 1}`} className="h-full w-full object-cover" />
             </a>
           ))}
         </div>
