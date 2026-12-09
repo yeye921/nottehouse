@@ -17,7 +17,7 @@ export const site = {
     hostingProvider: "주식회사 딜리트",
   },
   /** 발송 후 반품·교환을 받을 문의 채널. 정해지면 이 값만 고칩니다. (PAY-09) */
-  returnInquiry: "(문의 채널 확정 전)",
+  returnInquiry: "고객센터(02-6958-7808)",
   policyLinks: [
     { href: "/terms", label: "이용약관" },
     { href: "/privacy", label: "개인정보처리방침" },
