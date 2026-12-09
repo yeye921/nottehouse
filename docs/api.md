@@ -972,7 +972,14 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 `POST /api/auth/logout` — 세션을 끝냅니다. 응답은 204(본문 없음)입니다. 로그인하지 않은 상태로 불러도 204입니다.
 
-`GET /api/auth/me` — 로그인 상태 확인. 회원으로 로그인했으면 200 `{ "loginId": "yewon97", "name": "김예원" }`, 아니면 401 `LOGIN_REQUIRED`입니다.
+`GET /api/auth/me` — 로그인 상태 확인. 회원으로 로그인했으면 200, 아니면 401 `LOGIN_REQUIRED`입니다.
+
+```json
+{ "loginId": "yewon97", "name": "김예원", "phone": "01012345678", "email": "yewon@example.com" }
+```
+
+- `phone`, `email`은 주문서의 주문자 정보를 미리 채우는 데 씁니다. (O-04) 본인에게만 내려갑니다. 소셜 회원은 비어 있을 수 있습니다(`null`).
+- 가입·로그인 응답은 지금처럼 `loginId`, `name`만 담습니다.
 
 ## 미정 사항
 
