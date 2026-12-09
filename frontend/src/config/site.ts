@@ -14,7 +14,7 @@ export const site = {
     email: "(이메일 확정 전)",
     registrationNumber: "137-87-02655",
     mailOrderNumber: "제2026-경기과천-0280호",
-    hostingProvider: "(호스팅 제공자 확정 전)",
+    hostingProvider: "주식회사 딜리트",
   },
   /** 발송 후 반품·교환을 받을 문의 채널. 정해지면 이 값만 고칩니다. (PAY-09) */
   returnInquiry: "(문의 채널 확정 전)",
