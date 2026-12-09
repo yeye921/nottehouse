@@ -7,7 +7,7 @@ export const site = {
   logoText: "notteroom",
   description: "3D 프린터 생활소품 브랜드 notteroom",
   business: {
-    companyName: "주식회사딜리트",
+    companyName: "주식회사 딜리트",
     representative: "정민우",
     address: "경기도 과천시 과천대로7길 65, 비동 8층 815호 (갈현동, 과천상상자이타워)",
     phone: "02-6958-7808",
