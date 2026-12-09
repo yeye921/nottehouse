@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/cn";
+import { Icon } from "./Icon";
 
 /** 주문번호·송장번호처럼 옮겨 적을 값을 복사하는 작은 버튼 */
 export function CopyButton({ value, label }: { value: string; label: string }) {
@@ -22,8 +24,12 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
           () => undefined,
         );
       }}
-      className="shrink-0 text-xs text-point underline underline-offset-2 hover:text-point-strong"
+      className={cn(
+        "inline-flex h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 text-xs transition-colors",
+        copied ? "border-point text-point" : "border-line bg-white text-sub hover:border-mute hover:text-ink",
+      )}
     >
+      <Icon name={copied ? "check" : "copy"} className="size-3.5" />
       <span aria-live="polite">{copied ? "복사됨" : "복사"}</span>
     </button>
   );
