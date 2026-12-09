@@ -1,5 +1,6 @@
 package team.delete.notteroom.common;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -51,6 +52,43 @@ class RateLimitTest {
 					return request;
 				}))
 				.andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 회원_로그인과_아이디_중복_확인도_제한한다() throws Exception {
+		for (int i = 0; i < 3; i++) {
+			mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+					.content("{\"loginId\":\"nobody1\",\"password\":\"x\"}")
+					.with(request -> {
+						request.setRemoteAddr("10.0.0.3");
+						return request;
+					}))
+					.andExpect(status().isUnauthorized());
+		}
+		mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"loginId\":\"nobody1\",\"password\":\"x\"}")
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.3");
+					return request;
+				}))
+				.andExpect(status().isTooManyRequests());
+
+		for (int i = 0; i < 3; i++) {
+			mvc.perform(get("/api/auth/check-id")
+					.param("loginId", "newbie1")
+					.with(request -> {
+						request.setRemoteAddr("10.0.0.3");
+						return request;
+					}))
+					.andExpect(status().isOk());
+		}
+		mvc.perform(get("/api/auth/check-id")
+				.param("loginId", "newbie1")
+				.with(request -> {
+					request.setRemoteAddr("10.0.0.3");
+					return request;
+				}))
+				.andExpect(status().isTooManyRequests());
 	}
 
 	@Test

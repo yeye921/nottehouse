@@ -21,7 +21,8 @@ import team.delete.notteroom.common.error.ErrorResponse;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 주문 조회·취소 신청·관리자 로그인을 같은 IP에서 1분에 정해진 횟수까지만 받습니다. (spec 13장, docs/api.md 요청 횟수 제한)
+ * 주문 조회·취소 신청·관리자 로그인·회원 로그인·아이디 중복 확인을 같은 IP에서 1분에 정해진 횟수까지만 받습니다.
+ * (spec 13장, docs/api.md 요청 횟수 제한)
  * 서버가 한 대라 메모리에서 셉니다. 서버를 다시 켜면 처음부터 셉니다.
  */
 final class RateLimitFilter extends OncePerRequestFilter {
@@ -76,10 +77,16 @@ final class RateLimitFilter extends OncePerRequestFilter {
 
 	/** 제한하는 API면 묶음 이름, 아니면 null. 묶음마다 따로 셉니다. */
 	private static String group(HttpServletRequest request) {
+		String uri = request.getRequestURI();
+		if ("GET".equals(request.getMethod()) && uri.equals("/api/auth/check-id")) {
+			return "check-id";
+		}
 		if (!"POST".equals(request.getMethod())) {
 			return null;
 		}
-		String uri = request.getRequestURI();
+		if (uri.equals("/api/auth/login")) {
+			return "member-login";
+		}
 		if (uri.equals("/api/orders/lookup")) {
 			return "lookup";
 		}
