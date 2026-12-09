@@ -130,15 +130,18 @@ public class OrderLookupService {
 
 	private OrderLookupResponse toResponse(Order order) {
 		Order.Shipping shipping = order.getShipping();
+		List<OrderItem> items = orderItems.findByOrderId(order.getId());
+		Map<Long, String> thumbnails = products
+				.thumbnailsOf(items.stream().map(OrderItem::getProductId).filter(id -> id != null).distinct().toList());
 		String paymentMethod = payments.findByOrderId(order.getId())
 				.filter(payment -> payment.getStatus() == PaymentStatus.DONE).map(payment -> payment.getMethod())
 				.orElse(null);
 		return new OrderLookupResponse(order.getOrderNumber(), order.getStatus(), seoul(order.getCreatedAt()),
 				order.getOrderName(), order.isMadeToOrder(),
-				orderItems.findByOrderId(order.getId()).stream()
+				items.stream()
 						.map(item -> new OrderLookupResponse.Item(item.getProductId(), item.getProductName(),
 								item.getOptionName(), item.getUnitPrice(), item.getQuantity(),
-								item.getUnitPrice() * item.getQuantity()))
+								item.getUnitPrice() * item.getQuantity(), thumbnails.get(item.getProductId())))
 						.toList(),
 				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
 				paymentMethod,

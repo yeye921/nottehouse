@@ -135,6 +135,7 @@ class MyOrderApiTest {
 		mvc.perform(get("/api/orders/" + mine.toLowerCase()).session(me))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.orderNumber").value(mine))
+				.andExpect(jsonPath("$.items[0].thumbnailUrl").value("/images/uploads/a.jpg"))
 				.andExpect(jsonPath("$.cancelable").value(true));
 		for (String number : new String[] { pending, others, guest, "NR000000000000" }) {
 			mvc.perform(get("/api/orders/" + number).session(me))

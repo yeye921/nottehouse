@@ -12,8 +12,9 @@ public record OrderLookupResponse(String orderNumber, OrderStatus status, Offset
 		String paymentMethod, Shipping shipping, String courier, String trackingNumber, OffsetDateTime shippedAt,
 		CancelReason cancelReason, String cancelReasonDetail, OffsetDateTime cancelRequestedAt, boolean cancelable) {
 
+	/** thumbnailUrl: 그 상품의 지금 대표 사진. 사진이 없거나 상품이 지워졌으면 null */
 	public record Item(Long productId, String productName, String optionName, int unitPrice, int quantity,
-			int lineAmount) {
+			int lineAmount, String thumbnailUrl) {
 	}
 
 	public record Shipping(String recipientName, String recipientPhone, String postalCode, String address1,
