@@ -97,12 +97,8 @@ public class MemberAuthController {
 	/** 관리자로만 로그인한 경우에도 "회원 로그인이 필요하다"는 뜻으로 401을 줍니다. */
 	@GetMapping("/me")
 	public MeResponse me(Authentication authentication) {
-		boolean member = authentication != null && authentication.getAuthorities().stream()
-				.anyMatch(authority -> ("ROLE_" + SecurityConfig.MEMBER_ROLE).equals(authority.getAuthority()));
-		if (!member) {
-			throw loginRequired();
-		}
-		return authService.findActive(Long.parseLong(authentication.getName()))
+		return CurrentMember.id(authentication)
+				.flatMap(authService::findActive)
 				.map(MeResponse::of)
 				.orElseThrow(MemberAuthController::loginRequired);
 	}
