@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { SectionBand } from "@/components/layout/SectionBand";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
@@ -73,12 +74,8 @@ export function OrderLookupView() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <form
-        noValidate
-        onSubmit={handleSubmit}
-        className="flex flex-col gap-4 rounded-xl border border-line bg-white p-5"
-      >
+    <div className="flex flex-col">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4 pb-8">
         <p className="text-sm text-sub">주문 완료 화면의 주문번호와, 주문할 때 입력한 주문자 휴대폰 번호로 조회합니다.</p>
         <Input
           label="주문번호"
@@ -106,9 +103,10 @@ export function OrderLookupView() {
           {submitting ? "조회하고 있습니다" : "조회하기"}
         </Button>
       </form>
+      <SectionBand />
       <Link
         href={isMember ? "/mypage" : "/login?next=/mypage"}
-        className="flex items-center justify-between gap-3 rounded-xl bg-surface px-5 py-4 transition-colors hover:bg-line"
+        className="group flex items-center justify-between gap-3 py-5"
       >
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium text-ink">
@@ -118,7 +116,7 @@ export function OrderLookupView() {
             {isMember ? "회원 주문은 주문번호 없이 볼 수 있습니다." : "로그인하면 주문번호 없이 주문 내역을 볼 수 있습니다."}
           </span>
         </span>
-        <Icon name="chevron-right" className="size-5 text-sub" />
+        <Icon name="chevron-right" className="size-5 text-sub group-hover:text-ink" />
       </Link>
     </div>
   );
