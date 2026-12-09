@@ -16,13 +16,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import team.delete.notteroom.common.error.ApiException;
 import team.delete.notteroom.order.Order;
+import team.delete.notteroom.order.OrderItem;
 import team.delete.notteroom.order.OrderItemRepository;
 import team.delete.notteroom.order.OrderRepository;
 import team.delete.notteroom.order.OrderStatus;
+import team.delete.notteroom.order.returns.ReturnService;
+import team.delete.notteroom.order.returns.ReturnViews;
 import team.delete.notteroom.payment.PaymentRepository;
 import team.delete.notteroom.payment.PaymentStatus;
 
-/** 관리자 주문 관리 (A-05, A-06, A-07) */
+/** 관리자 주문 관리 (A-05, A-06, A-07), 반품·교환 처리 (A-14) */
 @Service
 public class AdminOrderService {
 
@@ -48,30 +51,69 @@ public class AdminOrderService {
 	private final OrderRepository orders;
 	private final OrderItemRepository orderItems;
 	private final PaymentRepository payments;
+	private final ReturnService returns;
 
-	public AdminOrderService(OrderRepository orders, OrderItemRepository orderItems, PaymentRepository payments) {
+	public AdminOrderService(OrderRepository orders, OrderItemRepository orderItems, PaymentRepository payments,
+			ReturnService returns) {
 		this.orders = orders;
 		this.orderItems = orderItems;
 		this.payments = payments;
+		this.returns = returns;
 	}
 
+	/** returns 가 OPEN 이면 처리 중인 반품·교환 신청이 있는 주문만 봅니다. 이때 status 는 보지 않습니다. */
 	@Transactional(readOnly = true)
-	public AdminOrderListResponse list(String status, String q, Integer page) {
-		List<OrderStatus> statuses = status == null || status.isBlank() ? DEFAULT_LISTED : List.of(listed(status));
+	public AdminOrderListResponse list(String status, String q, Integer page, String returnsFilter) {
+		boolean openReturnsOnly = returnsFilter != null && !returnsFilter.isBlank();
+		if (openReturnsOnly && !"OPEN".equals(returnsFilter)) {
+			throw invalid("반품·교환 조건을 다시 확인해 주세요.");
+		}
 		int pageNumber = page == null || page < 1 ? 1 : page;
 		String query = q == null ? "" : q.strip().toUpperCase();
+		PageRequest pageRequest = PageRequest.of(pageNumber - 1, PAGE_SIZE);
 
-		Page<Order> found = orders.findByStatusInAndOrderNumberContainingOrderByCreatedAtDescIdDesc(statuses, query,
-				PageRequest.of(pageNumber - 1, PAGE_SIZE));
+		Page<Order> found;
+		if (openReturnsOnly) {
+			found = returns.ordersWithOpenReturn(query, pageRequest);
+		}
+		else {
+			List<OrderStatus> statuses = status == null || status.isBlank() ? DEFAULT_LISTED : List.of(listed(status));
+			found = orders.findByStatusInAndOrderNumberContainingOrderByCreatedAtDescIdDesc(statuses, query,
+					pageRequest);
+		}
 		Map<OrderStatus, Long> counts = new EnumMap<>(OrderStatus.class);
 		LISTED.forEach(listed -> counts.put(listed, 0L));
 		orders.countByStatus(LISTED).forEach(count -> counts.put(count.getStatus(), count.getCount()));
+		Map<Long, ReturnViews.Open> openReturns = returns
+				.openByOrderIds(found.getContent().stream().map(Order::getId).toList());
 
 		return new AdminOrderListResponse(found.getContent().stream()
 				.map(order -> new AdminOrderListResponse.Item(order.getOrderNumber(), order.getStatus(),
 						seoul(order.getCreatedAt()), order.getOrderer().name(), order.getOrderName(),
-						order.getTotalAmount()))
-				.toList(), pageNumber, found.getTotalPages(), found.getTotalElements(), counts);
+						order.getTotalAmount(), openReturns.get(order.getId())))
+				.toList(), pageNumber, found.getTotalPages(), found.getTotalElements(), counts,
+				returns.openOrderCount());
+	}
+
+	/** 반품·교환 회수 접수 (PAY-12) */
+	@Transactional
+	public AdminOrderDetailResponse collectReturn(String orderNumber, long returnId) {
+		returns.collect(find(orderNumber), returnId);
+		return toDetail(find(orderNumber));
+	}
+
+	/** 반품·교환 완료. 반품은 토스에서 환불한 금액을 함께 받습니다. (PAY-12) */
+	@Transactional
+	public AdminOrderDetailResponse completeReturn(String orderNumber, long returnId, Integer refundAmount) {
+		returns.complete(find(orderNumber), returnId, refundAmount);
+		return toDetail(find(orderNumber));
+	}
+
+	/** 반품·교환 거절 (PAY-12) */
+	@Transactional
+	public AdminOrderDetailResponse rejectReturn(String orderNumber, long returnId, String reason) {
+		returns.reject(find(orderNumber), returnId, reason);
+		return toDetail(find(orderNumber));
 	}
 
 	@Transactional(readOnly = true)
@@ -158,8 +200,9 @@ public class AdminOrderService {
 	}
 
 	private AdminOrderDetailResponse toDetail(Order order) {
-		List<AdminOrderDetailResponse.Item> items = orderItems.findByOrderId(order.getId()).stream()
-				.map(item -> new AdminOrderDetailResponse.Item(item.getProductId(), item.getProductName(),
+		List<OrderItem> orderItemList = orderItems.findByOrderId(order.getId());
+		List<AdminOrderDetailResponse.Item> items = orderItemList.stream()
+				.map(item -> new AdminOrderDetailResponse.Item(item.getId(), item.getProductId(), item.getProductName(),
 						item.getOptionName(), item.getUnitPrice(), item.getQuantity(),
 						item.getUnitPrice() * item.getQuantity()))
 				.toList();
@@ -173,7 +216,7 @@ public class AdminOrderService {
 				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
 				payment, order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()),
 				order.getCancelReason(), order.getCancelReasonDetail(), seoul(order.getCancelRequestedAt()),
-				seoul(order.getCanceledAt()));
+				seoul(order.getCanceledAt()), returns.adminViews(order, orderItemList));
 	}
 
 	private static OffsetDateTime seoul(OffsetDateTime time) {

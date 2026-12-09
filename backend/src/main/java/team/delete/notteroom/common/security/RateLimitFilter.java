@@ -21,7 +21,7 @@ import team.delete.notteroom.common.error.ErrorResponse;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * 주문 조회·취소 신청·관리자 로그인·회원 로그인·아이디 중복 확인을 같은 IP에서 1분에 정해진 횟수까지만 받습니다.
+ * 주문 조회·취소 신청·반품·교환 신청·관리자 로그인·회원 로그인·아이디 중복 확인을 같은 IP에서 1분에 정해진 횟수까지만 받습니다.
  * (spec 13장, docs/api.md 요청 횟수 제한)
  * 서버가 한 대라 메모리에서 셉니다. 서버를 다시 켜면 처음부터 셉니다.
  */
@@ -31,6 +31,10 @@ final class RateLimitFilter extends OncePerRequestFilter {
 	/** 기록이 이만큼 쌓이면 지난 기록을 지웁니다. */
 	private static final int CLEANUP_THRESHOLD = 10_000;
 	private static final Pattern CANCEL_REQUEST = Pattern.compile("/api/orders/[^/]+/cancel-request");
+	private static final Pattern RETURN_REQUEST = Pattern.compile("/api/orders/[^/]+/return-request");
+	private static final Pattern RETURN_PHOTOS = Pattern.compile("/api/orders/[^/]+/return-photos");
+	/** 반품·교환 사진은 신청 한 번에 3장까지 올리므로 두 배로 받습니다. */
+	private static final String RETURN_PHOTOS_GROUP = "return-photos";
 
 	private final int perMinute;
 	private final ObjectMapper json;
@@ -62,7 +66,8 @@ final class RateLimitFilter extends OncePerRequestFilter {
 		if (windows.size() > CLEANUP_THRESHOLD) {
 			cleanup(now);
 		}
-		if (window.count() > perMinute) {
+		int limit = RETURN_PHOTOS_GROUP.equals(group) ? perMinute * 2 : perMinute;
+		if (window.count() > limit) {
 			long retryAfterSeconds = Math.max(1, (window.start() + WINDOW_MILLIS - now + 999) / 1000);
 			response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
 			response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
@@ -95,6 +100,12 @@ final class RateLimitFilter extends OncePerRequestFilter {
 		}
 		if (CANCEL_REQUEST.matcher(uri).matches()) {
 			return "cancel-request";
+		}
+		if (RETURN_REQUEST.matcher(uri).matches()) {
+			return "return-request";
+		}
+		if (RETURN_PHOTOS.matcher(uri).matches()) {
+			return RETURN_PHOTOS_GROUP;
 		}
 		return null;
 	}

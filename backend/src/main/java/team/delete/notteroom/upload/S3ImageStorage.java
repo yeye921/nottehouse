@@ -14,12 +14,10 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 
 /**
- * 서버용. 사진을 사내 S3(Ceph RGW) 버킷의 uploads/ 아래에 저장합니다.
+ * 서버용. 사진을 사내 S3(Ceph RGW) 버킷의 폴더(uploads/, returns/) 아래에 저장합니다.
  * 버킷을 외부에 공개하지 않고, 화면에는 ImageController 가 읽어서 내려줍니다.
  */
 class S3ImageStorage implements ImageStorage {
-
-	private static final String KEY_PREFIX = "uploads/";
 
 	private final S3Client client;
 	private final String bucket;
@@ -44,17 +42,17 @@ class S3ImageStorage implements ImageStorage {
 	}
 
 	@Override
-	public String store(byte[] bytes, ImageType type) {
+	public String put(String folder, byte[] bytes, ImageType type) {
 		String key = ImageStorage.newKey(type);
-		client.putObject(put -> put.bucket(bucket).key(KEY_PREFIX + key).contentType(type.contentType),
+		client.putObject(put -> put.bucket(bucket).key(folder + "/" + key).contentType(type.contentType),
 				RequestBody.fromBytes(bytes));
-		return URL_PREFIX + key;
+		return key;
 	}
 
 	@Override
-	public Optional<byte[]> load(String key) {
+	public Optional<byte[]> get(String folder, String key) {
 		try {
-			return Optional.of(client.getObjectAsBytes(get -> get.bucket(bucket).key(KEY_PREFIX + key)).asByteArray());
+			return Optional.of(client.getObjectAsBytes(get -> get.bucket(bucket).key(folder + "/" + key)).asByteArray());
 		}
 		catch (NoSuchKeyException e) {
 			return Optional.empty();

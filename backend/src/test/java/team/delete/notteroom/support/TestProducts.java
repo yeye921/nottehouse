@@ -10,6 +10,9 @@ public final class TestProducts {
 
 	public static void clear(JdbcTemplate jdbc) {
 		// 주문이 상품을 가리키므로 주문부터 지웁니다.
+		jdbc.update("delete from return_photo");
+		jdbc.update("delete from return_request_item");
+		jdbc.update("delete from return_request");
 		jdbc.update("delete from payment");
 		jdbc.update("delete from order_item");
 		jdbc.update("delete from orders");

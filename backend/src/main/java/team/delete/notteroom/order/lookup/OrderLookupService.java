@@ -11,6 +11,7 @@ import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import team.delete.notteroom.common.error.ApiException;
 import team.delete.notteroom.order.CancelReason;
@@ -19,11 +20,13 @@ import team.delete.notteroom.order.OrderItem;
 import team.delete.notteroom.order.OrderItemRepository;
 import team.delete.notteroom.order.OrderRepository;
 import team.delete.notteroom.order.OrderStatus;
+import team.delete.notteroom.order.returns.ReturnService;
+import team.delete.notteroom.order.returns.ReturnViews;
 import team.delete.notteroom.payment.PaymentRepository;
 import team.delete.notteroom.payment.PaymentStatus;
 import team.delete.notteroom.product.ProductService;
 
-/** 주문 조회와 취소 신청 (O-11, PAY-09), 회원의 내 주문 (M-12) */
+/** 주문 조회와 취소 신청 (O-11, PAY-09), 반품·교환 신청 (PAY-11), 회원의 내 주문 (M-12) */
 @Service
 public class OrderLookupService {
 
@@ -31,20 +34,22 @@ public class OrderLookupService {
 	/** 고객에게 보이는 상태. 결제 대기·실패·확인 중은 명세 9장에서 "표시 안 함"입니다. */
 	private static final Set<OrderStatus> VISIBLE = Set.of(OrderStatus.PAID, OrderStatus.PREPARING,
 			OrderStatus.SHIPPED, OrderStatus.CANCEL_REQUESTED, OrderStatus.CANCELED);
-	/** 고객이 취소를 신청할 수 있는 상태. 발송 후에는 반품 문의로 받습니다. */
+	/** 고객이 취소를 신청할 수 있는 상태. 발송 후에는 반품·교환 신청으로 받습니다. */
 	private static final Set<OrderStatus> CANCELABLE = Set.of(OrderStatus.PAID, OrderStatus.PREPARING);
 
 	private final OrderRepository orders;
 	private final OrderItemRepository orderItems;
 	private final PaymentRepository payments;
 	private final ProductService products;
+	private final ReturnService returns;
 
 	public OrderLookupService(OrderRepository orders, OrderItemRepository orderItems, PaymentRepository payments,
-			ProductService products) {
+			ProductService products, ReturnService returns) {
 		this.orders = orders;
 		this.orderItems = orderItems;
 		this.payments = payments;
 		this.products = products;
+		this.returns = returns;
 	}
 
 	@Transactional(readOnly = true)
@@ -80,8 +85,7 @@ public class OrderLookupService {
 	@Transactional
 	public OrderLookupResponse requestCancel(String orderNumber, String phone, String reasonValue,
 			String reasonDetailValue, Long memberId) {
-		Optional<Order> memberOrder = memberId == null ? Optional.empty() : findMemberOrder(memberId, orderNumber);
-		Order order = memberOrder.isPresent() ? memberOrder.get() : findOwned(orderNumber, phone);
+		Order order = findForCustomer(orderNumber, phone, memberId);
 		CancelReason reason = reason(reasonValue);
 		String reasonDetail = reasonDetail(reason, reasonDetailValue);
 		if (order.getStatus() == OrderStatus.CANCEL_REQUESTED) {
@@ -101,6 +105,26 @@ public class OrderLookupService {
 			return toResponse(current);
 		}
 		return toResponse(orders.findById(order.getId()).orElseThrow());
+	}
+
+	/** 반품·교환 사진 한 장을 올립니다. 주인 확인은 취소 신청과 같습니다. (PAY-11) */
+	public String uploadReturnPhoto(String orderNumber, String phone, Long memberId, MultipartFile file) {
+		return returns.uploadPhoto(findForCustomer(orderNumber, phone, memberId), file);
+	}
+
+	/** 반품·교환 신청. 주인 확인은 취소 신청과 같습니다. (PAY-11) */
+	@Transactional
+	public OrderLookupResponse requestReturn(String orderNumber, String phone, Long memberId,
+			ReturnService.Command command) {
+		Order order = findForCustomer(orderNumber, phone, memberId);
+		returns.request(order, orderItems.findByOrderId(order.getId()), command);
+		return toResponse(order);
+	}
+
+	/** 로그인한 회원이 자기 회원 주문을 보내면 휴대폰 번호를 보지 않습니다. 그 밖에는 번호가 맞아야 합니다. */
+	private Order findForCustomer(String orderNumber, String phone, Long memberId) {
+		Optional<Order> memberOrder = memberId == null ? Optional.empty() : findMemberOrder(memberId, orderNumber);
+		return memberOrder.isPresent() ? memberOrder.get() : findOwned(orderNumber, phone);
 	}
 
 	/**
@@ -136,19 +160,22 @@ public class OrderLookupService {
 		String paymentMethod = payments.findByOrderId(order.getId())
 				.filter(payment -> payment.getStatus() == PaymentStatus.DONE).map(payment -> payment.getMethod())
 				.orElse(null);
+		ReturnViews.CustomerSummary returnSummary = returns.customerSummary(order, items);
 		return new OrderLookupResponse(order.getOrderNumber(), order.getStatus(), seoul(order.getCreatedAt()),
 				order.getOrderName(), order.isMadeToOrder(),
 				items.stream()
-						.map(item -> new OrderLookupResponse.Item(item.getProductId(), item.getProductName(),
-								item.getOptionName(), item.getUnitPrice(), item.getQuantity(),
-								item.getUnitPrice() * item.getQuantity(), thumbnails.get(item.getProductId())))
+						.map(item -> new OrderLookupResponse.Item(item.getId(), item.getProductId(),
+								item.getProductName(), item.getOptionName(), item.getUnitPrice(), item.getQuantity(),
+								item.getUnitPrice() * item.getQuantity(), thumbnails.get(item.getProductId()),
+								returnSummary.returnableQuantities().getOrDefault(item.getId(), 0)))
 						.toList(),
 				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
 				paymentMethod,
 				new OrderLookupResponse.Shipping(shipping.recipientName(), maskPhone(shipping.recipientPhone()),
 						shipping.postalCode(), shipping.address1(), shipping.address2(), shipping.memo()),
 				order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()), order.getCancelReason(),
-				order.getCancelReasonDetail(), seoul(order.getCancelRequestedAt()), CANCELABLE.contains(order.getStatus()));
+				order.getCancelReasonDetail(), seoul(order.getCancelRequestedAt()), CANCELABLE.contains(order.getStatus()),
+				returnSummary.returnable(), returnSummary.returns());
 	}
 
 	/** 010-****-5678 형태. 가운데 자리를 가립니다. */
@@ -187,6 +214,6 @@ public class OrderLookupService {
 
 	private static ApiException notCancelable() {
 		return new ApiException(HttpStatus.CONFLICT, "ORDER_NOT_CANCELABLE",
-				"이미 발송되었거나 취소된 주문이라 취소를 신청할 수 없습니다. 반품은 문의 채널로 접수해 주세요.");
+				"이미 발송되었거나 취소된 주문이라 취소를 신청할 수 없습니다. 발송된 주문은 반품·교환을 신청해 주세요.");
 	}
 }

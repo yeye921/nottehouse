@@ -21,8 +21,32 @@ public class AdminOrderController {
 
 	@GetMapping
 	public AdminOrderListResponse list(@RequestParam(required = false) String status,
-			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page) {
-		return service.list(status, q, page);
+			@RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
+			@RequestParam(required = false) String returns) {
+		return service.list(status, q, page, returns);
+	}
+
+	public record CompleteReturnRequest(Integer refundAmount) {
+	}
+
+	public record RejectReturnRequest(String reason) {
+	}
+
+	@PostMapping("/{orderNumber}/returns/{returnId}/collect")
+	public AdminOrderDetailResponse collectReturn(@PathVariable String orderNumber, @PathVariable long returnId) {
+		return service.collectReturn(orderNumber, returnId);
+	}
+
+	@PostMapping("/{orderNumber}/returns/{returnId}/complete")
+	public AdminOrderDetailResponse completeReturn(@PathVariable String orderNumber, @PathVariable long returnId,
+			@RequestBody(required = false) CompleteReturnRequest request) {
+		return service.completeReturn(orderNumber, returnId, request == null ? null : request.refundAmount());
+	}
+
+	@PostMapping("/{orderNumber}/returns/{returnId}/reject")
+	public AdminOrderDetailResponse rejectReturn(@PathVariable String orderNumber, @PathVariable long returnId,
+			@RequestBody(required = false) RejectReturnRequest request) {
+		return service.rejectReturn(orderNumber, returnId, request == null ? null : request.reason());
 	}
 
 	@GetMapping("/{orderNumber}")

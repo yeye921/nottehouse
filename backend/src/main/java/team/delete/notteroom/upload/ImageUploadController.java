@@ -30,19 +30,28 @@ public class ImageUploadController {
 
 	@PostMapping(path = "/api/admin/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<UploadResponse> upload(@RequestParam("file") MultipartFile file) throws IOException {
+		byte[] bytes = checkedBytes(storage, file);
+		return ResponseEntity.status(HttpStatus.CREATED).body(new UploadResponse(storage.store(bytes, ImageType.detect(bytes))));
+	}
+
+	/** 저장소가 준비되어 있고, 5MB 이하이고, 받는 형식인 사진의 내용. 아니면 오류 */
+	static byte[] checkedBytes(ImageStorage storage, MultipartFile file) throws IOException {
 		if (!storage.isAvailable()) {
 			throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "UPLOAD_UNAVAILABLE",
 					"사진 저장 위치가 아직 설정되지 않아 올릴 수 없습니다.");
 		}
-		if (file.getSize() > MAX_BYTES) {
-			throw tooLarge();
+		if (file == null || file.getSize() > MAX_BYTES) {
+			throw file == null ? invalidImage() : tooLarge();
 		}
 		byte[] bytes = file.getBytes();
-		ImageType type = ImageType.detect(bytes);
-		if (type == null) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "JPG, PNG, WebP 사진만 올릴 수 있습니다.");
+		if (ImageType.detect(bytes) == null) {
+			throw invalidImage();
 		}
-		return ResponseEntity.status(HttpStatus.CREATED).body(new UploadResponse(storage.store(bytes, type)));
+		return bytes;
+	}
+
+	private static ApiException invalidImage() {
+		return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "JPG, PNG, WebP 사진만 올릴 수 있습니다.");
 	}
 
 	static ApiException tooLarge() {

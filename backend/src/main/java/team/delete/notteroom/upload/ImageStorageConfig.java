@@ -46,12 +46,12 @@ class ImageStorageConfig {
 		}
 
 		@Override
-		public String store(byte[] bytes, ImageType type) {
+		public String put(String folder, byte[] bytes, ImageType type) {
 			throw new IllegalStateException("사진 저장소가 설정되지 않았습니다.");
 		}
 
 		@Override
-		public Optional<byte[]> load(String key) {
+		public Optional<byte[]> get(String folder, String key) {
 			return Optional.empty();
 		}
 	}
