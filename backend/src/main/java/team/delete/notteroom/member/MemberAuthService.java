@@ -1,0 +1,176 @@
+package team.delete.notteroom.member;
+
+import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import team.delete.notteroom.common.error.ApiException;
+
+/** 회원 가입·로그인 (M-01~M-05, docs/api.md 회원 가입·회원 로그인) */
+@Service
+public class MemberAuthService {
+
+	static final int MAX_FAILURES = 5;
+	static final Duration LOCK_DURATION = Duration.ofMinutes(10);
+
+	private static final Pattern LOGIN_ID = Pattern.compile("[a-z][a-z0-9]{3,15}");
+	private static final Pattern MOBILE_PHONE = Pattern.compile("01\\d{8,9}");
+	private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+	private static final int MIN_PASSWORD = 8;
+	private static final int MAX_PASSWORD = 64;
+	// 고객이 운영자로 오해할 수 있는 아이디를 막습니다. (M-02)
+	private static final Set<String> RESERVED_PARTS = Set.of("admin", "notteroom");
+	private static final Set<String> RESERVED_IDS = Set.of("root", "manager", "master", "system", "operator",
+			"support", "help", "staff", "official", "webmaster");
+
+	public record SignupCommand(String loginId, String password, String name, String phone, String email,
+			boolean terms, boolean privacy, boolean age14) {
+	}
+
+	private final MemberRepository members;
+	private final PasswordEncoder passwordEncoder;
+	// 없는 아이디여도 비밀번호 비교를 한 번 해서, 응답 시간으로 아이디가 있는지 알 수 없게 합니다.
+	private final String dummyHash;
+
+	public MemberAuthService(MemberRepository members, PasswordEncoder passwordEncoder) {
+		this.members = members;
+		this.passwordEncoder = passwordEncoder;
+		this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
+	}
+
+	/** 쓸 수 있는 아이디인지. 규칙에 맞지 않으면 LOGIN_ID_INVALID 입니다. (M-02) */
+	@Transactional(readOnly = true)
+	public boolean isAvailable(String loginId) {
+		String id = validLoginIdFormat(loginId);
+		return !isReserved(id) && !members.existsByLoginId(id);
+	}
+
+	@Transactional
+	public Member signup(SignupCommand command) {
+		String loginId = validLoginIdFormat(command.loginId());
+		if (isReserved(loginId)) {
+			throw loginIdInvalid();
+		}
+		String password = command.password() == null ? "" : command.password();
+		if (password.length() < MIN_PASSWORD || password.length() > MAX_PASSWORD) {
+			throw invalid("비밀번호는 8~64자로 입력해 주세요.");
+		}
+		String name = text(command.name(), 50, "이름을 확인해 주세요.");
+		String phone = matching(command.phone(), MOBILE_PHONE, 11, "휴대폰 번호를 확인해 주세요.");
+		String email = matching(command.email(), EMAIL, 100, "이메일 주소를 확인해 주세요.").toLowerCase(Locale.ROOT);
+		if (!command.terms() || !command.privacy() || !command.age14()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
+		}
+		if (members.existsByLoginId(loginId)) {
+			throw loginIdTaken();
+		}
+		if (members.existsByEmail(email)) {
+			throw emailTaken();
+		}
+		try {
+			return members.saveAndFlush(Member.withLoginId(loginId, passwordEncoder.encode(password), name, phone,
+					email, OffsetDateTime.now()));
+		}
+		catch (DataIntegrityViolationException e) {
+			// 같은 아이디·이메일로 동시에 가입한 경우입니다. 먼저 확인한 쪽과 같은 답을 줍니다.
+			throw members.existsByLoginId(loginId) ? loginIdTaken() : emailTaken();
+		}
+	}
+
+	/**
+	 * 아이디·비밀번호를 확인합니다. 5회 연속 실패하면 10분간 잠급니다. (M-05)
+	 * 실패 횟수는 예외를 던져도 저장되어야 하므로 ApiException 으로는 되돌리지 않습니다.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	public Member authenticate(String loginId, String password) {
+		if (loginId == null || loginId.isBlank() || password == null || password.isEmpty()) {
+			throw loginFailed();
+		}
+		Optional<Member> found = members.findByLoginId(loginId.strip().toLowerCase(Locale.ROOT))
+				.filter(member -> !member.isWithdrawn());
+		if (found.isEmpty()) {
+			passwordEncoder.matches(password, dummyHash);
+			throw loginFailed();
+		}
+		Member member = found.get();
+		OffsetDateTime now = OffsetDateTime.now();
+		if (member.isLocked(now)) {
+			throw locked();
+		}
+		if (!passwordEncoder.matches(password, member.getPasswordHash())) {
+			member.recordFailure(now, MAX_FAILURES, LOCK_DURATION);
+			throw member.isLocked(now) ? locked() : loginFailed();
+		}
+		member.recordSuccess();
+		return member;
+	}
+
+	/** 세션에 담긴 회원 번호로 회원을 찾습니다. 탈퇴했으면 비어 있습니다. */
+	@Transactional(readOnly = true)
+	public Optional<Member> findActive(long memberId) {
+		return members.findById(memberId).filter(member -> !member.isWithdrawn());
+	}
+
+	private static String validLoginIdFormat(String loginId) {
+		String id = loginId == null ? "" : loginId.strip();
+		if (!LOGIN_ID.matcher(id).matches()) {
+			throw loginIdInvalid();
+		}
+		return id;
+	}
+
+	private static boolean isReserved(String loginId) {
+		return RESERVED_IDS.contains(loginId) || RESERVED_PARTS.stream().anyMatch(loginId::contains);
+	}
+
+	private static String text(String value, int maxLength, String message) {
+		String trimmed = value == null ? "" : value.strip();
+		if (trimmed.isEmpty() || trimmed.length() > maxLength) {
+			throw invalid(message);
+		}
+		return trimmed;
+	}
+
+	private static String matching(String value, Pattern pattern, int maxLength, String message) {
+		String trimmed = text(value, maxLength, message);
+		if (!pattern.matcher(trimmed).matches()) {
+			throw invalid(message);
+		}
+		return trimmed;
+	}
+
+	private static ApiException invalid(String message) {
+		return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", message);
+	}
+
+	private static ApiException loginIdInvalid() {
+		return new ApiException(HttpStatus.BAD_REQUEST, "LOGIN_ID_INVALID",
+				"아이디는 영문 소문자로 시작하는 영문 소문자·숫자 4~16자로 입력해 주세요.");
+	}
+
+	private static ApiException loginIdTaken() {
+		return new ApiException(HttpStatus.CONFLICT, "LOGIN_ID_TAKEN", "이미 사용 중인 아이디입니다.");
+	}
+
+	private static ApiException emailTaken() {
+		return new ApiException(HttpStatus.CONFLICT, "EMAIL_TAKEN", "이미 가입한 이메일입니다.");
+	}
+
+	private static ApiException loginFailed() {
+		return new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_FAILED", "아이디 또는 비밀번호가 맞지 않습니다.");
+	}
+
+	private static ApiException locked() {
+		return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "ACCOUNT_LOCKED",
+				"로그인에 5회 실패해 잠겼습니다. 10분 뒤에 다시 시도해 주세요.");
+	}
+}
