@@ -150,7 +150,8 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
         setIsMember(true);
         setFields((previous) => ({
           ...previous,
-          ordererName: previous.ordererName || me.name || "",
+          // 소셜 회원의 이름 칸은 닉네임이라 주문자 이름으로 채우지 않습니다.
+          ordererName: previous.ordererName || (me.provider === "ID" ? me.name : null) || "",
           ordererPhone: previous.ordererPhone || me.phone || "",
           ordererEmail: previous.ordererEmail || me.email || "",
         }));

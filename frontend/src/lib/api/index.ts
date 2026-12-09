@@ -17,7 +17,16 @@ export {
   uploadImage,
 } from "./admin";
 export type { AdminOrderQuery } from "./admin";
-export { checkLoginId, getMe, login, logout, signup } from "./auth";
+export {
+  checkLoginId,
+  completeSocialSignup,
+  getMe,
+  getSocialPending,
+  login,
+  logout,
+  signup,
+  socialLoginUrl,
+} from "./auth";
 export { ApiError } from "./client";
 export { checkCart } from "./cart";
 export { createOrder, getMyOrder, getMyOrders, lookupOrder, requestCancel } from "./orders";

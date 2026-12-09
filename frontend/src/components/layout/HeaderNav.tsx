@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { getMe, type MemberMe } from "@/lib/api";
 import { onAuthChange } from "@/lib/authEvents";
 import { useCartItems } from "@/lib/cart/store";
+import { saveLastLogin } from "@/lib/member";
 
 const iconLinkClass =
   "relative flex size-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface";
@@ -22,7 +23,11 @@ export function HeaderNav() {
   useEffect(() => {
     const load = () => {
       getMe()
-        .then(setMe)
+        .then((profile) => {
+          setMe(profile);
+          // 소셜 로그인은 카카오·네이버를 거쳐 돌아오므로, 로그인 상태를 확인할 때 최근 방법을 저장합니다. (M-11)
+          saveLastLogin(profile.provider);
+        })
         .catch(() => setMe(null));
     };
     load();

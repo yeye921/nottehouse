@@ -349,16 +349,33 @@ export type OrderLookupResponse = {
 };
 
 /** 회원 로그인 상태 (docs/api.md 회원 로그인) */
+/** 소셜 회원은 아이디가 없고, 이름 칸에 카카오·네이버 닉네임이 들어갑니다(없으면 null). */
 export type MemberMe = {
-  loginId: string;
-  name: string;
+  loginId: string | null;
+  name: string | null;
 };
 
-/** 로그인 상태 확인 응답. 주문서를 미리 채우는 데 씁니다. (O-04) 소셜 회원은 연락처가 비어 있을 수 있습니다. */
+/** 가입한 방법 (M-11) */
+export type MemberProvider = "ID" | "KAKAO" | "NAVER";
+
+/** 로그인 상태 확인 응답. 주문서를 미리 채우는 데 씁니다. (O-04) 소셜 회원은 연락처가 비어 있습니다. */
 export type MemberProfile = MemberMe & {
   phone: string | null;
   email: string | null;
+  provider: MemberProvider;
 };
+
+export type SocialProvider = "kakao" | "naver";
+
+/** 소셜로 처음 온 사람의 가입 대기 정보 (M-10) */
+export type SocialPending = {
+  provider: Exclude<MemberProvider, "ID">;
+  nickname: string | null;
+  /** 가입을 마친 뒤 돌아갈 경로 */
+  next: string;
+};
+
+export type Agreements = { terms: boolean; privacy: boolean; age14: boolean };
 
 export type CheckIdResponse = {
   available: boolean;

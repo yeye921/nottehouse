@@ -88,10 +88,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
     throw new ApiError(400, "INVALID_REQUEST", "입력하신 내용을 다시 확인해 주세요.");
   }
   // 회원은 개인정보 동의를 받지 않습니다. (O-08)
-  const memberLoginId = await mockGetMe().then(
-    (me) => me.loginId,
-    () => null,
-  );
+  const memberLoginId = await mockGetMe().then(memberKey, () => null);
   const member = memberLoginId !== null;
   if (!agreements.orderConfirm || (!member && !agreements.guestPrivacy)) {
     throw new ApiError(400, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
@@ -258,9 +255,14 @@ export async function mockLookupOrder(request: OrderLookupRequest): Promise<Orde
 
 const isVisible = (order: MockOrder) => Boolean(order.status) && order.status !== "PENDING";
 
+// 가짜 주문이 어느 회원 것인지 표시하는 값. 소셜 회원은 아이디가 없어 가입 방법으로 구분합니다.
+function memberKey(me: { loginId: string | null; provider: string }): string {
+  return me.loginId ?? `@${me.provider}`;
+}
+
 async function currentLoginId(): Promise<string> {
   return mockGetMe().then(
-    (me) => me.loginId,
+    memberKey,
     () => {
       throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
     },

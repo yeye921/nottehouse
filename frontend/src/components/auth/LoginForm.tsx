@@ -2,16 +2,32 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ApiError, login } from "@/lib/api";
 import { notifyAuthChange, safeNextPath } from "@/lib/authEvents";
+import { readLastLogin } from "@/lib/member";
+import { RecentBadge, SocialLoginButtons } from "./SocialLoginButtons";
+
+// 카카오·네이버에서 돌아왔을 때 주소에 붙는 오류 (docs/api.md 소셜 로그인)
+const socialErrors: Record<string, string> = {
+  social_canceled: "로그인을 취소했습니다.",
+  social_failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
+  social_unavailable: "지금은 이 방법으로 로그인할 수 없습니다. 아이디로 로그인해 주세요.",
+};
 
 /** 아이디·비밀번호 로그인 (M-05). 로그인하면 주소의 next 로 돌아갑니다. */
 export function LoginForm() {
   const router = useRouter();
-  const next = safeNextPath(useSearchParams().get("next"));
+  const searchParams = useSearchParams();
+  const next = safeNextPath(searchParams.get("next"));
+  const socialError = socialErrors[searchParams.get("error") ?? ""] ?? null;
+  const [lastWasId, setLastWasId] = useState(false);
+
+  useEffect(() => {
+    setLastWasId(readLastLogin() === "ID");
+  }, []);
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +57,17 @@ export function LoginForm() {
 
   return (
     <div className="flex flex-col gap-6">
+      {socialError && (
+        <p role="alert" className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
+          {socialError}
+        </p>
+      )}
+      <SocialLoginButtons next={next} />
+      <div className="flex items-center gap-3 text-xs text-mute">
+        <span className="h-px flex-1 bg-line" />
+        또는 아이디로 로그인
+        <span className="h-px flex-1 bg-line" />
+      </div>
       <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           label="아이디"
@@ -63,9 +90,12 @@ export function LoginForm() {
             {error}
           </p>
         )}
-        <Button type="submit" size="lg" fullWidth disabled={submitting}>
-          {submitting ? "로그인하고 있습니다" : "로그인"}
-        </Button>
+        <div className="relative">
+          <Button type="submit" size="lg" fullWidth disabled={submitting}>
+            {submitting ? "로그인하고 있습니다" : "로그인"}
+          </Button>
+          {lastWasId && <RecentBadge />}
+        </div>
       </form>
       <p className="text-center text-sm text-sub">
         아직 회원이 아니신가요?{" "}
