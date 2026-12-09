@@ -141,7 +141,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 ## 상품 상세
 
-`GET /api/products/{id}` — 기능 P-02, P-03, P-04, P-05
+`GET /api/products/{id}` — 기능 P-02, P-03, P-04, P-05, P-09
 
 ```json
 {
@@ -162,6 +162,10 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
     { "id": 11, "name": "HMX V0-T", "extraPrice": 0, "soldOut": false },
     { "id": 12, "name": "하이무 미드나잇", "extraPrice": 0, "soldOut": false },
     { "id": 13, "name": "카일 박스 백축", "extraPrice": 1000, "soldOut": true }
+  ],
+  "infoNotice": [
+    { "label": "품명 및 모델명", "value": "클리커 A" },
+    { "label": "재질", "value": "PLA" }
   ]
 }
 ```
@@ -173,6 +177,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | options | 스위치 옵션. 반드시 하나를 골라야 담기·구매 가능 |
 | extraPrice | 옵션 추가금. 0이면 표시하지 않음 |
 | soldOut | 옵션 품절이면 `true`, 선택할 수 없음 |
+| infoNotice | 상품 정보 고시. 순서대로. 항목이 없으면 빈 배열이며, 프론트는 이때 고시 영역을 숨깁니다 |
 
 없는 상품이거나 숨김 상품이면 404 `PRODUCT_NOT_FOUND`로 응답합니다. 프론트는 HTTP 상태 404를 받으면 "페이지를 찾을 수 없습니다" 화면을, 그 밖의 오류는 "화면을 불러오지 못했습니다" 화면과 다시 시도 버튼을 보여줍니다.
 
@@ -509,11 +514,15 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "options": [
     { "id": 11, "name": "HMX V0-T", "extraPrice": 0, "soldOut": false },
     { "id": 12, "name": "카일 박스 백축", "extraPrice": 1000, "soldOut": true }
+  ],
+  "infoNotice": [
+    { "label": "품명 및 모델명", "value": "클리커 A" },
+    { "label": "재질", "value": "PLA" }
   ]
 }
 ```
 
-- `mainImages`, `detailImages`, `options`는 화면에 보이는 순서대로입니다. 옵션은 지운 것을 빼고 돌려줍니다.
+- `mainImages`, `detailImages`, `options`, `infoNotice`는 화면에 보이는 순서대로입니다. 옵션은 지운 것을 빼고 돌려줍니다.
 - 없는 상품이거나 삭제한 상품이면 404 `PRODUCT_NOT_FOUND`입니다. 숨김 상품은 돌려줍니다.
 
 ## 관리자 상품 등록·수정
@@ -535,6 +544,10 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "options": [
     { "id": 11, "name": "HMX V0-T", "extraPrice": 0, "soldOut": false },
     { "id": null, "name": "새 스위치", "extraPrice": 500, "soldOut": false }
+  ],
+  "infoNotice": [
+    { "label": "품명 및 모델명", "value": "클리커 A" },
+    { "label": "재질", "value": "PLA" }
   ]
 }
 ```
@@ -552,6 +565,9 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | options[].id | 이미 있는 옵션이면 그 ID, 새 옵션이면 `null` |
 | options[].name | 1~100자. 한 상품 안에서 겹칠 수 없습니다 |
 | options[].extraPrice | 0~1,000,000 (원) |
+| infoNotice | 상품 정보 고시. 0~30개. 배열 순서가 화면 순서가 됩니다. 보낼 때마다 통째로 바뀝니다. 빠뜨리면(`null`) 빈 배열로 봅니다 |
+| infoNotice[].label | 1~50자 |
+| infoNotice[].value | 1~500자 |
 
 응답: 등록은 201, 수정은 200이며 본문은 "관리자 상품 상세"와 같습니다.
 
