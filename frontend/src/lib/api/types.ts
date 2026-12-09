@@ -22,6 +22,12 @@ export type ProductOption = {
   soldOut: boolean;
 };
 
+/** 상품 정보 고시 한 줄 (P-09) */
+export type InfoNoticeItem = {
+  label: string;
+  value: string;
+};
+
 export type ProductDetail = {
   id: number;
   name: string;
@@ -32,6 +38,8 @@ export type ProductDetail = {
   mainImages: string[];
   detailImages: string[];
   options: ProductOption[];
+  /** 비어 있으면 고시 영역을 숨깁니다. */
+  infoNotice: InfoNoticeItem[];
 };
 
 export type CartCheckRequestItem = {

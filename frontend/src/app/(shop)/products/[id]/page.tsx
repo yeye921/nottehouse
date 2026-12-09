@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ProductDetailSkeleton } from "@/components/product/ProductDetailSkeleton";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductImage } from "@/components/product/ProductImage";
+import { ProductInfoNotice } from "@/components/product/ProductInfoNotice";
 import { ProductPurchasePanel } from "@/components/product/ProductPurchasePanel";
 import { ApiError, getProduct, type ProductDetail } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
@@ -76,6 +77,8 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
           ))}
         </section>
       )}
+
+      <ProductInfoNotice items={product.infoNotice} />
     </div>
   );
 }
