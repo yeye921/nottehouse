@@ -12,11 +12,10 @@ type CancelRequestFormProps = {
   /** 비회원 조회에서 입력한 번호. 회원의 내 주문은 비워 둡니다. */
   phone?: string;
   onDone: (order: OrderLookupResponse) => void;
-  onClose: () => void;
 };
 
 /** 취소 사유를 고르고 취소를 신청합니다. (PAY-09) */
-export function CancelRequestForm({ orderNumber, phone, onDone, onClose }: CancelRequestFormProps) {
+export function CancelRequestForm({ orderNumber, phone, onDone }: CancelRequestFormProps) {
   const [reason, setReason] = useState<CancelReason | null>(null);
   const [reasonDetail, setReasonDetail] = useState("");
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -44,14 +43,14 @@ export function CancelRequestForm({ orderNumber, phone, onDone, onClose }: Cance
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4">
+    <div className="flex flex-col gap-4 pt-2">
       <fieldset className="flex flex-col gap-2" disabled={submitting}>
-        <legend className="mb-2 text-sm font-semibold text-ink">취소 사유</legend>
+        <legend className="mb-2 text-sm text-sub">취소하시는 이유를 골라 주세요.</legend>
         {(Object.keys(cancelReasonLabel) as CancelReason[]).map((value) => (
           <label
             key={value}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3 text-sm text-ink transition-colors",
+              "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-white px-4 text-sm text-ink transition-colors",
               reason === value ? "border-ink" : "border-line hover:border-mute",
             )}
           >
@@ -91,15 +90,10 @@ export function CancelRequestForm({ orderNumber, phone, onDone, onClose }: Cance
           {error}
         </p>
       )}
-      <p className="text-xs text-sub">신청 후 확인을 거쳐 결제한 수단으로 환불합니다.</p>
-      <div className="flex gap-2">
-        <Button variant="secondary" fullWidth disabled={submitting} onClick={onClose}>
-          닫기
-        </Button>
-        <Button fullWidth disabled={submitting} onClick={handleSubmit}>
-          {submitting ? "신청하고 있습니다" : "취소 신청"}
-        </Button>
-      </div>
+      <p className="text-xs text-sub">신청 후 확인을 거쳐 결제한 수단으로 환불합니다. 환불이 끝나면 &quot;주문 취소&quot;로 바뀝니다.</p>
+      <Button size="lg" fullWidth disabled={submitting} onClick={handleSubmit}>
+        {submitting ? "신청하고 있습니다" : "취소 신청하기"}
+      </Button>
     </div>
   );
 }

@@ -310,6 +310,8 @@ export type OrderLookupResponse = {
     unitPrice: number;
     quantity: number;
     lineAmount: number;
+    /** 그 상품의 지금 대표 사진. 없거나 상품이 지워졌으면 null */
+    thumbnailUrl: string | null;
   }[];
   itemsAmount: number;
   couponDiscount: number;

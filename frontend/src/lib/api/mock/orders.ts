@@ -126,6 +126,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
       unitPrice,
       quantity: item.quantity,
       lineAmount: unitPrice * item.quantity,
+      thumbnailUrl: product.mainImages[0] ?? null,
     });
     itemsAmount += unitPrice * item.quantity;
     madeToOrder ||= product.madeToOrder;
@@ -230,7 +231,11 @@ function toLookupResponse(order: MockOrder): OrderLookupResponse {
     orderedAt: order.createdAt!,
     orderName: order.orderName,
     madeToOrder: order.madeToOrder,
-    items: order.items ?? [],
+    // 사진 칸이 생기기 전에 저장된 주문도 있어서 상품 정보에서 다시 채웁니다.
+    items: (order.items ?? []).map((item) => ({
+      ...item,
+      thumbnailUrl: mockProducts.find((product) => product.id === item.productId)?.mainImages[0] ?? null,
+    })),
     itemsAmount: order.itemsAmount,
     couponDiscount: order.couponDiscount,
     shippingFee: order.shippingFee,
