@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { getMe, type MemberMe } from "@/lib/api";
 import { onAuthChange } from "@/lib/authEvents";
+import { useCartItems } from "@/lib/cart/store";
 
-const linkClass = "text-sm text-ink hover:text-point";
+const iconLinkClass =
+  "relative flex size-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface";
 
 /**
- * 헤더 메뉴. 회원에게는 주문 조회 대신 마이페이지를 보여줍니다(로그아웃은 마이페이지에 있습니다).
- * 로그인 상태를 확인하는 동안에는 자리만 잡아 둡니다.
+ * 헤더 아이콘 메뉴. 사람 아이콘은 회원이면 마이페이지, 아니면 로그인으로 갑니다.
+ * 비회원 주문 조회는 로그인 화면에서 들어갑니다.
  */
 export function HeaderNav() {
   const [me, setMe] = useState<MemberMe | null | undefined>(undefined);
+  const cartItems = useCartItems();
+  const cartCount = cartItems?.length ?? 0;
 
   useEffect(() => {
     const load = () => {
@@ -25,26 +30,21 @@ export function HeaderNav() {
   }, []);
 
   return (
-    <nav className="flex gap-4">
-      {me === null && (
-        <Link href="/order-lookup" className={linkClass}>
-          주문 조회
-        </Link>
-      )}
-      <Link href="/cart" className={linkClass}>
-        장바구니
+    <nav className="-mr-2 flex items-center gap-1">
+      <Link href={me ? "/mypage" : "/login"} aria-label={me ? "마이페이지" : "로그인"} className={iconLinkClass}>
+        <Icon name="user" className="size-6" />
       </Link>
-      {me === undefined && <span className="w-14" aria-hidden />}
-      {me === null && (
-        <Link href="/login" className={linkClass}>
-          로그인
-        </Link>
-      )}
-      {me && (
-        <Link href="/mypage" className={linkClass}>
-          마이페이지
-        </Link>
-      )}
+      <Link href="/cart" aria-label={cartCount > 0 ? `장바구니 ${cartCount}개` : "장바구니"} className={iconLinkClass}>
+        <Icon name="bag" className="size-6" />
+        {cartCount > 0 && (
+          <span
+            aria-hidden
+            className="absolute right-0.5 top-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-ink px-1 text-xs leading-none text-white"
+          >
+            {cartCount > 99 ? "99+" : cartCount}
+          </span>
+        )}
+      </Link>
     </nav>
   );
 }

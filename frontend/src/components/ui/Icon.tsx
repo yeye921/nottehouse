@@ -13,6 +13,18 @@ const paths = {
     </>
   ),
   check: <path d="M3.5 8.5l3 3 6-7" />,
+  user: (
+    <>
+      <circle cx="8" cy="5.25" r="2.75" />
+      <path d="M2.75 14c.55-2.55 2.65-4.1 5.25-4.1s4.7 1.55 5.25 4.1" />
+    </>
+  ),
+  bag: (
+    <>
+      <path d="M3.25 5.5h9.5l-.75 8.1a1 1 0 01-1 .9H5a1 1 0 01-1-.9z" />
+      <path d="M5.75 5.5V4.6a2.25 2.25 0 014.5 0v.9" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof paths;
