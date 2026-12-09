@@ -58,6 +58,17 @@ public class Member {
 		return member;
 	}
 
+	/** 카카오·네이버로 가입한 회원 (M-10). 아이디·비밀번호·이메일은 없고, 닉네임을 이름 칸에 둡니다. */
+	static Member withProvider(Provider provider, String providerUserId, String nickname, OffsetDateTime now) {
+		Member member = new Member();
+		member.provider = provider;
+		member.providerUserId = providerUserId;
+		member.name = nickname;
+		member.agreedAt = now;
+		member.createdAt = now;
+		return member;
+	}
+
 	boolean isLocked(OffsetDateTime now) {
 		return lockedUntil != null && lockedUntil.isAfter(now);
 	}
@@ -102,5 +113,9 @@ public class Member {
 
 	public String getEmail() {
 		return email;
+	}
+
+	public Provider getProvider() {
+		return provider;
 	}
 }

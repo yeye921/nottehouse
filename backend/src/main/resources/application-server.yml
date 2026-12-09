@@ -23,6 +23,9 @@ spring:
     locations: classpath:db/migration
 
 notteroom:
+  oauth:
+    # 서버마다 주소가 달라 환경 변수로 받습니다. 비어 있으면 소셜 로그인을 쓰지 않습니다.
+    site-url: ${SITE_URL:}
   cors:
     allowed-origins: ""
   images:
