@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import team.delete.notteroom.common.error.ApiException;
 
-/** 회원 가입·로그인·로그아웃 (M-01~M-05, docs/api.md 회원 공통) */
+/** 회원 가입·로그인·로그아웃·아이디 찾기 (M-01~M-06, docs/api.md 회원 공통) */
 @RestController
 @RequestMapping("/api/auth")
 public class MemberAuthController {
@@ -44,6 +44,12 @@ public class MemberAuthController {
 	}
 
 	public record LoginRequest(String loginId, String password) {
+	}
+
+	public record FindIdRequest(String name, String email) {
+	}
+
+	public record FindIdResponse(String maskedLoginId) {
 	}
 
 	public record MeResponse(String loginId, String name) {
@@ -86,6 +92,13 @@ public class MemberAuthController {
 				body == null ? null : body.password());
 		memberSession.start(member, request, response);
 		return MeResponse.of(member);
+	}
+
+	/** 아이디 찾기 (M-06) */
+	@PostMapping("/id/forgot")
+	public FindIdResponse findId(@RequestBody(required = false) FindIdRequest body) {
+		return new FindIdResponse(authService.findMaskedLoginId(body == null ? null : body.name(),
+				body == null ? null : body.email()));
 	}
 
 	@PostMapping("/logout")
