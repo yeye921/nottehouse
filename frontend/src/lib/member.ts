@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from "react";
 import type { MemberMe, MemberProvider } from "@/lib/api";
 
 export const providerLabel: Record<MemberProvider, string> = {
@@ -29,4 +30,14 @@ export function readLastLogin(): MemberProvider | null {
   } catch {
     return null;
   }
+}
+
+function subscribeLastLogin(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
+/** 최근 로그인한 방법. 저장소는 브라우저에만 있어 서버에서 그릴 때는 null 입니다. */
+export function useLastLogin(): MemberProvider | null {
+  return useSyncExternalStore(subscribeLastLogin, readLastLogin, () => null);
 }
