@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ApiError, login } from "@/lib/api";
 import { notifyAuthChange, safeNextPath } from "@/lib/authEvents";
-import { readLastLogin } from "@/lib/member";
+import { useLastLogin } from "@/lib/member";
 import { RecentBadge, SocialLoginButtons } from "./SocialLoginButtons";
 
 // 카카오·네이버에서 돌아왔을 때 주소에 붙는 오류 (docs/api.md 소셜 로그인)
@@ -23,11 +23,7 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get("next"));
   const socialError = socialErrors[searchParams.get("error") ?? ""] ?? null;
-  const [lastWasId, setLastWasId] = useState(false);
-
-  useEffect(() => {
-    setLastWasId(readLastLogin() === "ID");
-  }, []);
+  const lastWasId = useLastLogin() === "ID";
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);

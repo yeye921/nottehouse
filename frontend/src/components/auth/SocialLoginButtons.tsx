@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { socialLoginUrl, type MemberProvider, type SocialProvider } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { readLastLogin } from "@/lib/member";
+import { useLastLogin } from "@/lib/member";
 
 const buttonBase =
   "relative inline-flex h-13 w-full items-center justify-center gap-2 rounded-md text-base font-medium " +
@@ -32,12 +31,7 @@ function ProviderMark({ provider }: { provider: SocialProvider }) {
 
 /** 카카오·네이버 로그인 버튼 (M-08, M-09). 최근 로그인한 방법에는 표시를 붙입니다. (M-11) */
 export function SocialLoginButtons({ next }: { next: string }) {
-  const [last, setLast] = useState<MemberProvider | null>(null);
-
-  useEffect(() => {
-    // 저장소는 브라우저에만 있어 화면을 그린 뒤에 읽습니다.
-    setLast(readLastLogin());
-  }, []);
+  const last = useLastLogin();
 
   return (
     <div className="flex flex-col gap-2">
