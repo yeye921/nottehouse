@@ -87,12 +87,15 @@ export function LoginForm() {
           {lastWasId && <RecentBadge />}
         </div>
       </form>
-      <p className="-mt-2 text-center text-sm text-sub">
-        아직 회원이 아니신가요?{" "}
+      <div className="-mt-2 flex items-center justify-center gap-3 text-sm text-sub">
+        <Link href="/id/forgot" className="hover:text-ink">
+          아이디 찾기
+        </Link>
+        <span aria-hidden className="h-3 w-px bg-line" />
         <Link href={signupHref} className="text-point underline underline-offset-2">
           회원가입
         </Link>
-      </p>
+      </div>
       {/* 쇼핑몰들처럼 아이디 로그인 아래에 간편 로그인을 둡니다. */}
       <div className="flex flex-col gap-4 pt-2">
         <div className="flex items-center gap-3 text-xs text-sub">

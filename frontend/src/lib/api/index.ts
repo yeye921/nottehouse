@@ -23,6 +23,7 @@ export type { AdminOrderQuery } from "./admin";
 export {
   checkLoginId,
   completeSocialSignup,
+  findLoginId,
   getMe,
   getSocialPending,
   login,
