@@ -24,7 +24,8 @@ export function AdminGuard({ children }: { children: ReactNode }) {
       })
       .catch((error: unknown) => {
         if (cancelled) return;
-        if (error instanceof ApiError && error.status === 401) {
+        // 403은 쇼핑몰 회원으로 로그인한 상태입니다. 관리자로 다시 로그인하게 보냅니다.
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
           router.replace(`/admin/login?next=${encodeURIComponent(pathname)}`);
         } else {
           setState({ status: "error" });
