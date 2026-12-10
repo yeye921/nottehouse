@@ -77,9 +77,7 @@ export function FindIdForm() {
         </Button>
       </form>
       {/* 소셜 회원은 이름·이메일을 받지 않아 여기서 찾을 수 없습니다. (M-06) */}
-      <p className="rounded-md bg-surface px-4 py-3 text-sm text-sub">
-        카카오·네이버로 가입하셨다면 해당 버튼으로 로그인해 주세요.
-      </p>
+      <p className="break-keep text-center text-xs text-sub">카카오·네이버 회원은 간편 로그인을 이용해 주세요.</p>
     </div>
   );
 }
