@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
 import { Icon } from "@/components/ui/Icon";
-import { site } from "@/config/site";
 import type { OrderLookupResponse } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
@@ -16,6 +15,8 @@ import { imageUrl } from "@/lib/image";
 import { cancelReasonLabel, courierLabel, customerStatusLabel } from "@/lib/order-labels";
 import { CancelRequestForm } from "./CancelRequestForm";
 import { OrderProgress } from "./OrderProgress";
+import { ReturnHistory } from "./ReturnHistory";
+import { ReturnRequestForm } from "./ReturnRequestForm";
 import { orderStatusTone } from "./orderStatusTone";
 
 function Section({ title, children }: { title?: string; children: ReactNode }) {
@@ -68,9 +69,10 @@ type OrderLookupResultProps = {
   footer?: ReactNode;
 };
 
-/** 주문 상세와 취소 신청. 비회원 주문 조회와 마이페이지가 함께 씁니다. (O-11, PAY-09) */
+/** 주문 상세와 취소·반품·교환 신청. 비회원 주문 조회와 마이페이지가 함께 씁니다. (O-11, PAY-09, PAY-11) */
 export function OrderLookupResult({ order, phone, onChange, footer }: OrderLookupResultProps) {
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [returnOpen, setReturnOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const canceled = order.status === "CANCEL_REQUESTED" || order.status === "CANCELED";
 
@@ -125,6 +127,8 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
             {order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""}
           </p>
         )}
+
+        {order.returns.length > 0 && <ReturnHistory returns={order.returns} />}
 
         <ul className="flex flex-col divide-y divide-line border-t border-line">
           {order.items.map((item, index) => (
@@ -184,7 +188,8 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
           <div className="flex flex-col gap-5 py-6">
             {order.status === "SHIPPED" && (
               <p className="text-xs text-sub">
-                이미 발송된 주문은 취소할 수 없습니다. 반품·교환은 {site.returnInquiry}로 문의해 주세요.
+                이미 발송된 주문은 취소할 수 없습니다. 상품을 받은 날부터 7일 안에 반품·교환을 신청할 수 있고,
+                불량이나 잘못 온 상품은 3개월 안에 신청할 수 있습니다.
               </p>
             )}
             {footer && <div className="flex justify-center">{footer}</div>}
@@ -199,6 +204,26 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
           </Button>
         </FixedBottomBar>
       )}
+      {order.returnable && (
+        <FixedBottomBar>
+          <Button variant="secondary" size="lg" fullWidth onClick={() => setReturnOpen(true)}>
+            반품·교환 신청
+          </Button>
+        </FixedBottomBar>
+      )}
+
+      <BottomSheet open={returnOpen} title="반품·교환 신청" onClose={() => setReturnOpen(false)}>
+        <ReturnRequestForm
+          order={order}
+          phone={phone}
+          onDone={(updated) => {
+            onChange(updated);
+            setReturnOpen(false);
+            setNotice("반품·교환을 신청했습니다.");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+        />
+      </BottomSheet>
 
       <BottomSheet open={cancelOpen} title="주문 취소 신청" onClose={() => setCancelOpen(false)}>
         <CancelRequestForm

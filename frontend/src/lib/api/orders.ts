@@ -6,6 +6,8 @@ import {
   mockGetMyOrders,
   mockLookupOrder,
   mockRequestCancel,
+  mockRequestReturn,
+  mockUploadReturnPhoto,
 } from "./mock/orders";
 import type {
   CancelReason,
@@ -14,6 +16,8 @@ import type {
   MemberOrderListResponse,
   OrderLookupRequest,
   OrderLookupResponse,
+  ReturnPhotoResponse,
+  ReturnRequestBody,
 } from "./types";
 
 /** "결제 대기" 주문 생성. 금액은 서버가 계산해 돌려줍니다. (O-09, PAY-04) */
@@ -55,5 +59,37 @@ export function requestCancel(
   return request<OrderLookupResponse>(`/api/orders/${encodeURIComponent(orderNumber)}/cancel-request`, {
     method: "POST",
     body: { phone, reason, reasonDetail: reason === "OTHER" ? reasonDetail : undefined },
+  });
+}
+
+/**
+ * 반품·교환 사진 한 장 올리기. 받은 photoKey 를 신청에 담습니다. (PAY-11)
+ * 로그인한 회원이 자기 주문에 올릴 때는 phone 을 비워도 됩니다.
+ */
+export function uploadReturnPhoto(
+  orderNumber: string,
+  phone: string | undefined,
+  file: File,
+): Promise<ReturnPhotoResponse> {
+  if (env.useMock) return mockUploadReturnPhoto(orderNumber, phone, file);
+  const formData = new FormData();
+  formData.append("file", file);
+  if (phone) formData.append("phone", phone);
+  return request<ReturnPhotoResponse>(`/api/orders/${encodeURIComponent(orderNumber)}/return-photos`, {
+    method: "POST",
+    formData,
+  });
+}
+
+/** 반품·교환 신청. 환불과 교환 상품 발송은 관리자가 직접 합니다. (PAY-11) */
+export function requestReturn(
+  orderNumber: string,
+  phone: string | undefined,
+  body: ReturnRequestBody,
+): Promise<OrderLookupResponse> {
+  if (env.useMock) return mockRequestReturn(orderNumber, phone, body);
+  return request<OrderLookupResponse>(`/api/orders/${encodeURIComponent(orderNumber)}/return-request`, {
+    method: "POST",
+    body: { phone, ...body },
   });
 }

@@ -13,7 +13,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { listedStatuses, orderStatusLabel } from "./orderLabels";
+import { listedStatuses, orderStatusLabel, returnStatusLabel, returnTypeLabel } from "./orderLabels";
 
 type State =
   | { status: "loading" }
@@ -24,15 +24,19 @@ function parseStatus(value: string | null): AdminListedOrderStatus | undefined {
   return listedStatuses.find((status) => status === value);
 }
 
-/** 관리자 주문 목록 (A-05). 고른 탭·검색어·페이지는 주소에 담아 뒤로 가기로 돌아올 수 있게 합니다. */
+/**
+ * 관리자 주문 목록 (A-05). 고른 탭·검색어·페이지는 주소에 담아 뒤로 가기로 돌아올 수 있게 합니다.
+ * "반품·교환" 탭은 상태가 아니라 처리 중인 반품·교환 신청이 있는 주문을 봅니다. (A-14)
+ */
 export function AdminOrderList() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const status = parseStatus(params.get("status"));
+  const returnsOpen = params.get("returns") === "OPEN";
+  const status = returnsOpen ? undefined : parseStatus(params.get("status"));
   const q = params.get("q") ?? "";
   const page = Math.max(1, Number(params.get("page")) || 1);
-  const key = `${status ?? ""}|${q}|${page}`;
+  const key = `${returnsOpen ? "returns" : (status ?? "")}|${q}|${page}`;
 
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
@@ -40,7 +44,7 @@ export function AdminOrderList() {
 
   useEffect(() => {
     let cancelled = false;
-    getAdminOrders({ status, q, page })
+    getAdminOrders({ status, returns: returnsOpen ? "OPEN" : undefined, q, page })
       .then((data) => {
         if (!cancelled) setState({ status: "done", key, data });
       })
@@ -56,11 +60,12 @@ export function AdminOrderList() {
     return () => {
       cancelled = true;
     };
-  }, [status, q, page, key, attempt]);
+  }, [status, returnsOpen, q, page, key, attempt]);
 
-  const go = (next: { status?: AdminListedOrderStatus; q?: string; page?: number }) => {
+  const go = (next: { status?: AdminListedOrderStatus; returns?: boolean; q?: string; page?: number }) => {
     const nextParams = new URLSearchParams();
-    if (next.status) nextParams.set("status", next.status);
+    if (next.returns) nextParams.set("returns", "OPEN");
+    else if (next.status) nextParams.set("status", next.status);
     if (next.q) nextParams.set("q", next.q);
     if (next.page && next.page > 1) nextParams.set("page", String(next.page));
     const query = nextParams.toString();
@@ -78,6 +83,7 @@ export function AdminOrderList() {
   const counts = data?.counts;
   const cancelRequests = counts?.CANCEL_REQUESTED ?? 0;
   const confirming = counts?.CONFIRMING ?? 0;
+  const openReturns = data?.openReturnCount ?? 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,6 +96,15 @@ export function AdminOrderList() {
           className="rounded-md bg-surface px-4 py-3 text-left text-sm text-danger"
         >
           취소 요청 {cancelRequests}건이 있습니다. 발송 전에 먼저 확인해 주세요.
+        </button>
+      )}
+      {openReturns > 0 && !returnsOpen && (
+        <button
+          type="button"
+          onClick={() => go({ returns: true })}
+          className="rounded-md bg-surface px-4 py-3 text-left text-sm text-ink"
+        >
+          처리 중인 반품·교환 신청이 있는 주문이 {openReturns}건 있습니다.
         </button>
       )}
       {confirming > 0 && (
@@ -125,7 +140,7 @@ export function AdminOrderList() {
             className="text-point underline underline-offset-2"
             onClick={() => {
               setSearch("");
-              go({ status });
+              go({ status, returns: returnsOpen });
             }}
           >
             검색 지우기
@@ -136,7 +151,7 @@ export function AdminOrderList() {
       <nav aria-label="주문 상태" className="-mx-4 overflow-x-auto px-4">
         <ul className="flex gap-2 whitespace-nowrap">
           {[undefined, ...listedStatuses].map((tab) => {
-            const selected = tab === status;
+            const selected = !returnsOpen && tab === status;
             const count = tab ? counts?.[tab] : undefined;
             return (
               <li key={tab ?? "all"}>
@@ -155,6 +170,20 @@ export function AdminOrderList() {
               </li>
             );
           })}
+          <li>
+            <button
+              type="button"
+              aria-pressed={returnsOpen}
+              onClick={() => go({ returns: true, q })}
+              className={cn(
+                "h-9 rounded-full border px-3 text-sm",
+                returnsOpen ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-ink",
+              )}
+            >
+              반품·교환
+              {data && <span className="ml-1 opacity-70">{openReturns}</span>}
+            </button>
+          </li>
         </ul>
       </nav>
 
@@ -183,7 +212,9 @@ export function AdminOrderList() {
       )}
 
       {data && data.orders.length === 0 && current?.status === "done" && (
-        <StateMessage title={q ? "찾는 주문이 없습니다." : "주문이 없습니다."} />
+        <StateMessage
+          title={q ? "찾는 주문이 없습니다." : returnsOpen ? "처리 중인 반품·교환 신청이 없습니다." : "주문이 없습니다."}
+        />
       )}
 
       {data && data.orders.length > 0 && (
@@ -214,6 +245,11 @@ export function AdminOrderList() {
                     >
                       {orderStatusLabel[order.status]}
                     </span>
+                    {order.openReturn && (
+                      <span className="rounded-sm bg-surface px-2 py-0.5 text-xs text-point-strong">
+                        {returnTypeLabel[order.openReturn.type]} {returnStatusLabel[order.openReturn.status]}
+                      </span>
+                    )}
                   </div>
                 </Link>
               </li>
@@ -225,7 +261,7 @@ export function AdminOrderList() {
               <Button
                 variant="secondary"
                 disabled={page <= 1}
-                onClick={() => go({ status, q, page: page - 1 })}
+                onClick={() => go({ status, returns: returnsOpen, q, page: page - 1 })}
               >
                 이전
               </Button>
@@ -235,7 +271,7 @@ export function AdminOrderList() {
               <Button
                 variant="secondary"
                 disabled={page >= data.totalPages}
-                onClick={() => go({ status, q, page: page + 1 })}
+                onClick={() => go({ status, returns: returnsOpen, q, page: page + 1 })}
               >
                 다음
               </Button>

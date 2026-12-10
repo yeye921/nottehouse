@@ -22,4 +22,10 @@ export const listedStatuses: AdminListedOrderStatus[] = [
   "CONFIRMING",
 ];
 
-export { cancelReasonLabel, courierLabel } from "@/lib/order-labels";
+export {
+  cancelReasonLabel,
+  courierLabel,
+  returnReasonLabel,
+  returnStatusLabel,
+  returnTypeLabel,
+} from "@/lib/order-labels";

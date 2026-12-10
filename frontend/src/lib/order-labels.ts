@@ -1,4 +1,4 @@
-import type { CancelReason, Courier, CustomerOrderStatus } from "@/lib/api";
+import type { CancelReason, Courier, CustomerOrderStatus, ReturnReason, ReturnStatus, ReturnType } from "@/lib/api";
 
 /** 고객에게 보이는 상태 이름 (docs/spec.md 9. 주문 상태) */
 export const customerStatusLabel: Record<CustomerOrderStatus, string> = {
@@ -25,4 +25,26 @@ export const cancelReasonLabel: Record<CancelReason, string> = {
   WRONG_OPTION: "옵션·수량을 잘못 골랐어요",
   WRONG_SHIPPING_INFO: "배송 정보를 잘못 입력했어요",
   OTHER: "기타",
+};
+
+/** 반품·교환 (PAY-11) */
+export const returnTypeLabel: Record<ReturnType, string> = {
+  RETURN: "반품",
+  EXCHANGE: "교환",
+};
+
+/** 반품·교환 사유 이름 (PAY-11). 화면에 보이는 순서대로 */
+export const returnReasonLabel: Record<ReturnReason, string> = {
+  CHANGED_MIND: "단순 변심",
+  DEFECTIVE: "상품 불량",
+  WRONG_ITEM: "잘못 배송",
+  OTHER: "기타",
+};
+
+/** 반품·교환 진행 상황 (PAY-12) */
+export const returnStatusLabel: Record<ReturnStatus, string> = {
+  REQUESTED: "접수됨",
+  COLLECTING: "회수 진행 중",
+  COMPLETED: "완료",
+  REJECTED: "거절됨",
 };

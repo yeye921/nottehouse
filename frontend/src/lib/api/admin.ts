@@ -58,6 +58,8 @@ export function uploadImage(file: File): Promise<UploadResponse> {
 
 export type AdminOrderQuery = {
   status?: AdminListedOrderStatus;
+  /** OPEN 이면 처리 중인 반품·교환 신청이 있는 주문만 봅니다. status 와 함께 쓰지 않습니다. */
+  returns?: "OPEN";
   q?: string;
   page?: number;
 };
@@ -66,6 +68,7 @@ export type AdminOrderQuery = {
 export function getAdminOrders(query: AdminOrderQuery = {}): Promise<AdminOrderListResponse> {
   const params = new URLSearchParams();
   if (query.status) params.set("status", query.status);
+  if (query.returns) params.set("returns", query.returns);
   if (query.q) params.set("q", query.q);
   if (query.page && query.page > 1) params.set("page", String(query.page));
   const search = params.toString();
@@ -105,4 +108,30 @@ export function rejectCancel(orderNumber: string): Promise<AdminOrderDetail> {
   return request<AdminOrderDetail>(`/api/admin/orders/${encodeURIComponent(orderNumber)}/cancel-reject`, {
     method: "POST",
   });
+}
+
+function returnPath(orderNumber: string, returnId: number, action: string): string {
+  return `/api/admin/orders/${encodeURIComponent(orderNumber)}/returns/${returnId}/${action}`;
+}
+
+/** 반품·교환 회수 접수. 택배사에 회수를 예약한 뒤 누릅니다. (A-14, PAY-12) */
+export function collectReturn(orderNumber: string, returnId: number): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(returnPath(orderNumber, returnId, "collect"), { method: "POST" });
+}
+
+/** 반품·교환 완료. 반품은 토스에서 환불한 금액을 함께 보내고, 교환은 비워 둡니다. (A-14, PAY-12) */
+export function completeReturn(
+  orderNumber: string,
+  returnId: number,
+  refundAmount?: number,
+): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(returnPath(orderNumber, returnId, "complete"), {
+    method: "POST",
+    body: refundAmount === undefined ? {} : { refundAmount },
+  });
+}
+
+/** 반품·교환 거절. 사유는 고객 화면에 보입니다. (A-14, PAY-12) */
+export function rejectReturn(orderNumber: string, returnId: number, reason: string): Promise<AdminOrderDetail> {
+  return request<AdminOrderDetail>(returnPath(orderNumber, returnId, "reject"), { method: "POST", body: { reason } });
 }

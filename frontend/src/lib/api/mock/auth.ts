@@ -1,10 +1,14 @@
 import { ApiError } from "../client";
-import type { CheckIdResponse, MemberMe, MemberProfile, SignupRequest } from "../types";
+import type { Agreements, CheckIdResponse, MemberMe, MemberProfile, SignupRequest, SocialPending } from "../types";
 
 // 회원 가입·로그인을 흉내 냅니다. (docs/api.md 회원 가입·회원 로그인)
 // 새로고침해도 로그인이 유지되도록 가입한 회원과 로그인 상태를 브라우저 저장소에 둡니다.
 
-type MockMember = MemberMe & { password: string; email: string; phone: string };
+type MockMember = { loginId: string; name: string; password: string; email: string; phone: string };
+
+// 소셜 가입을 흉내 낸 회원. 가짜 데이터에서는 한 명만 둡니다.
+const SOCIAL_KEY = "notteroom.mock.social";
+const SOCIAL_SESSION = "@kakao";
 
 const MEMBERS_KEY = "notteroom.mock.members";
 const SESSION_KEY = "notteroom.mock.session";
@@ -91,8 +95,25 @@ export async function mockLogout(): Promise<void> {
 
 export async function mockGetMe(): Promise<MemberProfile> {
   const loginId = window.localStorage.getItem(SESSION_KEY);
+  if (loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY)) {
+    return { loginId: null, name: "예원", phone: null, email: null, provider: "KAKAO" };
+  }
   const member = loadMembers().find((item) => item.loginId === loginId);
   if (!member) throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
   // 전화번호 칸이 생기기 전에 저장된 가짜 회원에는 없을 수 있습니다.
-  return { loginId: member.loginId, name: member.name, phone: member.phone ?? null, email: member.email };
+  return { loginId: member.loginId, name: member.name, phone: member.phone ?? null, email: member.email, provider: "ID" };
+}
+
+export async function mockGetSocialPending(): Promise<SocialPending> {
+  const next = new URLSearchParams(window.location.search).get("next") ?? "/";
+  return { provider: "KAKAO", nickname: "예원", next };
+}
+
+export async function mockCompleteSocialSignup(agreements: Agreements): Promise<MemberMe> {
+  if (!agreements.terms || !agreements.privacy || !agreements.age14) {
+    throw new ApiError(400, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
+  }
+  window.localStorage.setItem(SOCIAL_KEY, "1");
+  window.localStorage.setItem(SESSION_KEY, SOCIAL_SESSION);
+  return { loginId: null, name: "예원" };
 }

@@ -11,4 +11,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 	boolean existsByLoginId(String loginId);
 
 	boolean existsByEmail(String email);
+
+	Optional<Member> findByProviderAndProviderUserIdAndWithdrawnAtIsNull(Member.Provider provider,
+			String providerUserId);
 }

@@ -2,6 +2,8 @@ export {
   adminLogin,
   adminLogout,
   approveCancel,
+  collectReturn,
+  completeReturn,
   createAdminProduct,
   deleteAdminProduct,
   getAdminMe,
@@ -11,16 +13,34 @@ export {
   getAdminProducts,
   getAdminSettings,
   rejectCancel,
+  rejectReturn,
   updateAdminOrder,
   updateAdminProduct,
   updateAdminSettings,
   uploadImage,
 } from "./admin";
 export type { AdminOrderQuery } from "./admin";
-export { checkLoginId, getMe, login, logout, signup } from "./auth";
+export {
+  checkLoginId,
+  completeSocialSignup,
+  getMe,
+  getSocialPending,
+  login,
+  logout,
+  signup,
+  socialLoginUrl,
+} from "./auth";
 export { ApiError } from "./client";
 export { checkCart } from "./cart";
-export { createOrder, getMyOrder, getMyOrders, lookupOrder, requestCancel } from "./orders";
+export {
+  createOrder,
+  getMyOrder,
+  getMyOrders,
+  lookupOrder,
+  requestCancel,
+  requestReturn,
+  uploadReturnPhoto,
+} from "./orders";
 export { confirmPayment } from "./payments";
 export { getProduct, getProducts } from "./products";
 export { getShippingSetting } from "./settings";

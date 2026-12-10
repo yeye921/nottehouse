@@ -114,6 +114,39 @@ public class MemberAuthService {
 		return member;
 	}
 
+	/** 카카오·네이버 고유번호로 가입한 회원을 찾습니다. 탈퇴한 회원은 찾지 않습니다. (M-08, M-09) */
+	@Transactional(readOnly = true)
+	public Optional<Member> findSocial(Member.Provider provider, String providerUserId) {
+		return members.findByProviderAndProviderUserIdAndWithdrawnAtIsNull(provider, providerUserId);
+	}
+
+	/**
+	 * 소셜 가입 마무리 (M-10). 약관 동의만 받습니다.
+	 * 다른 창에서 먼저 가입해 이미 있으면 새로 만들지 않고 그 회원을 돌려줍니다.
+	 */
+	@Transactional
+	public Member signupSocial(Member.Provider provider, String providerUserId, String nickname, boolean terms,
+			boolean privacy, boolean age14) {
+		if (!terms || !privacy || !age14) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
+		}
+		Optional<Member> existing = findSocial(provider, providerUserId);
+		if (existing.isPresent()) {
+			return existing.get();
+		}
+		String name = nickname == null || nickname.isBlank() ? null : nickname.strip();
+		if (name != null && name.length() > 50) {
+			name = name.substring(0, 50);
+		}
+		try {
+			return members.saveAndFlush(Member.withProvider(provider, providerUserId, name, OffsetDateTime.now()));
+		}
+		catch (DataIntegrityViolationException e) {
+			// 같은 소셜 계정으로 동시에 가입한 경우입니다. 먼저 만들어진 회원으로 로그인합니다.
+			return findSocial(provider, providerUserId).orElseThrow(() -> e);
+		}
+	}
+
 	/** 세션에 담긴 회원 번호로 회원을 찾습니다. 탈퇴했으면 비어 있습니다. */
 	@Transactional(readOnly = true)
 	public Optional<Member> findActive(long memberId) {

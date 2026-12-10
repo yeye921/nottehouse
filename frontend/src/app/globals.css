@@ -25,6 +25,10 @@
   --color-point: #94592a; /* 캐러멜 브라운. 붕어빵·라떼 색 */
   --color-point-strong: #77461f; /* 눌렀을 때·올렸을 때, 옅은 배경 위 글씨 */
   --color-point-soft: #f7efe6; /* 옅은 강조 배경 */
+  /* 카카오·네이버 로그인 버튼. 각 회사 디자인 규정의 색이라 다른 곳에는 쓰지 않습니다. */
+  --color-kakao: #fee500;
+  --color-kakao-ink: #191919;
+  --color-naver: #03c75a;
 
   /* 글꼴 */
   --font-sans:

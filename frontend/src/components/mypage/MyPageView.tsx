@@ -22,6 +22,7 @@ import { notifyAuthChange } from "@/lib/authEvents";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { imageUrl } from "@/lib/image";
+import { memberDisplayName, providerLabel } from "@/lib/member";
 import { customerStatusLabel } from "@/lib/order-labels";
 
 type State =
@@ -109,8 +110,8 @@ export function MyPageView() {
     <div className="flex flex-col">
       <section className="flex items-center justify-between gap-4 pb-5">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-lg font-semibold text-ink">{state.me.name}님</p>
-          <p className="truncate text-xs text-sub">{state.me.loginId}</p>
+          <p className="truncate text-lg font-semibold text-ink">{memberDisplayName(state.me)}님</p>
+          <p className="truncate text-xs text-sub">{state.me.loginId ?? `${providerLabel[state.me.provider]} 로그인`}</p>
         </div>
         <button
           type="button"
