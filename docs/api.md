@@ -100,6 +100,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 - `POST /api/admin/login` (관리자 로그인)
 - `POST /api/auth/login` (회원 로그인)
 - `GET /api/auth/check-id` (아이디 중복 확인)
+- `POST /api/auth/id/forgot` (아이디 찾기)
 
 넘으면 429 `TOO_MANY_REQUESTS`와 함께 `Retry-After` 헤더에 다시 시도할 수 있을 때까지 남은 초를 담습니다. 서버는 API마다 따로 셉니다. 서버를 다시 켜면 처음부터 셉니다.
 
@@ -1138,6 +1139,34 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 400 | `AGREEMENT_REQUIRED` | 필수 동의가 빠짐 |
 | 409 | `LOGIN_ID_TAKEN` | 이미 쓰는 아이디 |
 | 409 | `EMAIL_TAKEN` | 이미 가입한 이메일 |
+
+## 아이디 찾기
+
+`POST /api/auth/id/forgot` — 기능 M-06
+
+요청
+
+```json
+{ "name": "김예원", "email": "yewon@example.com" }
+```
+
+응답 (200)
+
+```json
+{ "maskedLoginId": "ye****7" }
+```
+
+- 아이디의 앞 2자와 마지막 1자만 보이고, 나머지는 한 글자마다 `*` 하나로 가립니다. (`yewon97` → `ye****7`, 4자인 `abcd` → `ab*d`)
+- 이메일은 대소문자를 가리지 않고, 이름은 앞뒤 공백을 뺀 뒤 똑같아야 찾습니다.
+- 아이디로 가입한 회원만 찾습니다. 탈퇴한 회원은 찾지 않습니다. 소셜 회원은 이름·이메일이 없어 찾을 수 없습니다.
+
+오류
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 이름이나 이메일이 비었거나 규칙(가입과 같은 길이)에 맞지 않음 |
+| 404 | `MEMBER_NOT_FOUND` | 일치하는 회원이 없음. `message`는 "일치하는 회원 정보가 없습니다." |
+| 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
 
 ## 회원 로그인
 
