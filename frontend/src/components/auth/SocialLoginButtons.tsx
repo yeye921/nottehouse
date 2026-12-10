@@ -49,7 +49,7 @@ export function SocialLoginButtons({ next }: { next: string }) {
 /** "최근 로그인" 말풍선 */
 export function RecentBadge() {
   return (
-    <span className="absolute -top-2 right-3 rounded-full border border-line bg-white px-2 py-0.5 text-xs font-medium text-point">
+    <span className="absolute -top-2 right-3 rounded-full bg-point px-2 py-0.5 text-xs font-medium text-white shadow-sm">
       최근 로그인
     </span>
   );
