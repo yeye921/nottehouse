@@ -26,10 +26,10 @@ export const floorPlan: FloorPlan[] = [
     name: "무드등",
     productIds: [],
     comingSoon: [
-      { name: "집 모양 무드등 모던 블랙", image: { src: "/curation/lamp-black.jpg", alt: "검은 지붕의 집 모양 무드등" } },
-      { name: "집 모양 무드등 스카이", image: { src: "/curation/lamp-sky.jpg", alt: "하늘색 지붕의 집 모양 무드등" } },
-      { name: "집 모양 무드등 테라코타", image: { src: "/curation/lamp-terracotta.jpg", alt: "테라코타색 지붕의 집 모양 무드등" } },
-      { name: "집 모양 무드등 세이지", image: { src: "/curation/lamp-sage.jpg", alt: "세이지색 지붕의 집 모양 무드등" } },
+      { name: "리틀 하우스 램프 모던 블랙", image: { src: "/curation/lamp-black.jpg", alt: "검은 지붕의 집 모양 무드등" } },
+      { name: "리틀 하우스 램프 스카이", image: { src: "/curation/lamp-sky.jpg", alt: "하늘색 지붕의 집 모양 무드등" } },
+      { name: "리틀 하우스 램프 테라코타", image: { src: "/curation/lamp-terracotta.jpg", alt: "테라코타색 지붕의 집 모양 무드등" } },
+      { name: "리틀 하우스 램프 세이지", image: { src: "/curation/lamp-sage.jpg", alt: "세이지색 지붕의 집 모양 무드등" } },
     ],
   },
 ];
