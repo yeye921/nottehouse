@@ -14,10 +14,10 @@
 
 | 항목 | 개발 서버 | 운영 서버 |
 | --- | --- | --- |
-| 주소 | `https://notteroom-dev.delete.team` (확정 전) | 확정 전 |
+| 주소 | `https://notteroom-dev.delete.team` | `https://notteroom.delete.team` |
 | 네임스페이스 | `notteroom` | `notteroom` |
 | 이름 | `backend-dev`, `front-dev` | `backend-prod`, `front-prod` |
-| NodePort | `30097` (확정 전) | `30098` (확정 전) |
+| NodePort | `30096` | `30100` |
 | DB | `notteroom_dev` (계정 `notteroom_dev`) | `notteroom` (계정 `notteroom`) |
 | S3 버킷 | `notteroom-dev` | `notteroom` |
 | 토스 키 | 테스트 키 | 테스트 키 → 카드사 심사 후 실결제 키 |
@@ -83,10 +83,3 @@ curl -fsS https://notteroom-dev.delete.team/api/health
 
 - 백엔드는 켜질 때 Flyway 로 테이블을 맞춥니다. 실패하면 새 버전이 뜨지 않고 이전 버전이 그대로 남습니다.
 - 사진 저장소 값(S3_*)이 빠지면 백엔드가 켜지지 않습니다. 설정을 빠뜨린 것을 바로 알 수 있게 일부러 그렇게 했습니다.
-
-## 서버 담당자의 답을 받으면 바꿀 곳
-
-- [ ] NodePort 번호: `k8s/dev.yaml`, `k8s/prod.yaml` 의 `nodePort`
-- [ ] DB 접속: 두 파일의 `DB_URL`, `FLYWAY_URL`, `DB_USERNAME` (PgBouncer 를 쓰지 않으면 `DB_URL` 을 5432 로 바꾸고 `FLYWAY_URL` 은 지웁니다)
-- [ ] 주소: `../.gitlab-ci.yml` 의 `environment.url`, 이 문서의 표
-- [ ] S3 주소가 다르면: 두 파일의 `S3_ENDPOINT`
