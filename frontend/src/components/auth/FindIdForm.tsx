@@ -35,7 +35,7 @@ export function FindIdForm() {
   if (maskedLoginId) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="flex flex-col items-center gap-2 rounded-md bg-surface px-4 py-8">
+        <div className="flex flex-col items-center gap-2 border-y border-line py-8">
           <p className="text-sm text-sub">가입하신 아이디</p>
           <p className="text-xl font-semibold tracking-wide text-ink">{maskedLoginId}</p>
         </div>
