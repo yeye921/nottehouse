@@ -48,7 +48,7 @@ export function BottomSheet({ open, title, onClose, children }: BottomSheetProps
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="relative flex max-h-[90dvh] w-full flex-col rounded-t-xl bg-paper focus:outline-none md:max-w-md md:rounded-xl"
+        className="relative flex max-h-[90dvh] w-full flex-col rounded-t-xl bg-white focus:outline-none md:max-w-md md:rounded-xl"
       >
         <div className="flex items-center justify-between px-5 pb-2 pt-4">
           <h2 id={titleId} className="text-lg font-semibold text-ink">

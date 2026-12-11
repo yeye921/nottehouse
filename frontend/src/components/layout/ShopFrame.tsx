@@ -59,7 +59,7 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
       <aside
         aria-label="메뉴"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 flex w-62 flex-col overflow-y-auto bg-ground px-6.5 pb-6.5 text-ink transition-[translate,visibility] duration-300",
+          "fixed inset-y-0 left-0 z-30 flex w-62 flex-col overflow-y-auto border-r border-line bg-white px-6.5 pb-6.5 text-ink transition-[translate,visibility] duration-300",
           state === null &&
             "max-lg:invisible max-lg:-translate-x-full [body:not(:has([data-roof]))_&]:invisible [body:not(:has([data-roof]))_&]:-translate-x-full",
           state === false && "invisible -translate-x-full",
