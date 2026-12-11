@@ -219,4 +219,55 @@ class MemberAuthApiTest {
 		login("yewon97", PASSWORD).andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.code").value("LOGIN_FAILED"));
 	}
+
+	private ResultActions findId(String name, String email) throws Exception {
+		return mvc.perform(post("/api/auth/id/forgot").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"%s\",\"email\":\"%s\"}".formatted(name, email)));
+	}
+
+	@Test
+	void 이름과_이메일이_맞으면_가린_아이디를_준다() throws Exception {
+		signup(signupBody("yewon97", "yewon@example.com")).andExpect(status().isCreated());
+
+		// 이메일은 대소문자를 가리지 않고, 이름은 앞뒤 공백을 뺍니다.
+		findId(" 김예원 ", "YeWon@Example.com")
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.maskedLoginId").value("ye****7"));
+	}
+
+	@Test
+	void 이름이나_이메일이_다르면_404이다() throws Exception {
+		signup(signupBody("yewon97", "yewon@example.com")).andExpect(status().isCreated());
+
+		findId("김예은", "yewon@example.com").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("MEMBER_NOT_FOUND"))
+				.andExpect(jsonPath("$.message").value("일치하는 회원 정보가 없습니다."));
+		findId("김예원", "other@example.com").andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("MEMBER_NOT_FOUND"));
+	}
+
+	@Test
+	void 탈퇴한_회원은_아이디를_찾을_수_없다() throws Exception {
+		signup(signupBody("yewon97", "yewon@example.com")).andExpect(status().isCreated());
+		jdbc.update("update member set withdrawn_at = now() where login_id = 'yewon97'");
+
+		findId("김예원", "yewon@example.com").andExpect(status().isNotFound());
+	}
+
+	@Test
+	void 아이디_찾기_칸이_비었거나_형식이_틀리면_400이다() throws Exception {
+		findId("", "yewon@example.com").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+		findId("김예원", "not-an-email").andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+		mvc.perform(post("/api/auth/id/forgot").contentType(MediaType.APPLICATION_JSON).content("{}"))
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void 아이디는_앞_2자와_마지막_1자만_보인다() {
+		assertThat(MemberAuthService.maskLoginId("abcd")).isEqualTo("ab*d");
+		assertThat(MemberAuthService.maskLoginId("yewon97")).isEqualTo("ye****7");
+		assertThat(MemberAuthService.maskLoginId("abcdefghijklmnop")).isEqualTo("ab*************p");
+	}
 }

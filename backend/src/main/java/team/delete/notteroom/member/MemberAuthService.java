@@ -114,6 +114,27 @@ public class MemberAuthService {
 		return member;
 	}
 
+	/**
+	 * 이름·이메일이 일치하는 아이디 회원의 아이디를 가려서 돌려줍니다. (M-06)
+	 * 본인 확인 없이 화면에 보여주므로 앞 2자와 마지막 1자만 보입니다.
+	 */
+	@Transactional(readOnly = true)
+	public String findMaskedLoginId(String name, String email) {
+		String trimmedName = text(name, 50, "이름을 확인해 주세요.");
+		String normalizedEmail = matching(email, EMAIL, 100, "이메일 주소를 확인해 주세요.").toLowerCase(Locale.ROOT);
+		return members.findByEmail(normalizedEmail)
+				.filter(member -> !member.isWithdrawn())
+				.filter(member -> member.getLoginId() != null)
+				.filter(member -> trimmedName.equals(member.getName()))
+				.map(member -> maskLoginId(member.getLoginId()))
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MEMBER_NOT_FOUND",
+						"일치하는 회원 정보가 없습니다."));
+	}
+
+	static String maskLoginId(String loginId) {
+		return loginId.substring(0, 2) + "*".repeat(loginId.length() - 3) + loginId.substring(loginId.length() - 1);
+	}
+
 	/** 카카오·네이버 고유번호로 가입한 회원을 찾습니다. 탈퇴한 회원은 찾지 않습니다. (M-08, M-09) */
 	@Transactional(readOnly = true)
 	public Optional<Member> findSocial(Member.Provider provider, String providerUserId) {

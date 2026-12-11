@@ -92,6 +92,23 @@ class RateLimitTest {
 	}
 
 	@Test
+	void 아이디_찾기도_제한한다() throws Exception {
+		for (int i = 0; i < 3; i++) {
+			mvc.perform(findId("10.0.0.4")).andExpect(status().isNotFound());
+		}
+		mvc.perform(findId("10.0.0.4")).andExpect(status().isTooManyRequests());
+	}
+
+	private static MockHttpServletRequestBuilder findId(String ip) {
+		return post("/api/auth/id/forgot").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"없는사람\",\"email\":\"nobody@example.com\"}")
+				.with(request -> {
+					request.setRemoteAddr(ip);
+					return request;
+				});
+	}
+
+	@Test
 	void 제한하지_않는_API는_세지_않는다() throws Exception {
 		for (int i = 0; i < 5; i++) {
 			mvc.perform(post("/api/cart/check").contentType(MediaType.APPLICATION_JSON).content("{\"items\":[]}")

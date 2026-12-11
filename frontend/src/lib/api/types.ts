@@ -445,6 +445,11 @@ export type CheckIdResponse = {
   available: boolean;
 };
 
+/** 아이디 찾기 결과. 앞 2자와 마지막 1자만 보입니다. (docs/api.md 아이디 찾기, M-06) */
+export type FindIdResponse = {
+  maskedLoginId: string;
+};
+
 /** 회원 가입 요청 (docs/api.md 회원 가입, M-01~M-04) */
 export type SignupRequest = {
   loginId: string;
