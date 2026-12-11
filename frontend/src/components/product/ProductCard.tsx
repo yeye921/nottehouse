@@ -17,7 +17,7 @@ type ProductCardProps = {
 
 /**
  * 상품 한 칸. 품절이면 옅게 가라앉히고 가격 옆에 품절이라고 적습니다.
- * 찜 버튼을 링크 안에 넣을 수 없어서, 상품명 링크를 칸 전체로 넓히고 버튼을 그 위에 올립니다.
+ * 찜 버튼을 링크 안에 넣을 수 없어서, 상품명 링크를 칸 전체로 넓히고 상품명 옆 하트만 그 위에 올립니다.
  */
 export function ProductCard({ productId, href, name, price, imageUrl, soldOut, compact }: ProductCardProps) {
   return (
@@ -28,7 +28,7 @@ export function ProductCard({ productId, href, name, price, imageUrl, soldOut, c
         soldOut ? "text-mute" : "text-ink",
       )}
     >
-      <div className="relative aspect-4/5 overflow-hidden rounded-lg bg-surface">
+      <div className="aspect-4/5 overflow-hidden rounded-lg bg-surface">
         <ProductImage
           src={imageUrl}
           alt=""
@@ -37,13 +37,15 @@ export function ProductCard({ productId, href, name, price, imageUrl, soldOut, c
             soldOut ? "opacity-50 grayscale-[0.6]" : "group-hover:opacity-80",
           )}
         />
-        <WishButton productId={productId} productName={name} variant="card" className="absolute right-2 bottom-2 z-10" />
       </div>
-      <p className="mt-3.5 break-keep text-sm md:mt-4">
-        <Link href={href} className="after:absolute after:inset-0">
-          {name}
-        </Link>
-      </p>
+      <div className="mt-3.5 flex items-start justify-between gap-2 md:mt-4">
+        <p className="break-keep text-sm">
+          <Link href={href} className="after:absolute after:inset-0">
+            {name}
+          </Link>
+        </p>
+        <WishButton productId={productId} productName={name} variant="card" className="relative z-10" />
+      </div>
       <p className={cn("mt-0.5 text-sm", soldOut ? "font-medium" : "font-semibold")}>
         {formatPrice(price)}
         {soldOut && <span className="ml-2 text-xs font-medium text-sub">품절</span>}
