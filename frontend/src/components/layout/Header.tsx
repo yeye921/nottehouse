@@ -29,7 +29,7 @@ export function TopBar() {
           className={cn(
             "mr-2 flex shrink-0 items-center gap-2 md:mr-6",
             "[body:has([data-roof])_&]:hidden",
-            side === true && "lg:hidden",
+            side && "lg:hidden",
           )}
         >
           {/* 좁은 화면에서는 오른쪽 메뉴와 한 줄에 들어가도록 집 그림을 뺍니다. */}
@@ -73,8 +73,8 @@ export function ScrollHeader() {
     >
       <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-2 px-4 lg:px-6">
         <MenuButton />
-        {/* 넓은 화면에서 옆 메뉴가 열려 있으면 거기에 로고가 있으니 여기서는 뺍니다. 이 머리말은 옆 메뉴가 기본으로 열리는 첫 화면에서만 나옵니다. */}
-        <div className={cn("flex items-center gap-2", side !== false && "lg:hidden")}>
+        {/* 넓은 화면에서 옆 메뉴가 열려 있으면 거기에 로고가 있으니 여기서는 뺍니다. */}
+        <div className={cn("flex items-center gap-2", side && "lg:hidden")}>
           <HouseMark />
           <Logo />
         </div>

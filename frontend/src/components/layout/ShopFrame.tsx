@@ -6,15 +6,11 @@ import { Icon } from "@/components/ui/Icon";
 import { site } from "@/config/site";
 import { cn } from "@/lib/cn";
 
-/**
- * 옆 메뉴의 상태. null 이면 손대지 않은 상태로, 넓은 화면의 첫 화면(지붕이 있는 화면)에서만 열려 있고
- * 좁은 화면과 그 밖의 화면(상품 상세·장바구니·결제 등)에서는 닫혀 있습니다.
- * 화면 폭과 지붕([data-roof])이 있는지는 CSS 가 판단하므로 서버에서 그린 모습과 브라우저의 첫 모습이 같습니다.
- */
-type MenuState = boolean | null;
+/** 옆 메뉴가 열려 있는지. 처음에는 모든 화면에서 닫혀 있고 메뉴 버튼으로 엽니다. */
+type MenuState = boolean;
 
 const SideMenuContext = createContext<{ state: MenuState; open: () => void }>({
-  state: null,
+  state: false,
   open: () => {},
 });
 
@@ -28,19 +24,18 @@ type ShopFrameProps = {
 
 /** 고객 화면의 틀. 왼쪽에 옆 메뉴를 두고, 넓은 화면에서는 메뉴 폭만큼 본문을 밉니다. */
 export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
-  const [state, setState] = useState<MenuState>(null);
+  const [state, setState] = useState<MenuState>(false);
 
-  // 넓은 화면에서 닫으면 닫힌 채로 두고, 좁은 화면에서는 원래(닫힘)로 돌립니다.
-  const close = () => setState(isWide() ? false : null);
+  const close = () => setState(false);
   // 좁은 화면에서는 메뉴가 화면을 덮으므로, 다른 곳으로 가면 닫습니다.
   const closeOnNarrow = () => {
-    if (!isWide()) setState(null);
+    if (!isWide()) setState(false);
   };
 
   useEffect(() => {
-    if (state !== true) return;
+    if (!state) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !isWide()) setState(null);
+      if (event.key === "Escape" && !isWide()) setState(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -53,16 +48,14 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
         onClick={close}
         className={cn(
           "fixed inset-0 z-20 bg-ink/30 transition-opacity duration-300 lg:hidden",
-          state === true ? "opacity-100" : "pointer-events-none opacity-0",
+          state ? "opacity-100" : "pointer-events-none opacity-0",
         )}
       />
       <aside
         aria-label="메뉴"
         className={cn(
           "fixed inset-y-0 left-0 z-30 flex w-62 flex-col overflow-y-auto border-r border-line bg-white px-6.5 pb-6.5 text-ink transition-[translate,visibility] duration-300",
-          state === null &&
-            "max-lg:invisible max-lg:-translate-x-full [body:not(:has([data-roof]))_&]:invisible [body:not(:has([data-roof]))_&]:-translate-x-full",
-          state === false && "invisible -translate-x-full",
+          !state && "invisible -translate-x-full",
         )}
       >
         <div className="-mr-1.5 flex h-12 shrink-0 items-center justify-between md:h-14">
@@ -101,9 +94,7 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
       <div
         className={cn(
           "flex min-h-dvh flex-col transition-[padding] duration-300",
-          state === true && "lg:pl-62 lg:[--side-offset:15.5rem]",
-          state === null &&
-            "lg:[body:has([data-roof])_&]:pl-62 lg:[body:has([data-roof])_&]:[--side-offset:15.5rem]",
+          state && "lg:pl-62 lg:[--side-offset:15.5rem]",
         )}
       >
         {children}
@@ -166,8 +157,7 @@ export function MenuButton({ className }: { className?: string }) {
       onClick={open}
       className={cn(
         "-ml-2.5 flex size-10 shrink-0 items-center justify-center text-ink",
-        state === null && "lg:[body:has([data-roof])_&]:hidden",
-        state === true && "lg:hidden",
+        state && "lg:hidden",
         className,
       )}
     >
