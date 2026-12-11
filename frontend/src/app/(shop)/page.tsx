@@ -64,7 +64,7 @@ function House({ floors = [], list }: { floors?: Floor[]; list: React.ReactNode 
       <div className="border-t border-floorline">
         <CurationSlider slides={curationSlides} />
       </div>
-      <div id={STORE_ID} className="scroll-mt-14">
+      <div id={STORE_ID} className="scroll-mt-14 border-b border-floorline">
         {list}
       </div>
     </>

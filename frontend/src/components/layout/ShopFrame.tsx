@@ -7,8 +7,9 @@ import { site } from "@/config/site";
 import { cn } from "@/lib/cn";
 
 /**
- * 옆 메뉴의 상태. null 이면 손대지 않은 상태로, 넓은 화면에서는 열려 있고 좁은 화면에서는 닫혀 있습니다.
- * 화면 폭은 CSS 가 판단하므로 서버에서 그린 모습과 브라우저의 첫 모습이 같습니다.
+ * 옆 메뉴의 상태. null 이면 손대지 않은 상태로, 넓은 화면의 첫 화면(지붕이 있는 화면)에서만 열려 있고
+ * 좁은 화면과 그 밖의 화면(상품 상세·장바구니·결제 등)에서는 닫혀 있습니다.
+ * 화면 폭과 지붕([data-roof])이 있는지는 CSS 가 판단하므로 서버에서 그린 모습과 브라우저의 첫 모습이 같습니다.
  */
 type MenuState = boolean | null;
 
@@ -59,7 +60,8 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
         aria-label="메뉴"
         className={cn(
           "fixed inset-y-0 left-0 z-30 flex w-62 flex-col overflow-y-auto bg-ground px-6.5 pb-6.5 text-ink transition-[translate,visibility] duration-300",
-          state === null && "max-lg:invisible max-lg:-translate-x-full",
+          state === null &&
+            "max-lg:invisible max-lg:-translate-x-full [body:not(:has([data-roof]))_&]:invisible [body:not(:has([data-roof]))_&]:-translate-x-full",
           state === false && "invisible -translate-x-full",
         )}
       >
@@ -99,7 +101,9 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
       <div
         className={cn(
           "flex min-h-dvh flex-col transition-[padding] duration-300",
-          state !== false && "lg:pl-62 lg:[--side-offset:15.5rem]",
+          state === true && "lg:pl-62 lg:[--side-offset:15.5rem]",
+          state === null &&
+            "lg:[body:has([data-roof])_&]:pl-62 lg:[body:has([data-roof])_&]:[--side-offset:15.5rem]",
         )}
       >
         {children}
@@ -162,7 +166,7 @@ export function MenuButton({ className }: { className?: string }) {
       onClick={open}
       className={cn(
         "-ml-2.5 flex size-10 shrink-0 items-center justify-center text-ink",
-        state === null && "lg:hidden",
+        state === null && "lg:[body:has([data-roof])_&]:hidden",
         state === true && "lg:hidden",
         className,
       )}

@@ -29,7 +29,7 @@ export function TopBar() {
           className={cn(
             "mr-2 flex shrink-0 items-center gap-2 md:mr-6",
             "[body:has([data-roof])_&]:hidden",
-            side !== false && "lg:hidden",
+            side === true && "lg:hidden",
           )}
         >
           {/* 좁은 화면에서는 오른쪽 메뉴와 한 줄에 들어가도록 집 그림을 뺍니다. */}
