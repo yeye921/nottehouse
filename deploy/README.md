@@ -70,7 +70,7 @@
 | 비밀값 바꾸기 | `kubectl -n notteroom edit secret backend-dev` 후 `kubectl -n notteroom rollout restart deployment/backend-dev` |
 | 실결제 키로 바꾸기 | `backend-prod` 의 `TOSS_SECRET_KEY` 와 `front-prod` 의 `TOSS_CLIENT_KEY` 를 바꾸고 두 Deployment 를 다시 시작합니다 |
 
-배포 스크립트는 새 버전이 다 뜬 뒤 첫 화면, `/api/health`, `/api/products` 가 200 인지 확인합니다.
+배포 스크립트는 새 버전이 다 뜬 뒤 첫 화면, `/api/health`, `/api/products` 가 200 인지 확인합니다. 실패하면 그 deploy 작업 화면 아래쪽에 Pod 상태, 최근 이벤트, 로그 마지막 80줄을 적어 둡니다.
 
 ## 확인과 문제 해결
 

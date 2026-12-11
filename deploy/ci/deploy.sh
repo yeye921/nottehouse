@@ -25,6 +25,29 @@ check_http() {
   printf '%s HTTP %s\n' "$1" "$response"
 }
 
+# 배포가 실패하면 원인을 파이프라인 화면에 남깁니다. 권한이 아직 없으면 그 사실만 적고 넘어갑니다.
+show_failure() {
+  printf '\n===== 배포 실패: %s 서버 상태 =====\n' "$DEPLOY_ENV"
+  for app in backend front; do
+    selector="app=$app-$DEPLOY_ENV"
+    printf '\n--- %s Pod 상태 ---\n' "$app"
+    kubectl --namespace "$K8S_NAMESPACE" get pods --selector "$selector" 2>&1 || true
+    for pod in $(kubectl --namespace "$K8S_NAMESPACE" get pods --selector "$selector" \
+      --output 'jsonpath={.items[*].metadata.name}' 2>/dev/null); do
+      printf '\n--- %s 로그 (마지막 80줄) ---\n' "$pod"
+      kubectl --namespace "$K8S_NAMESPACE" logs "$pod" --tail=80 2>&1 || true
+      restarts=$(kubectl --namespace "$K8S_NAMESPACE" get pod "$pod" \
+        --output 'jsonpath={.status.containerStatuses[0].restartCount}' 2>/dev/null || printf 0)
+      if [ "${restarts:-0}" -gt 0 ]; then
+        printf '\n--- %s 죽기 직전 로그 (마지막 80줄) ---\n' "$pod"
+        kubectl --namespace "$K8S_NAMESPACE" logs "$pod" --previous --tail=80 2>&1 || true
+      fi
+    done
+  done
+  printf '\n--- 최근 이벤트 ---\n'
+  kubectl --namespace "$K8S_NAMESPACE" get events --sort-by=.lastTimestamp 2>&1 | tail -30 || true
+}
+
 backend_image=$(read_image backend.image)
 frontend_image=$(read_image frontend.image)
 nginx_manifest=deploy/k8s/$DEPLOY_ENV-nginx.yaml
@@ -54,10 +77,15 @@ kubectl --namespace "$K8S_NAMESPACE" apply --server-side --field-manager=nottero
   --dry-run=server -f "$nginx_manifest" -f "$rendered_manifest"
 kubectl --namespace "$K8S_NAMESPACE" apply --server-side --field-manager=notteroom-ci \
   -f "$nginx_manifest" -f "$rendered_manifest"
-kubectl --namespace "$K8S_NAMESPACE" rollout status "deployment/backend-$DEPLOY_ENV" --timeout=5m
-kubectl --namespace "$K8S_NAMESPACE" rollout status "deployment/front-$DEPLOY_ENV" --timeout=5m
 
 service="http://front-$DEPLOY_ENV.$K8S_NAMESPACE.svc.cluster.local"
-check_http "$service/"
-check_http "$service/api/health"
-check_http "$service/api/products"
+if ! {
+  kubectl --namespace "$K8S_NAMESPACE" rollout status "deployment/backend-$DEPLOY_ENV" --timeout=5m &&
+  kubectl --namespace "$K8S_NAMESPACE" rollout status "deployment/front-$DEPLOY_ENV" --timeout=5m &&
+  check_http "$service/" &&
+  check_http "$service/api/health" &&
+  check_http "$service/api/products"
+}; then
+  show_failure
+  exit 1
+fi
