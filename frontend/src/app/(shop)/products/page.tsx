@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FloorSkeleton, RoomGrid, roomClass } from "@/components/home/FloorSection";
 import { ProductCard } from "@/components/product/ProductCard";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { site } from "@/config/site";
@@ -11,15 +10,26 @@ export const metadata: Metadata = {
   title: `전체 상품 | ${site.brandName}`,
 };
 
+// 첫 화면의 층과 달리 칸 사이 선 없이 간격으로만 나눕니다.
+const gridClass = "grid grid-cols-2 lg:grid-cols-4";
+
 /** 전체 상품. 층 구분 없이 판매 중·품절 상품을 노출 순서대로 한 번에 보여줍니다. (P-01) */
 export default function ProductsPage() {
   return (
-    <main className="flex flex-1 flex-col">
-      <h1 className="px-4 pb-4 pt-6 text-xl font-semibold text-ink md:px-8 md:pb-5 md:pt-10">전체 상품</h1>
-      <Suspense fallback={<FloorSkeleton />}>
+    <main className="flex flex-1 flex-col pb-6 md:pb-10">
+      <Suspense fallback={<ProductsSkeleton />}>
         <ProductList />
       </Suspense>
     </main>
+  );
+}
+
+function Title({ count }: { count?: number }) {
+  return (
+    <h1 className="flex items-baseline gap-2 px-4 pb-1 pt-6 text-xl font-semibold text-ink md:px-8 md:pt-10">
+      전체 상품
+      {count !== undefined && <span className="text-sm font-normal text-sub">{count}개</span>}
+    </h1>
   );
 }
 
@@ -28,18 +38,20 @@ async function ProductList() {
 
   if (products.length === 0) {
     return (
-      <div className="border-t border-floorline">
+      <>
+        <Title count={0} />
         <StateMessage title="아직 등록된 상품이 없습니다." description="곧 새로운 상품으로 찾아뵙겠습니다." />
-      </div>
+      </>
     );
   }
 
   return (
-    <section aria-label="전체 상품" className="flex flex-1 flex-col">
-      <p className="border-t border-floorline px-4 py-3 text-xs text-sub md:px-8">{products.length}개</p>
-      <RoomGrid>
+    <>
+      <Title count={products.length} />
+      <ul className={gridClass}>
         {products.map((product) => (
-          <li key={product.id} className={roomClass}>
+          // 칸 선이 없어 품절 칸의 회색 바탕만 떠 보이므로 여기서는 바탕을 뺍니다. 사진과 글씨는 그대로 흐립니다.
+          <li key={product.id} className="*:bg-transparent">
             <ProductCard
               href={`/products/${product.id}`}
               name={product.name}
@@ -49,7 +61,24 @@ async function ProductList() {
             />
           </li>
         ))}
-      </RoomGrid>
-    </section>
+      </ul>
+    </>
+  );
+}
+
+function ProductsSkeleton() {
+  return (
+    <div role="status" aria-label="상품을 불러오는 중입니다">
+      <Title />
+      <ul aria-hidden className={gridClass}>
+        {Array.from({ length: 4 }, (_, index) => (
+          <li key={index} className="flex animate-pulse flex-col gap-3 p-4 pb-6 md:p-8 md:pb-10">
+            <div className="aspect-4/5 bg-surface" />
+            <div className="h-4 w-2/3 bg-surface" />
+            <div className="h-4 w-1/3 bg-surface" />
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
