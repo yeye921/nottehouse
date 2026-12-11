@@ -28,7 +28,7 @@ export function Roof() {
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
-        className="absolute inset-x-0 bottom-2.5 text-center font-display text-2xl leading-none tracking-tight text-white md:bottom-4.5 md:text-3xl"
+        className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center font-display text-xl leading-none tracking-tight text-white md:text-3xl"
       >
         {site.logoText}
       </Link>
