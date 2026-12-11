@@ -54,7 +54,7 @@ export function LoginForm() {
   return (
     <div className="flex flex-col gap-6">
       {socialError && (
-        <p role="alert" className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
+        <p role="alert" className="text-sm text-danger">
           {socialError}
         </p>
       )}

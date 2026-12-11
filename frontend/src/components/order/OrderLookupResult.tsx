@@ -110,7 +110,7 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
         )}
 
         {order.status === "SHIPPED" && order.courier && order.trackingNumber && (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-surface px-4 py-3">
+          <div className="flex items-center justify-between gap-3 border-y border-line py-3">
             <div className="min-w-0">
               <p className="text-xs text-sub">
                 {courierLabel[order.courier]}
@@ -122,7 +122,7 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
           </div>
         )}
         {order.status === "CANCEL_REQUESTED" && order.cancelReason && (
-          <p className="rounded-lg bg-surface px-4 py-3 text-sm text-ink">
+          <p className="text-sm text-sub">
             취소 사유: {cancelReasonLabel[order.cancelReason]}
             {order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""}
           </p>
