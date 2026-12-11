@@ -29,6 +29,8 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </div>
+      {/* 첫 화면에서만 집 아래에 땅을 깝니다. */}
+      <div aria-hidden className="hidden h-5 border-t border-outline bg-ground md:h-7 [body:has([data-roof])_&]:block" />
       <Footer />
       <Toaster />
     </ShopFrame>

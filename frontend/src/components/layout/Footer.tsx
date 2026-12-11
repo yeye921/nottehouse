@@ -15,8 +15,9 @@ export function Footer() {
   ];
 
   return (
-    // 땅은 선 하나로만 둡니다. 안쪽 글은 집의 벽과 같은 자리에서 시작하게 같은 틀을 씁니다.
-    <footer className="border-t border-outline bg-white">
+    // 안쪽 화면에서는 땅을 선 하나로만 둡니다. 첫 화면은 땅 띠가 따로 있어 선을 뺍니다.
+    // 안쪽 글은 집의 벽과 같은 자리에서 시작하게 같은 틀을 씁니다.
+    <footer className="border-t border-outline bg-white [body:has([data-roof])_&]:border-t-0">
       <div className="mx-auto w-full max-w-wide md:px-4 lg:px-6">
         <div className="flex flex-col gap-4 px-4 py-10 md:mx-[5%] md:px-8">
           <ul className="flex flex-wrap gap-x-4 gap-y-2">
