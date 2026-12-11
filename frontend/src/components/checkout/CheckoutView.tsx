@@ -99,8 +99,11 @@ export function CheckoutSkeleton() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <>
-      <SectionBand />
-      <section className="flex flex-col gap-4 py-6">
+      {/* 넓은 화면에서는 회색 띠 없이 여백으로만 나눕니다. */}
+      <div className="md:hidden">
+        <SectionBand />
+      </div>
+      <section className="flex flex-col gap-4 py-6 md:pt-8">
         <h2 className="text-base font-semibold text-ink">{title}</h2>
         {children}
       </section>
@@ -360,19 +363,21 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
     >
       <div className="flex flex-col md:col-span-2">
         <section className="flex flex-col gap-3 pb-6">
-          <h2 className="text-base font-semibold text-ink">
-            주문 상품 <span className="font-normal text-sub">{orderItems.length}</span>
+          <h2 className="flex flex-wrap items-baseline gap-x-2 text-base font-semibold text-ink">
+            <span>
+              주문 상품 <span className="font-normal text-sub">{orderItems.length}</span>
+            </span>
+            {excludedCount > 0 && (
+              <span role="status" className="text-xs font-normal text-sub">
+                · 구매할 수 없는 상품 {excludedCount}개는 제외했습니다
+              </span>
+            )}
           </h2>
-          {excludedCount > 0 && (
-            <p role="status" className="text-sm text-point">
-              지금 구매할 수 없는 상품 {excludedCount}개는 주문에서 제외했습니다.
-            </p>
-          )}
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line border-t border-ink">
             {orderItems.map((item) => (
               <li
                 key={`${item.productId}-${item.optionId}`}
-                className="flex gap-3 py-4 first:pt-1 last:pb-0"
+                className="flex gap-3 py-4 last:pb-0"
               >
                 <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                   {item.thumbnailUrl && (
@@ -488,7 +493,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
       <section
         aria-label="결제 금액"
         // 넓은 화면에서는 고정 머리말(높이 56px) 아래에 붙어 따라오고, 화면보다 길면 상자 안에서 스크롤됩니다.
-        className="flex flex-col gap-4 py-6 md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:rounded-lg md:border md:border-line md:bg-white md:p-5"
+        className="flex flex-col gap-4 py-6 md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto md:bg-paper md:p-5"
       >
         <h2 className="text-base font-semibold text-ink">결제 금액</h2>
         <dl className="flex flex-col gap-2.5 text-sm">
