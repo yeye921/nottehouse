@@ -18,7 +18,7 @@ export function ProductCard({ href, name, price, imageUrl, soldOut }: ProductCar
       href={href}
       className={cn("group block h-full p-4 pb-6 md:p-8 md:pb-10 lg:px-11", soldOut ? "text-mute" : "text-ink")}
     >
-      <div className="aspect-4/5 overflow-hidden bg-surface">
+      <div className="aspect-4/5 overflow-hidden rounded-lg bg-surface">
         <ProductImage
           src={imageUrl}
           alt={name}
@@ -47,7 +47,7 @@ export function ComingSoonCard({
 }) {
   return (
     <div className="h-full bg-white p-4 pb-6 text-ink md:p-8 md:pb-10 lg:px-11">
-      <div className="aspect-4/5 overflow-hidden bg-surface">
+      <div className="aspect-4/5 overflow-hidden rounded-lg bg-surface">
         <ProductImage src={image.src} alt={image.alt} className="h-full w-full" />
       </div>
       <p className="mt-3.5 break-keep text-sm md:mt-4">{name}</p>

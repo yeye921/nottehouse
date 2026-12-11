@@ -27,7 +27,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
     <li className="flex gap-3 py-5">
       <Link
         href={`/products/${item.productId}`}
-        className="h-25 w-20 shrink-0 overflow-hidden rounded-md bg-surface"
+        className="h-25 w-20 shrink-0 overflow-hidden rounded-lg bg-surface"
       >
         {item.thumbnailUrl && (
           <ProductImage

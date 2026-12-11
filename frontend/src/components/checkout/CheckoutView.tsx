@@ -379,7 +379,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
                 key={`${item.productId}-${item.optionId}`}
                 className="flex gap-3 py-4 last:pb-0"
               >
-                <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
+                <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
                   {item.thumbnailUrl && (
                     <ProductImage
                       src={imageUrl(item.thumbnailUrl)}

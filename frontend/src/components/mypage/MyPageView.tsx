@@ -177,7 +177,7 @@ function MyOrderRow({ order }: { order: MemberOrderSummary }) {
         </span>
       </div>
       <div className="flex gap-3">
-        <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
+        <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
           {order.thumbnailUrl && (
             <ProductImage
               src={imageUrl(order.thumbnailUrl)}

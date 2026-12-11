@@ -59,11 +59,11 @@
   --text-logo: 1.875rem;
   --text-logo--line-height: 1;
 
-  /* 모서리 둥글기. 집의 벽과 방처럼 각지게 두고, 버튼·입력칸만 아주 살짝 굴립니다. */
+  /* 모서리 둥글기. 버튼·입력칸(md)은 아주 살짝, 안내 상자·카드·상품 사진(lg)은 조금 더 굴립니다. */
   --radius-*: initial;
   --radius-sm: 0.125rem;
   --radius-md: 0.125rem;
-  --radius-lg: 0rem;
+  --radius-lg: 0.375rem;
   --radius-xl: 0rem;
   --radius-full: 9999px;
 
