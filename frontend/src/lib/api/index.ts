@@ -30,6 +30,7 @@ export {
   logout,
   signup,
   socialLoginUrl,
+  withdraw,
 } from "./auth";
 export { ApiError } from "./client";
 export { checkCart } from "./cart";
