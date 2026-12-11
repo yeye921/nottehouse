@@ -8,7 +8,7 @@ export function FloorSection({ floor }: { floor: Floor }) {
     <section id={floorId(floor.level)} className="flex scroll-mt-16 flex-col last:flex-1">
       {/* 층 바닥판. 층 사이를 선 하나가 아니라 얇은 판으로 두어 층이 쌓인 건물처럼 보이게 합니다. */}
       <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
-      <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4">
+      <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4 lg:px-11">
         <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
         {floor.name}
         <span className="ml-auto text-xs font-normal text-sub">
@@ -57,13 +57,13 @@ export function FloorSkeleton({ count = 4 }: { count?: number }) {
   return (
     <div role="status" aria-label="상품을 불러오는 중입니다">
       <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
-      <div className="px-4 py-3 md:px-8 md:py-4">
+      <div className="px-4 py-3 md:px-8 md:py-4 lg:px-11">
         <div className="h-6 w-24 animate-pulse bg-surface" />
       </div>
       <RoomGrid>
         {Array.from({ length: count }, (_, index) => (
           <li key={index} className={roomClass}>
-            <div className="flex animate-pulse flex-col gap-3 p-4 pb-6 md:p-8 md:pb-10">
+            <div className="flex animate-pulse flex-col gap-3 p-4 pb-6 md:p-8 md:pb-10 lg:px-11">
               <div className="h-4 w-10 bg-surface" />
               <div className="aspect-4/5 bg-surface" />
               <div className="h-4 w-2/3 bg-surface" />

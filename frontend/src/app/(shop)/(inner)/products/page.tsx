@@ -26,7 +26,7 @@ export default function ProductsPage() {
 
 function Title({ count }: { count?: number }) {
   return (
-    <h1 className="flex items-baseline gap-2 px-4 pb-1 pt-6 text-xl font-semibold text-ink md:px-8 md:pt-10">
+    <h1 className="flex items-baseline gap-2 px-4 pb-1 pt-6 text-xl font-semibold text-ink md:px-8 md:pt-10 lg:px-11">
       전체 상품
       {count !== undefined && <span className="text-sm font-normal text-sub">{count}개</span>}
     </h1>
@@ -71,7 +71,7 @@ function ProductsSkeleton() {
       <Title />
       <ul aria-hidden className={gridClass}>
         {Array.from({ length: 4 }, (_, index) => (
-          <li key={index} className="flex animate-pulse flex-col gap-3 p-4 pb-6 md:p-8 md:pb-10">
+          <li key={index} className="flex animate-pulse flex-col gap-3 p-4 pb-6 md:p-8 md:pb-10 lg:px-11">
             <div className="aspect-4/5 bg-surface" />
             <div className="h-4 w-2/3 bg-surface" />
             <div className="h-4 w-1/3 bg-surface" />
