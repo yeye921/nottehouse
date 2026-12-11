@@ -12,7 +12,7 @@ export default function HomePage() {
   return (
     <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
       <Roof />
-      <div className="mx-[5%] -mb-px flex-1 border-x border-outline bg-white">
+      <div className="eave-shade mx-[5%] -mb-px flex-1 border-x border-outline bg-white">
         <Suspense fallback={<House list={<FloorSkeleton />} />}>
           <HomeFloors />
         </Suspense>

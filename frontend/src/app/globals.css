@@ -93,3 +93,9 @@ body {
     display: none;
   }
 }
+
+/* 처마 아래 벽 맨 위에 떨어지는 옅은 그늘 */
+@utility eave-shade {
+  background-image: linear-gradient(rgb(0 0 0 / 0.09), rgb(0 0 0 / 0) 1rem);
+  background-repeat: no-repeat;
+}
