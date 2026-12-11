@@ -32,26 +32,29 @@ export function FloorRail({ floors }: { floors: RailFloor[] }) {
   }, [floors]);
 
   return (
-    <nav
-      aria-label="층 이동"
-      className={cn(
-        "fixed right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-0.5 rounded-full border border-line bg-white px-0.75 py-1.5 transition-opacity duration-300 lg:flex xl:right-8",
-        shown ? "opacity-100" : "pointer-events-none opacity-0",
-      )}
-    >
-      {floors.map((floor) => (
-        <Link
-          key={floor.id}
-          href={`#${floor.id}`}
-          aria-current={current === floor.id ? "location" : undefined}
-          className={cn(
-            "grid h-6 w-6.5 place-items-center text-xs tracking-[0.02em] transition-colors",
-            current === floor.id ? "font-bold text-ink" : "text-mute hover:text-sub",
-          )}
-        >
-          {floor.level}F
-        </Link>
-      ))}
-    </nav>
+    // 집 오른쪽 벽 바로 바깥에 세로 칸을 두고, 그 안에서 화면 가운데에 붙어 따라 내려옵니다.
+    <div className="pointer-events-none absolute inset-y-0 left-full hidden pl-4 lg:block xl:pl-6">
+      <nav
+        aria-label="층 이동"
+        className={cn(
+          "sticky top-1/2 flex -translate-y-1/2 flex-col rounded-full border border-line bg-white py-2 transition-opacity duration-300",
+          shown ? "pointer-events-auto opacity-100" : "opacity-0",
+        )}
+      >
+        {floors.map((floor) => (
+          <Link
+            key={floor.id}
+            href={`#${floor.id}`}
+            aria-current={current === floor.id ? "location" : undefined}
+            className={cn(
+              "grid h-7.5 w-10 place-items-center text-xs transition-colors",
+              current === floor.id ? "font-bold text-ink" : "text-mute hover:text-sub",
+            )}
+          >
+            {floor.level}F
+          </Link>
+        ))}
+      </nav>
+    </div>
   );
 }
