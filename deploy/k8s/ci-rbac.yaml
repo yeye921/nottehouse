@@ -26,6 +26,10 @@ rules:
     resources: [configmaps]
     resourceNames: [front-dev-nginx, front-prod-nginx]
     verbs: [get, patch]
+  # 배포가 실패하면 원인을 파이프라인 화면에 보여 주려고 Pod 상태·로그·이벤트를 읽습니다. 고치거나 지우지는 못합니다.
+  - apiGroups: [""]
+    resources: [pods, pods/log, events]
+    verbs: [get, list]
   # 이미지를 내려받을 Nexus 인증 값만 GitLab 이 갱신합니다. 다른 Secret 은 읽지도 못합니다.
   - apiGroups: [""]
     resources: [secrets]
