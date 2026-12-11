@@ -102,6 +102,22 @@ export async function mockLogout(): Promise<void> {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
+export async function mockWithdraw(password?: string): Promise<void> {
+  const loginId = window.localStorage.getItem(SESSION_KEY);
+  if (loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY)) {
+    window.localStorage.removeItem(SOCIAL_KEY);
+    window.localStorage.removeItem(SESSION_KEY);
+    return;
+  }
+  const members = loadMembers();
+  const member = members.find((item) => item.loginId === loginId);
+  if (!member) throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
+  if (!password) throw new ApiError(400, "PASSWORD_REQUIRED", "비밀번호를 입력해 주세요.");
+  if (member.password !== password) throw new ApiError(401, "PASSWORD_MISMATCH", "비밀번호가 맞지 않습니다.");
+  saveMembers(members.filter((item) => item !== member));
+  window.localStorage.removeItem(SESSION_KEY);
+}
+
 export async function mockGetMe(): Promise<MemberProfile> {
   const loginId = window.localStorage.getItem(SESSION_KEY);
   if (loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY)) {

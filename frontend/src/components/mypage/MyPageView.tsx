@@ -30,7 +30,7 @@ type State =
   | { status: "ready"; me: MemberProfile; orders: MemberOrderSummary[] }
   | { status: "error" };
 
-/** 마이페이지: 내 주문 목록과 로그아웃 (M-12) */
+/** 마이페이지: 내 주문 목록, 로그아웃, 탈퇴 진입 (M-12, M-13) */
 export function MyPageView() {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -155,6 +155,12 @@ export function MyPageView() {
           </ul>
         )}
       </section>
+
+      <div className="mt-10 flex justify-end border-t border-line pt-4">
+        <Link href="/mypage/withdraw" className="text-xs text-mute underline underline-offset-2 hover:text-sub">
+          회원 탈퇴
+        </Link>
+      </div>
     </div>
   );
 }

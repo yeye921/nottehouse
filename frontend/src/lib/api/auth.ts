@@ -9,6 +9,7 @@ import {
   mockLogin,
   mockLogout,
   mockSignup,
+  mockWithdraw,
 } from "./mock/auth";
 import type {
   Agreements,
@@ -48,6 +49,18 @@ export function findLoginId(name: string, email: string): Promise<FindIdResponse
 export function logout(): Promise<void> {
   if (env.useMock) return mockLogout();
   return request<void>("/api/auth/logout", { method: "POST" });
+}
+
+/**
+ * 회원 탈퇴. 아이디 회원은 비밀번호를 보내고, 카카오·네이버 회원은 보내지 않습니다.
+ * 성공하면 로그인도 함께 풀립니다. (M-13)
+ */
+export function withdraw(password?: string): Promise<void> {
+  if (env.useMock) return mockWithdraw(password);
+  return request<void>("/api/members/me", {
+    method: "DELETE",
+    body: password === undefined ? undefined : { password },
+  });
 }
 
 /** 로그인 상태. 로그인하지 않았으면 401 LOGIN_REQUIRED 로 실패합니다. */
