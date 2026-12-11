@@ -1,5 +1,5 @@
 import { ApiError } from "../client";
-import type { Agreements, CheckIdResponse, MemberMe, MemberProfile, SignupRequest, SocialPending } from "../types";
+import type { Agreements, CheckIdResponse, FindIdResponse, MemberMe, MemberProfile, SignupRequest, SocialPending } from "../types";
 
 // 회원 가입·로그인을 흉내 냅니다. (docs/api.md 회원 가입·회원 로그인)
 // 새로고침해도 로그인이 유지되도록 가입한 회원과 로그인 상태를 브라우저 저장소에 둡니다.
@@ -87,6 +87,15 @@ export async function mockLogin(loginId: string, password: string): Promise<Memb
     throw new ApiError(401, "LOGIN_FAILED", "아이디 또는 비밀번호가 맞지 않습니다.");
   }
   return startSession(member);
+}
+
+export async function mockFindId(name: string, email: string): Promise<FindIdResponse> {
+  const member = loadMembers().find(
+    (item) => item.email === email.trim().toLowerCase() && item.name === name.trim(),
+  );
+  if (!member) throw new ApiError(404, "MEMBER_NOT_FOUND", "일치하는 회원 정보가 없습니다.");
+  const id = member.loginId;
+  return { maskedLoginId: id.slice(0, 2) + "*".repeat(id.length - 3) + id.slice(-1) };
 }
 
 export async function mockLogout(): Promise<void> {

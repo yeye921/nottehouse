@@ -3,6 +3,7 @@ import { request } from "./client";
 import {
   mockCheckId,
   mockCompleteSocialSignup,
+  mockFindId,
   mockGetMe,
   mockGetSocialPending,
   mockLogin,
@@ -12,6 +13,7 @@ import {
 import type {
   Agreements,
   CheckIdResponse,
+  FindIdResponse,
   MemberMe,
   MemberProfile,
   SignupRequest,
@@ -35,6 +37,12 @@ export function signup(body: SignupRequest): Promise<MemberMe> {
 export function login(loginId: string, password: string): Promise<MemberMe> {
   if (env.useMock) return mockLogin(loginId, password);
   return request<MemberMe>("/api/auth/login", { method: "POST", body: { loginId, password } });
+}
+
+/** 아이디 찾기. 일치하는 회원이 없으면 404 MEMBER_NOT_FOUND 로 실패합니다. (M-06) */
+export function findLoginId(name: string, email: string): Promise<FindIdResponse> {
+  if (env.useMock) return mockFindId(name, email);
+  return request<FindIdResponse>("/api/auth/id/forgot", { method: "POST", body: { name, email } });
 }
 
 export function logout(): Promise<void> {
