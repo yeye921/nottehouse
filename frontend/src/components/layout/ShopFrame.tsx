@@ -5,8 +5,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Icon } from "@/components/ui/Icon";
 import { site } from "@/config/site";
 import { cn } from "@/lib/cn";
-import { useCartItems } from "@/lib/cart/store";
-import { useMe } from "@/lib/useMe";
 
 /**
  * 옆 메뉴의 상태. null 이면 손대지 않은 상태로, 넓은 화면에서는 열려 있고 좁은 화면에서는 닫혀 있습니다.
@@ -30,8 +28,6 @@ type ShopFrameProps = {
 /** 고객 화면의 틀. 왼쪽에 옆 메뉴를 두고, 넓은 화면에서는 메뉴 폭만큼 본문을 밉니다. */
 export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
   const [state, setState] = useState<MenuState>(null);
-  const me = useMe();
-  const cartCount = useCartItems()?.length ?? 0;
 
   // 넓은 화면에서 닫으면 닫힌 채로 두고, 좁은 화면에서는 원래(닫힘)로 돌립니다.
   const close = () => setState(isWide() ? false : null);
@@ -62,12 +58,12 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
       <aside
         aria-label="메뉴"
         className={cn(
-          "fixed inset-y-0 left-0 z-30 flex w-62 flex-col overflow-y-auto bg-ground px-6.5 pb-6.5 pt-4.5 text-ink transition-[translate,visibility] duration-300",
+          "fixed inset-y-0 left-0 z-30 flex w-62 flex-col overflow-y-auto bg-ground px-6.5 pb-6.5 text-ink transition-[translate,visibility] duration-300",
           state === null && "max-lg:invisible max-lg:-translate-x-full",
           state === false && "invisible -translate-x-full",
         )}
       >
-        <div className="-mr-1.5 flex h-8 items-center justify-between">
+        <div className="-mr-1.5 flex h-12 shrink-0 items-center justify-between md:h-14">
           <Link href="/" onClick={closeOnNarrow} className="font-display text-xl tracking-tight">
             {site.logoText}
           </Link>
@@ -81,7 +77,7 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
           </button>
         </div>
 
-        <nav className="mt-11 flex flex-col gap-1.5">
+        <nav className="mt-6 flex flex-col gap-1.5">
           <Link href="/" onClick={closeOnNarrow} className={menuTitleClass}>
             홈
           </Link>
@@ -99,24 +95,6 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
           </MenuGroup>
         </nav>
 
-        <div className="mt-auto pt-7">
-          <div className="flex flex-col gap-3 border-t border-floorline pt-6 text-sm">
-            <Link href={me ? "/mypage" : "/login"} onClick={closeOnNarrow}>
-              {me ? "마이페이지" : "로그인"}
-            </Link>
-            <Link href="/order-lookup" onClick={closeOnNarrow}>
-              주문 조회
-            </Link>
-            <Link href="/cart" onClick={closeOnNarrow} className="flex items-center gap-2">
-              장바구니
-              {cartCount > 0 && (
-                <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-ink px-1 text-xs leading-none text-white">
-                  {cartCount > 99 ? "99+" : cartCount}
-                </span>
-              )}
-            </Link>
-          </div>
-        </div>
       </aside>
 
       <div
