@@ -6,61 +6,83 @@ import { cn } from "@/lib/cn";
 import { HeaderNav } from "./HeaderNav";
 import { HouseMark } from "./HouseMark";
 import { Logo } from "./Logo";
-import { MenuButton } from "./ShopFrame";
+import { MenuButton, useSideMenuState } from "./ShopFrame";
 
-/** 화면 맨 위 줄. 왼쪽에 무료배송 안내, 오른쪽에 로그인·주문 조회·장바구니를 둡니다. */
+/**
+ * 화면 맨 위 줄. 메뉴 버튼과 로고, 무료배송 안내, 로그인·주문 조회·장바구니를 한 줄에 둡니다.
+ * 첫 화면은 지붕에 로고가 있어 로고를 빼고, 지붕이 지나가면 작은 머리말(ScrollHeader)이 대신 나옵니다.
+ * 다른 화면에서는 이 줄이 위에 붙어 있습니다.
+ */
 export function TopBar({ notice }: { notice: ReactNode }) {
+  const side = useSideMenuState();
   return (
-    <div className="mx-auto flex h-12 w-full max-w-wide items-center gap-1 px-4 md:h-14 lg:px-6">
-      <MenuButton />
-      <div className="min-w-0 flex-1 truncate text-xs text-sub md:text-sm">{notice}</div>
-      <HeaderNav />
+    <div
+      className={cn(
+        "sticky top-0 z-10 border-b border-line bg-paper",
+        // 첫 화면처럼 지붕([data-roof])이 있는 화면인지 CSS 로 가립니다. 주소를 읽지 않아 어느 화면이든 미리 그릴 수 있습니다.
+        "[body:has([data-roof])_&]:static [body:has([data-roof])_&]:border-transparent",
+      )}
+    >
+      <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-1 px-4 lg:px-6">
+        <MenuButton />
+        <div
+          className={cn(
+            "mr-6 flex shrink-0 items-center gap-2",
+            "[body:has([data-roof])_&]:hidden",
+            side !== false && "lg:hidden",
+          )}
+        >
+          <HouseMark />
+          <Logo />
+        </div>
+        <div
+          className={cn(
+            "min-w-0 flex-1 truncate text-xs text-sub md:text-sm",
+            // 좁은 화면에서는 로고와 안내가 함께 들어가지 않아 로고만 둡니다.
+            "max-md:invisible [body:has([data-roof])_&]:visible",
+          )}
+        >
+          {notice}
+        </div>
+        <HeaderNav />
+      </div>
     </div>
   );
 }
 
-/**
- * 로고 줄. 첫 화면은 지붕에 로고가 있어 따로 두지 않습니다.
- * 지붕이나 이 줄이 화면 밖으로 나가면 위에 붙는 작은 머리말이 대신 나옵니다.
- */
-export function BrandBar() {
+/** 첫 화면에서 지붕이 화면 밖으로 나가면 위에 붙는 작은 머리말 */
+export function ScrollHeader() {
   const pathname = usePathname();
-  const [passed, setPassed] = useState(false);
+  // 지붕을 지나친 화면의 주소. 다른 화면으로 가면 저절로 맞지 않게 되어 숨겨집니다.
+  const [passedOn, setPassedOn] = useState<string | null>(null);
+  const passed = passedOn === pathname;
 
   useEffect(() => {
-    const brand = document.querySelector("[data-brand]");
-    if (!brand) return;
-    const observer = new IntersectionObserver(([entry]) => setPassed(!entry.isIntersecting));
-    observer.observe(brand);
+    const roof = document.querySelector("[data-roof]");
+    if (!roof) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setPassedOn(entry.isIntersecting ? null : pathname),
+    );
+    observer.observe(roof);
     return () => observer.disconnect();
   }, [pathname]);
 
   return (
-    <>
-      {pathname !== "/" && (
-        <div data-brand className="border-b border-line">
-          <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-2 px-4 md:h-16 lg:px-6">
-            <HouseMark />
-            <Logo />
-          </div>
-        </div>
+    <header
+      aria-hidden={!passed}
+      className={cn(
+        "fixed left-(--side-offset) right-0 top-0 z-10 border-b border-line bg-white transition-[translate,left,visibility] duration-300",
+        !passed && "invisible -translate-y-full",
       )}
-      <header
-        aria-hidden={!passed}
-        className={cn(
-          "fixed left-(--side-offset) right-0 top-0 z-10 border-b border-line bg-white transition-[translate,left,visibility] duration-300",
-          !passed && "invisible -translate-y-full",
-        )}
-      >
-        <div className="mx-auto flex h-13 w-full max-w-wide items-center gap-2 px-4 md:h-15 lg:px-6">
-          <MenuButton />
-          <HouseMark />
-          <Logo />
-          <div className="ml-auto">
-            <HeaderNav />
-          </div>
+    >
+      <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-2 px-4 lg:px-6">
+        <MenuButton />
+        <HouseMark />
+        <Logo />
+        <div className="ml-auto">
+          <HeaderNav />
         </div>
-      </header>
-    </>
+      </div>
+    </header>
   );
 }

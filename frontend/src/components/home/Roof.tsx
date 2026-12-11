@@ -6,7 +6,7 @@ const CLOUD = "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a
 /** 첫 화면의 지붕. 로고가 지붕 위에 놓입니다. 화면 폭에 맞춰 늘어나도 선 굵기는 그대로입니다. */
 export function Roof() {
   return (
-    <div data-brand className="relative mt-2.5 h-28 md:h-57.5">
+    <div data-roof className="relative mt-2.5 h-28 md:h-57.5">
       <svg
         aria-hidden
         viewBox="0 0 1000 200"

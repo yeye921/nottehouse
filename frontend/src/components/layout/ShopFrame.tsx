@@ -148,6 +148,11 @@ function MenuGroup({
   );
 }
 
+/** 옆 메뉴가 열려 있는지. 넓은 화면에서 열려 있으면 머리말의 로고를 숨기는 데 씁니다. */
+export function useSideMenuState(): MenuState {
+  return useContext(SideMenuContext).state;
+}
+
 /** 옆 메뉴를 여는 버튼. 메뉴가 열려 있을 때는 자리만 남기지 않고 사라집니다. */
 export function MenuButton({ className }: { className?: string }) {
   const { state, open } = useContext(SideMenuContext);
