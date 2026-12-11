@@ -8,8 +8,8 @@ export function FloorSection({ floor }: { floor: Floor }) {
     <section id={floorId(floor.level)} className="flex scroll-mt-16 flex-col last:flex-1">
       {/* 층 바닥판. 층 사이를 선 하나가 아니라 얇은 판으로 두어 층이 쌓인 건물처럼 보이게 합니다. */}
       <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
-      <h2 className="flex items-baseline gap-2 px-4 py-3 text-base font-semibold tracking-[-0.02em] text-ink md:px-8 md:py-4 md:text-lg">
-        <span className="text-sm font-medium tracking-normal text-sub">{floor.level}F</span>
+      <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4">
+        <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
         {floor.name}
         <span className="ml-auto text-xs font-normal text-sub">
           {floor.products.length + floor.comingSoon.length}
