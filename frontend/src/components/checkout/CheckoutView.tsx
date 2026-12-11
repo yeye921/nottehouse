@@ -364,7 +364,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
             주문 상품 <span className="font-normal text-sub">{orderItems.length}</span>
           </h2>
           {excludedCount > 0 && (
-            <p role="status" className="rounded-md bg-surface px-4 py-3 text-sm text-ink">
+            <p role="status" className="text-sm text-point">
               지금 구매할 수 없는 상품 {excludedCount}개는 주문에서 제외했습니다.
             </p>
           )}

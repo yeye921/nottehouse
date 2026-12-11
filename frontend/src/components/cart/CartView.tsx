@@ -118,7 +118,7 @@ export function CartView() {
     <div className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-10">
       <div className="md:col-span-2">
         {hasUnavailable && (
-          <p role="status" className="mb-2 rounded-lg bg-surface px-4 py-3 text-sm text-ink">
+          <p role="status" className="mb-2 text-sm text-point">
             지금 구매할 수 없는 상품이 있습니다. 해당 상품은 합계에서 제외했습니다.
           </p>
         )}
