@@ -51,8 +51,11 @@
 
    | 묻는 값 | 들어가는 곳 |
    | --- | --- |
-   | DB 비밀번호, 토스 시크릿 키, S3 접근 키·비밀 키, 첫 관리자 아이디·비밀번호 | `backend-dev` Secret |
+   | DB 비밀번호, 토스 시크릿 키, S3 접근 키·비밀 키, 첫 관리자 아이디·비밀번호, 카카오·네이버 로그인 키 | `backend-dev` Secret |
    | 토스 클라이언트 키 | `front-dev` Secret |
+
+   - 카카오·네이버 키는 개발 서버에 개발 앱(notteroom-dev) 키를, 운영 서버에 운영 앱(notteroom) 키를 넣습니다.
+   - 이미 만든 Secret 의 값은 바꾸지 않습니다. 나중에 생긴 항목(카카오·네이버 키)이 빠져 있으면 그것만 물어서 더하고 백엔드를 다시 켭니다. 그래서 다시 실행해도 됩니다.
 
 5. haproxy 에 주소를 추가합니다. 도메인 → 노드의 NodePort. 헬스 체크는 `GET /healthz` 가 200 인지 봅니다. `X-Forwarded-For` 와 `X-Forwarded-Proto: https` 를 넘겨야 합니다(요청 횟수 제한과 로그인 쿠키에 씁니다). cell_sports 의 `deploy/dev/README.md` "HAProxy 연결"과 같은 방식입니다.
 6. GitLab 의 **Build → Pipelines** 에서 main 파이프라인을 한 번 실행합니다.
