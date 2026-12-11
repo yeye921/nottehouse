@@ -1,73 +1,104 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { CurationSlider } from "@/components/home/CurationSlider";
-import { FeaturedCards } from "@/components/home/FeaturedCards";
-import { ProductCard } from "@/components/product/ProductCard";
-import { ProductGrid, ProductGridSkeleton } from "@/components/product/ProductGrid";
+import { FloorRail } from "@/components/home/FloorRail";
+import { FloorSection, FloorSkeleton } from "@/components/home/FloorSection";
+import { Roof } from "@/components/home/Roof";
+import { Footer } from "@/components/layout/Footer";
+import { TopBar } from "@/components/layout/Header";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { curationSlides } from "@/content/curation";
-import { featuredCards, featuredSection } from "@/content/featured";
-import { getProducts } from "@/lib/api";
-import { imageUrl } from "@/lib/image";
+import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
 
+/**
+ * 첫 화면. 지붕 아래 흰 벽 안에 다락(추천 상품)과 층별 상품이 놓입니다. (P-01, P-06)
+ * 벽은 꼬리말까지 이어지고, 상품이 적어 화면이 남으면 마지막 층의 방이 늘어나 채웁니다.
+ */
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-16 pt-2 md:pb-24 md:pt-4">
-      <CurationSlider slides={curationSlides} />
-      <Suspense fallback={<AllProducts list={<ProductGridSkeleton />} />}>
-        <HomeProducts />
-      </Suspense>
-    </main>
+    <>
+      <TopBar home />
+      <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
+        <Roof />
+        <div className="relative mx-[5%] flex flex-1 flex-col border-x border-outline bg-white">
+          {/* 처마 밑 그늘. 지붕이 벽보다 앞에 있는 것처럼 보이게 합니다. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-linear-to-b from-black/6 to-transparent"
+          />
+          <Suspense fallback={<House list={<FloorSkeleton />} />}>
+            <HomeFloors />
+          </Suspense>
+        </div>
+      </main>
+      <Footer ground />
+    </>
   );
 }
 
-/** 큰 카드와 전체 상품이 같은 상품 목록을 쓰므로 한 번만 불러옵니다. */
-async function HomeProducts() {
-  const { products } = await getProducts();
+async function HomeFloors() {
+  const floors = await getFloors();
 
-  if (products.length === 0) {
+  if (floors.length === 0) {
     return (
-      <AllProducts
+      <House
         list={
-          <StateMessage
-            title="아직 등록된 상품이 없습니다."
-            description="곧 새로운 상품으로 찾아뵙겠습니다."
-          />
+          <div className="border-t border-floorline">
+            <StateMessage
+              title="아직 등록된 상품이 없습니다."
+              description="곧 새로운 상품으로 찾아뵙겠습니다."
+            />
+          </div>
         }
       />
     );
   }
 
   return (
-    <>
-      <FeaturedCards {...featuredSection} cards={featuredCards} products={products} />
-      <AllProducts
-        list={
-          <ProductGrid>
-            {products.map((product) => (
-              <li key={product.id}>
-                <ProductCard
-                  href={`/products/${product.id}`}
-                  name={product.name}
-                  price={product.price}
-                  imageUrl={imageUrl(product.thumbnailUrl)}
-                  soldOut={product.status === "SOLD_OUT"}
-                />
-              </li>
-            ))}
-          </ProductGrid>
-        }
-      />
-    </>
+    <House
+      floors={floors}
+      list={floors.map((floor) => (
+        <FloorSection key={floor.level} floor={floor} />
+      ))}
+    />
   );
 }
 
-function AllProducts({ list }: { list: React.ReactNode }) {
+/** 지붕 바로 아래의 층 메뉴 줄, 다락, 층 목록 */
+function House({
+  floors = [],
+  list,
+}: {
+  floors?: Floor[];
+  list: React.ReactNode;
+}) {
   return (
-    <section id="products" className="mt-16 scroll-mt-24 md:mt-28">
-      <h2 className="mb-6 text-xl font-semibold tracking-[-0.03em] text-ink md:mb-8 md:text-2xl">
-        전체 상품
-      </h2>
-      {list}
-    </section>
+    <>
+      <nav
+        aria-label="층별 상품"
+        className="flex justify-center gap-5 px-4 py-3 text-sm md:gap-11 md:py-4.5"
+      >
+        <Link href="/products">전체</Link>
+        {floors.map((floor) => (
+          <Link key={floor.level} href={`#${floorId(floor.level)}`}>
+            {floor.name}
+          </Link>
+        ))}
+      </nav>
+      <div className="border-t border-floorline">
+        <CurationSlider slides={curationSlides} />
+      </div>
+      <div id={STORE_ID} className="flex flex-1 scroll-mt-14 flex-col">
+        {list}
+      </div>
+      {floors.length > 0 && (
+        <FloorRail
+          floors={floors.map((floor) => ({
+            id: floorId(floor.level),
+            level: floor.level,
+          }))}
+        />
+      )}
+    </>
   );
 }

@@ -15,7 +15,7 @@ const AUTOPLAY_MS = 6000;
 /** 손가락을 이만큼(px) 넘게 밀면 다음·이전 장으로 넘깁니다. */
 const SWIPE_PX = 40;
 
-/** 첫 화면 위쪽의 큐레이션 슬라이드. 손가락으로 밀거나 버튼으로 넘깁니다. */
+/** 첫 화면 지붕 바로 아래(다락)의 큐레이션 슬라이드. 손가락으로 밀거나 버튼으로 넘깁니다. */
 export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -83,9 +83,9 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
               aria-roledescription="slide"
               aria-label={`${index + 1} / ${count}`}
               aria-hidden={index !== current}
-              className="grid w-full shrink-0 md:grid-cols-[5fr_6fr] md:items-center md:gap-14"
+              className="grid w-full shrink-0 gap-4.5 p-4 pb-7 md:grid-cols-[6fr_5fr] md:items-center md:gap-14 md:p-10"
             >
-              <div className="aspect-4/5 overflow-hidden rounded-xl bg-surface md:order-last md:aspect-5/4">
+              <div className="aspect-4/3 overflow-hidden bg-surface md:aspect-16/10">
                 {/* 고정된 사진 몇 장이라 next/image 최적화 없이 그대로 씁니다. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -97,20 +97,20 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <div className="flex flex-col items-start pt-6 md:pl-6 md:pt-0">
-                <p className="text-xs font-medium tracking-widest text-point">
+              <div className="flex flex-col items-start">
+                <p className="text-xs font-semibold tracking-[0.14em] text-sub">
                   {slide.eyebrow}
                 </p>
-                <h2 className="mt-3 whitespace-pre-line text-2xl font-semibold tracking-[-0.03em] text-ink md:text-3xl">
+                <h2 className="mt-1.5 whitespace-pre-line text-xl font-semibold tracking-[-0.03em] text-ink md:text-3xl">
                   {slide.title}
                 </h2>
-                <p className="mt-3 whitespace-pre-line text-sm text-sub">
+                <p className="mt-2 whitespace-pre-line text-xs text-sub md:text-sm">
                   {slide.description}
                 </p>
                 <Link
                   href={slide.href}
                   tabIndex={index === current ? undefined : -1}
-                  className="mt-6 rounded-md bg-ink px-6 py-3 text-sm text-white hover:bg-ink-soft"
+                  className="mt-3.5 rounded-sm bg-ink px-5 py-2.5 text-sm text-white hover:bg-ink-soft"
                 >
                   {slide.linkLabel}
                 </Link>
@@ -121,7 +121,7 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
       </div>
 
       {count > 1 && (
-        <div className="relative z-10 mt-6 flex items-center gap-3 md:ml-6 md:-mt-12 md:w-[calc(5/11*100%-3.5rem)]">
+        <div className="flex items-center justify-center gap-3 pb-6">
           <ArrowButton
             label="이전 슬라이드"
             onClick={() => goTo(current - 1)}

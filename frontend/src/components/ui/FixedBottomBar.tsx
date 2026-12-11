@@ -16,7 +16,7 @@ export function FixedBottomBar({ children, mobileOnly, innerClassName }: FixedBo
       <div aria-hidden className={cn("h-24", mobileOnly && "md:hidden")} />
       <div
         className={cn(
-          "fixed inset-x-0 bottom-0 z-20 border-t border-line bg-paper px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3",
+          "fixed left-(--side-offset) right-0 bottom-0 z-20 border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3",
           mobileOnly && "md:hidden",
         )}
       >

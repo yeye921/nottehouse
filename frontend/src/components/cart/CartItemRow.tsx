@@ -55,7 +55,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
         </div>
 
         {reason ? (
-          <p className="text-xs text-danger">{unavailableText[reason]}</p>
+          <p className="text-xs text-sub">{unavailableText[reason]}</p>
         ) : (
           <div className="flex items-center justify-between">
             <QuantityStepper

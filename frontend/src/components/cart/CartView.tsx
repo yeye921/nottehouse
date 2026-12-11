@@ -100,7 +100,6 @@ export function CartView() {
   if (!data) return <CartSkeleton />;
   const refreshing = current === null;
 
-  const hasUnavailable = data.items.some((item) => !item.available);
   const canOrder = data.items.some((item) => item.available);
 
   const orderButton =
@@ -117,15 +116,11 @@ export function CartView() {
   return (
     <div className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-10">
       <div className="md:col-span-2">
-        {hasUnavailable && (
-          <p role="status" className="mb-2 rounded-lg bg-surface px-4 py-3 text-sm text-ink">
-            지금 구매할 수 없는 상품이 있습니다. 해당 상품은 합계에서 제외했습니다.
-          </p>
-        )}
         <p className="text-sm text-sub">
           상품 <span className="font-semibold text-ink">{data.items.length}</span>개
         </p>
-        <ul className={cn("divide-y divide-line", refreshing && "opacity-50")}>
+        {/* 목록 시작은 진한 선 하나로 잡습니다. 품절 안내는 각 상품 줄에만 둡니다. */}
+        <ul className={cn("mt-3 divide-y divide-line border-t border-ink", refreshing && "opacity-50")}>
           {data.items.map((item) => (
             <CartItemRow
               key={`${item.productId}-${item.optionId}`}
@@ -144,7 +139,7 @@ export function CartView() {
       <section
         aria-label="결제 예정 금액"
         className={cn(
-          "flex flex-col gap-4 py-6 md:sticky md:top-20 md:rounded-lg md:border md:border-line md:bg-white md:p-5",
+          "flex flex-col gap-4 py-6 md:sticky md:top-20 md:bg-paper md:p-5",
           refreshing && "opacity-50",
         )}
       >
