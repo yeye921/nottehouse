@@ -7,7 +7,7 @@ export function Logo() {
     <Link
       href="/"
       aria-label={`${site.brandName} 첫 화면`}
-      className="font-display text-xl tracking-tight text-ink md:text-2xl"
+      className="font-display text-lg leading-none tracking-tight text-ink md:text-xl"
     >
       {site.logoText}
     </Link>
