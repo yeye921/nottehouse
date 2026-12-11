@@ -6,12 +6,12 @@ const CLOUD = "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a
 /**
  * 첫 화면의 지붕. 색으로 채운 삼각형에 가는 먹선을 두르고 로고를 흰색으로 올립니다.
  * 양 끝은 뾰족하게 모으지 않고 세로로 잘라 두께를 주고, 그 높이만큼 아래에 진한 띠를 둡니다.
- * 폭은 바깥벽과 같게 두어(좌우 5%) 처마가 벽 밖으로 나오지 않습니다.
+ * 처마는 벽 밖으로 조금만(좌우 2%) 내어 집처럼 보이되 삐져나와 보이지 않게 합니다.
  * 화면 폭에 맞춰 늘어나도 선 굵기는 그대로입니다(non-scaling-stroke).
  */
 export function Roof() {
   return (
-    <div data-roof className="relative mx-[5%] mt-4 h-22 md:mt-6 md:h-37.5">
+    <div data-roof className="relative mx-[3%] mt-4 h-19 md:mt-6 md:h-32">
       <svg
         aria-hidden
         viewBox="0 0 1000 150"
@@ -27,12 +27,12 @@ export function Roof() {
         {/* 처마 밑면. 지붕 끝을 세로로 자른 두께만큼 진한 띠를 둡니다. */}
         <polygon points="0,137 1000,137 1000,149 0,149" vectorEffect="non-scaling-stroke" className="fill-point-strong" />
       </svg>
-      <Cloud className="-top-3 -left-[4%] w-12 md:top-1 md:-left-[2%] md:w-26" />
-      <Cloud className="top-0 -right-[4%] w-8 md:top-5 md:-right-[2%] md:w-18" />
+      <Cloud className="-top-3 -left-[2%] w-12 md:top-1 md:left-0 md:w-26" />
+      <Cloud className="top-0 -right-[2%] w-8 md:top-5 md:right-0 md:w-18" />
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
-        className="absolute inset-x-0 top-[56%] -translate-y-1/2 text-center font-display text-xl leading-none tracking-tight text-white md:text-3xl"
+        className="absolute inset-x-0 top-[56%] -translate-y-1/2 text-center font-display text-lg leading-none tracking-tight text-white md:text-2xl"
       >
         {site.logoText}
       </Link>
