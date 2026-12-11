@@ -17,7 +17,6 @@
   --color-line: #e5e5e5; /* 테두리·구분선, 방과 방 사이 */
   --color-floorline: #c8c8c8; /* 층과 층 사이 */
   --color-outline: #a8a8a8; /* 집 바깥벽, 땅 선, 구름 선 */
-  --color-ground: #ebebeb; /* 첫 화면 집 아래 땅 */
   --color-surface: #f0f0f0; /* 사진 자리·옅은 배경 */
   --color-dim: #f5f5f5; /* 품절인 방 */
   --color-danger: #d93025; /* 오류 */
