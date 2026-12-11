@@ -2,21 +2,21 @@ import { ComingSoonCard, ProductCard } from "@/components/product/ProductCard";
 import { imageUrl } from "@/lib/image";
 import { floorId, type Floor } from "@/lib/floors";
 
-/** 집의 한 층. 이름표 줄 아래에 상품이 방처럼 한 칸씩 놓입니다. 모바일 2칸, 넓은 화면 4칸 */
+/** 집의 한 층. 이름표 줄 아래에 상품이 한 칸씩 놓입니다. 모바일 2칸, 넓은 화면 4칸 */
 export function FloorSection({ floor }: { floor: Floor }) {
   return (
     <section id={floorId(floor.level)} className="flex scroll-mt-16 flex-col last:flex-1">
       {/* 층 바닥판. 층 사이를 선 하나가 아니라 얇은 판으로 두어 층이 쌓인 건물처럼 보이게 합니다. */}
       <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
       <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4">
-        <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
+        <span className="text-xs font-medium text-sub">{floor.level}F</span>
         {floor.name}
         <span className="ml-auto text-xs font-normal text-sub">
           {floor.products.length + floor.comingSoon.length}
         </span>
       </h2>
       <RoomGrid>
-        {floor.products.map((product, index) => (
+        {floor.products.map((product) => (
           <li key={product.id} className={roomClass}>
             <ProductCard
               href={`/products/${product.id}`}
@@ -24,17 +24,14 @@ export function FloorSection({ floor }: { floor: Floor }) {
               price={product.price}
               imageUrl={imageUrl(product.thumbnailUrl)}
               soldOut={product.status === "SOLD_OUT"}
-              roomNumber={floor.level * 100 + index + 1}
-              label={floor.name}
             />
           </li>
         ))}
-        {floor.comingSoon.map((item, index) => (
+        {floor.comingSoon.map((item) => (
           <li key={item.name} className={roomClass}>
             <ComingSoonCard
               name={item.name}
               image={item.image}
-              roomNumber={floor.level * 100 + floor.products.length + index + 1}
             />
           </li>
         ))}

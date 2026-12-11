@@ -4,7 +4,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { HeaderNav } from "./HeaderNav";
-import { HouseMark } from "./HouseMark";
 import { Logo } from "./Logo";
 import { MenuButton, useSideMenuState } from "./ShopFrame";
 
@@ -32,10 +31,6 @@ export function TopBar() {
             side && "lg:hidden",
           )}
         >
-          {/* 좁은 화면에서는 오른쪽 메뉴와 한 줄에 들어가도록 집 그림을 뺍니다. */}
-          <span className="max-md:hidden">
-            <HouseMark />
-          </span>
           <Logo />
         </div>
         <div className="flex-1" />
@@ -75,7 +70,6 @@ export function ScrollHeader() {
         <MenuButton />
         {/* 넓은 화면에서 옆 메뉴가 열려 있으면 거기에 로고가 있으니 여기서는 뺍니다. */}
         <div className={cn("flex items-center gap-2", side && "lg:hidden")}>
-          <HouseMark />
           <Logo />
         </div>
         <div className="ml-auto">

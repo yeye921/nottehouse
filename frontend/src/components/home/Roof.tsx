@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 
-const CLOUD =
-  "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a12.5,12.5 0 0 1 -2,25 z";
-
 /**
  * 첫 화면의 지붕. 리틀 하우스 램프와 같은 재질로 만든 렌더 이미지(public/roof.png, 4000×500, 투명 배경)를 씁니다.
  * 이미지 안에서 지붕은 x 30~3969, y 41~417 에 있고 그 아래는 그림자입니다. 지붕 양 끝이 바깥벽(좌우 5%)과 맞도록
@@ -14,7 +11,7 @@ const CLOUD =
 export function Roof() {
   return (
     <div data-roof className="relative z-10 mt-6 w-[90%] self-center md:mt-8">
-      {/* 벽 밖으로 나오는 이미지 가장자리만 좌우로 잘라 냅니다. 구름은 이 바깥에 있어 잘리지 않습니다. */}
+      {/* 벽 밖으로 나오는 이미지 가장자리를 좌우로 잘라 냅니다. */}
       <div className="overflow-x-clip">
         {/* eslint-disable-next-line @next/next/no-img-element -- 정적 그림이라 최적화를 거치지 않습니다. */}
         <img
@@ -24,8 +21,6 @@ export function Roof() {
           className="pointer-events-none block w-[101.55%] max-w-none select-none [margin:-1.041%_0_-2.107%_-0.762%]"
         />
       </div>
-      <Cloud className="-top-3 -left-[4%] w-12 md:-top-1 md:-left-[2%] md:w-26" />
-      <Cloud className="-top-1 -right-[4%] w-8 md:top-3 md:-right-[2%] md:w-18" />
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
@@ -34,19 +29,5 @@ export function Roof() {
         {site.logoText}
       </Link>
     </div>
-  );
-}
-
-function Cloud({ className }: { className: string }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 120 60"
-      className={`absolute overflow-visible fill-white stroke-outline ${className}`}
-      strokeWidth="1.5"
-      strokeLinejoin="round"
-    >
-      <path d={CLOUD} vectorEffect="non-scaling-stroke" />
-    </svg>
   );
 }

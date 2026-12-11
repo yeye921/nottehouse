@@ -1,5 +1,4 @@
 import { Footer } from "@/components/layout/Footer";
-import { HouseMark } from "@/components/layout/HouseMark";
 import { Logo } from "@/components/layout/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { StateMessage } from "@/components/ui/StateMessage";
@@ -10,7 +9,6 @@ export default function NotFoundPage() {
     <>
       <header className="border-b border-line">
         <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-2 px-4 md:h-16 lg:px-6">
-          <HouseMark />
           <Logo />
         </div>
       </header>
