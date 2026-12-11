@@ -1,7 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { FloorNav, StoreLink } from "@/components/layout/FloorNav";
 import { Footer } from "@/components/layout/Footer";
-import { ScrollHeader, TopBar } from "@/components/layout/Header";
+import { ScrollHeader } from "@/components/layout/Header";
 import { ShopFrame } from "@/components/layout/ShopFrame";
 import { Toaster } from "@/components/ui/Toast";
 import { floorId, getFloors } from "@/lib/floors";
@@ -16,19 +16,11 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
         </Suspense>
       }
     >
-      <TopBar />
       <Suspense>
         <ScrollHeader />
       </Suspense>
-      {/*
-        집 안의 흰 벽. 첫 화면은 지붕과 벽을 스스로 그리므로([data-roof]) 이 틀을 없는 것처럼 둡니다.
-        벽 위치는 첫 화면과 같게(좁은 화면 포함) 두어 화면을 옮겨도 벽이 같은 자리에 있습니다.
-      */}
-      <div className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6 [body:has([data-roof])_&]:contents">
-        <div className="-mb-px mx-[5%] flex flex-1 flex-col border-x border-outline bg-white [body:has([data-roof])_&]:contents">
-          {children}
-        </div>
-      </div>
+      {/* 머리말 줄과 벽은 첫 화면(page.tsx)과 안쪽 화면((inner)/layout.tsx)이 각자 그립니다. */}
+      {children}
       <Footer />
       <Toaster />
     </ShopFrame>
@@ -40,7 +32,11 @@ async function FloorLinks() {
   const floors = await getFloors().catch(() => []);
   return (
     <FloorNav
-      floors={floors.map((floor) => ({ id: floorId(floor.level), name: floor.name, level: floor.level }))}
+      floors={floors.map((floor) => ({
+        id: floorId(floor.level),
+        name: floor.name,
+        level: floor.level,
+      }))}
     />
   );
 }

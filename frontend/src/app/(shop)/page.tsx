@@ -4,6 +4,7 @@ import { CurationSlider } from "@/components/home/CurationSlider";
 import { FloorRail } from "@/components/home/FloorRail";
 import { FloorSection, FloorSkeleton } from "@/components/home/FloorSection";
 import { Roof } from "@/components/home/Roof";
+import { TopBar } from "@/components/layout/Header";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { curationSlides } from "@/content/curation";
 import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
@@ -14,16 +15,22 @@ import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
  */
 export default function HomePage() {
   return (
-    <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
-      <Roof />
-      <div className="relative mx-[5%] flex flex-1 flex-col border-x border-outline bg-white">
-        {/* 처마 밑 그늘. 지붕이 벽보다 앞에 있는 것처럼 보이게 합니다. */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-linear-to-b from-black/6 to-transparent" />
-        <Suspense fallback={<House list={<FloorSkeleton />} />}>
-          <HomeFloors />
-        </Suspense>
-      </div>
-    </main>
+    <>
+      <TopBar home />
+      <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
+        <Roof />
+        <div className="relative mx-[5%] flex flex-1 flex-col border-x border-outline bg-white">
+          {/* 처마 밑 그늘. 지붕이 벽보다 앞에 있는 것처럼 보이게 합니다. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-linear-to-b from-black/6 to-transparent"
+          />
+          <Suspense fallback={<House list={<FloorSkeleton />} />}>
+            <HomeFloors />
+          </Suspense>
+        </div>
+      </main>
+    </>
   );
 }
 
@@ -56,10 +63,19 @@ async function HomeFloors() {
 }
 
 /** 지붕 바로 아래의 층 메뉴 줄, 다락, 층 목록 */
-function House({ floors = [], list }: { floors?: Floor[]; list: React.ReactNode }) {
+function House({
+  floors = [],
+  list,
+}: {
+  floors?: Floor[];
+  list: React.ReactNode;
+}) {
   return (
     <>
-      <nav aria-label="층별 상품" className="flex justify-center gap-5 px-4 py-3 text-sm md:gap-11 md:py-4.5">
+      <nav
+        aria-label="층별 상품"
+        className="flex justify-center gap-5 px-4 py-3 text-sm md:gap-11 md:py-4.5"
+      >
         <Link href="/products">전체</Link>
         {floors.map((floor) => (
           <Link key={floor.level} href={`#${floorId(floor.level)}`}>
@@ -74,7 +90,12 @@ function House({ floors = [], list }: { floors?: Floor[]; list: React.ReactNode 
         {list}
       </div>
       {floors.length > 0 && (
-        <FloorRail floors={floors.map((floor) => ({ id: floorId(floor.level), level: floor.level }))} />
+        <FloorRail
+          floors={floors.map((floor) => ({
+            id: floorId(floor.level),
+            level: floor.level,
+          }))}
+        />
       )}
     </>
   );

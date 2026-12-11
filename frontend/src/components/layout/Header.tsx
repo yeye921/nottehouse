@@ -12,14 +12,12 @@ import { MenuButton, useSideMenuState } from "./ShopFrame";
  * 첫 화면은 지붕에 로고가 있어 로고를 빼고, 지붕이 지나가면 작은 머리말(ScrollHeader)이 대신 나옵니다.
  * 다른 화면에서는 이 줄이 위에 붙어 있습니다.
  */
-export function TopBar() {
+export function TopBar({ home = false }: { home?: boolean }) {
   const side = useSideMenuState();
   return (
     <div
       className={cn(
-        "sticky top-0 z-10 border-b border-line bg-white",
-        // 첫 화면처럼 지붕([data-roof])이 있는 화면인지 CSS 로 가립니다. 주소를 읽지 않아 어느 화면이든 미리 그릴 수 있습니다.
-        "[body:has([data-roof])_&]:static [body:has([data-roof])_&]:border-transparent [body:has([data-roof])_&]:bg-transparent",
+        home ? "relative z-10" : "sticky top-0 z-10 border-b border-line bg-white",
       )}
     >
       <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-1 px-4 lg:px-6">
@@ -27,7 +25,7 @@ export function TopBar() {
         <div
           className={cn(
             "mr-2 flex shrink-0 items-center gap-2 md:mr-6",
-            "[body:has([data-roof])_&]:hidden",
+            home && "hidden",
             side && "lg:hidden",
           )}
         >
