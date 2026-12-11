@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CurationSlider } from "@/components/home/CurationSlider";
+import { FloorRail } from "@/components/home/FloorRail";
 import { FloorSection, FloorSkeleton } from "@/components/home/FloorSection";
 import { Roof } from "@/components/home/Roof";
 import { StateMessage } from "@/components/ui/StateMessage";
@@ -72,6 +73,9 @@ function House({ floors = [], list }: { floors?: Floor[]; list: React.ReactNode 
       <div id={STORE_ID} className="flex flex-1 scroll-mt-14 flex-col">
         {list}
       </div>
+      {floors.length > 0 && (
+        <FloorRail floors={floors.map((floor) => ({ id: floorId(floor.level), level: floor.level }))} />
+      )}
     </>
   );
 }
