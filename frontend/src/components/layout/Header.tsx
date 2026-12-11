@@ -27,12 +27,15 @@ export function TopBar() {
         <MenuButton />
         <div
           className={cn(
-            "mr-6 flex shrink-0 items-center gap-2",
+            "mr-2 flex shrink-0 items-center gap-2 md:mr-6",
             "[body:has([data-roof])_&]:hidden",
             side !== false && "lg:hidden",
           )}
         >
-          <HouseMark />
+          {/* 좁은 화면에서는 오른쪽 메뉴와 한 줄에 들어가도록 집 그림을 뺍니다. */}
+          <span className="max-md:hidden">
+            <HouseMark />
+          </span>
           <Logo />
         </div>
         <div className="flex-1" />
