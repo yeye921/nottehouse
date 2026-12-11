@@ -23,7 +23,7 @@ export type CurationSlide = {
 export const curationSlides: CurationSlide[] = [
   {
     eyebrow: "무드등",
-    title: "리틀 하우스 램프",
+    title: "미니 하우스 무드등",
     description: "모던 블랙 · 스카이 · 테라코타 · 세이지",
     linkLabel: "상품 보기",
     href: "/#store",
