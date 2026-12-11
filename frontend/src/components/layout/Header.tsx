@@ -48,6 +48,7 @@ export function TopBar() {
 /** 첫 화면에서 지붕이 화면 밖으로 나가면 위에 붙는 작은 머리말 */
 export function ScrollHeader() {
   const pathname = usePathname();
+  const side = useSideMenuState();
   // 지붕을 지나친 화면의 주소. 다른 화면으로 가면 저절로 맞지 않게 되어 숨겨집니다.
   const [passedOn, setPassedOn] = useState<string | null>(null);
   const passed = passedOn === pathname;
@@ -72,8 +73,11 @@ export function ScrollHeader() {
     >
       <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-2 px-4 lg:px-6">
         <MenuButton />
-        <HouseMark />
-        <Logo />
+        {/* 넓은 화면에서 옆 메뉴가 열려 있으면 거기에 로고가 있으니 여기서는 뺍니다. 이 머리말은 옆 메뉴가 기본으로 열리는 첫 화면에서만 나옵니다. */}
+        <div className={cn("flex items-center gap-2", side !== false && "lg:hidden")}>
+          <HouseMark />
+          <Logo />
+        </div>
         <div className="ml-auto">
           <HeaderNav />
         </div>
