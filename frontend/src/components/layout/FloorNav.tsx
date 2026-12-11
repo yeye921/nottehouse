@@ -9,7 +9,7 @@ import { subLinkClass } from "./ShopFrame";
 export type FloorLink = { id: string; name: string; level: number };
 
 /** 옆 메뉴의 스토어 항목. 첫 화면에서는 지금 보고 있는 층을 진하게 표시합니다. */
-export function FloorNav({ floors, storeId }: { floors: FloorLink[]; storeId: string }) {
+export function FloorNav({ floors }: { floors: FloorLink[] }) {
   const pathname = usePathname();
   const [current, setCurrent] = useState<string | null>(null);
 
@@ -33,7 +33,13 @@ export function FloorNav({ floors, storeId }: { floors: FloorLink[]; storeId: st
 
   return (
     <>
-      <StoreLink storeId={storeId} />
+      <Link
+        href={STORE_HREF}
+        aria-current={pathname === STORE_HREF ? "page" : undefined}
+        className={cn(subLinkClass, pathname === STORE_HREF && "font-semibold text-ink")}
+      >
+        전체
+      </Link>
       {floors.map((floor) => (
         <Link
           key={floor.id}
@@ -49,10 +55,13 @@ export function FloorNav({ floors, storeId }: { floors: FloorLink[]; storeId: st
   );
 }
 
+/** 전체 상품 화면 주소 */
+const STORE_HREF = "/products";
+
 /** "전체"만 있는 메뉴. 층 목록을 받아 오는 동안 대신 보여줍니다. 주소를 읽지 않아 어느 화면에서나 미리 그릴 수 있습니다. */
-export function StoreLink({ storeId }: { storeId: string }) {
+export function StoreLink() {
   return (
-    <Link href={`/#${storeId}`} className={subLinkClass}>
+    <Link href={STORE_HREF} className={subLinkClass}>
       전체
     </Link>
   );

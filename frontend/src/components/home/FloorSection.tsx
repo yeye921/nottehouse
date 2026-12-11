@@ -41,10 +41,10 @@ export function FloorSection({ floor }: { floor: Floor }) {
 }
 
 // 층의 마지막 방 오른쪽에는 선을 두지 않아, 방이 모자란 층의 빈 자리가 칸으로 나뉘어 보이지 않습니다.
-const roomClass = "border-b border-r border-line last:border-r-0";
+export const roomClass = "border-b border-r border-line last:border-r-0";
 
 /** 맨 오른쪽 선과 마지막 줄의 아래 선은 벽·층 선과 겹치지 않게 밖으로 밀어 숨깁니다. */
-function RoomGrid({ children }: { children: React.ReactNode }) {
+export function RoomGrid({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-1 flex-col overflow-hidden border-t border-line">
       <ul className="-mb-px -mr-px grid flex-1 grid-cols-2 lg:grid-cols-4">{children}</ul>

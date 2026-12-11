@@ -59,7 +59,7 @@ function House({ floors = [], list }: { floors?: Floor[]; list: React.ReactNode 
   return (
     <>
       <nav aria-label="층별 상품" className="flex justify-center gap-5 px-4 py-3 text-sm md:gap-11 md:py-4.5">
-        <Link href={`#${STORE_ID}`}>전체</Link>
+        <Link href="/products">전체</Link>
         {floors.map((floor) => (
           <Link key={floor.level} href={`#${floorId(floor.level)}`}>
             {floor.name}
