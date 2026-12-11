@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 
-export function Footer() {
+/** ground: 첫 화면처럼 집이 땅 위에 서 있는 화면이면 위에 땅 선을 긋습니다. 다른 화면은 선 없이 둡니다. */
+export function Footer({ ground = false }: { ground?: boolean }) {
   const { business } = site;
   const rows = [
     ["상호", business.companyName],
@@ -15,8 +16,8 @@ export function Footer() {
   ];
 
   return (
-    // 땅은 선 하나로만 둡니다. 안쪽 글은 집의 벽과 같은 자리에서 시작하게 같은 틀을 씁니다.
-    <footer className="border-t border-outline bg-white">
+    // 안쪽 글은 집의 벽과 같은 자리에서 시작하게 같은 틀을 씁니다.
+    <footer className={`bg-white ${ground ? "border-t border-outline" : ""}`}>
       <div className="mx-auto w-full max-w-wide md:px-4 lg:px-6">
         <div className="flex flex-col gap-4 px-4 py-10 md:mx-[5%] md:px-8">
           <ul className="flex flex-wrap gap-x-4 gap-y-2">

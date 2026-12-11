@@ -4,6 +4,7 @@ import { CurationSlider } from "@/components/home/CurationSlider";
 import { FloorRail } from "@/components/home/FloorRail";
 import { FloorSection, FloorSkeleton } from "@/components/home/FloorSection";
 import { Roof } from "@/components/home/Roof";
+import { Footer } from "@/components/layout/Footer";
 import { TopBar } from "@/components/layout/Header";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { curationSlides } from "@/content/curation";
@@ -30,6 +31,7 @@ export default function HomePage() {
           </Suspense>
         </div>
       </main>
+      <Footer ground />
     </>
   );
 }

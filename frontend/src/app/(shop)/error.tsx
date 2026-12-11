@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Footer } from "@/components/layout/Footer";
 import { TopBar } from "@/components/layout/Header";
 import { Wall } from "@/components/layout/Wall";
 import { Button } from "@/components/ui/Button";
@@ -34,6 +35,7 @@ export default function ErrorPage({
           />
         </main>
       </Wall>
+      <Footer />
     </>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Footer } from "@/components/layout/Footer";
 import { TopBar } from "@/components/layout/Header";
 import { Wall } from "@/components/layout/Wall";
 
@@ -8,6 +9,7 @@ export default function InnerLayout({ children }: { children: ReactNode }) {
     <>
       <TopBar />
       <Wall>{children}</Wall>
+      <Footer />
     </>
   );
 }
