@@ -1,8 +1,12 @@
 import type { NextConfig } from "next";
+import { HTML_LIMITED_BOT_UA_RE_STRING } from "next/dist/shared/lib/router/utils/is-bot";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // 링크 미리보기 수집기에는 미리보기 정보(og:image 등)를 페이지 머리에 바로 넣어 보냅니다.
+  // Next 기본 목록에 카카오톡(kakaotalk-scrap)이 없어 더합니다. 네이버(Yeti)는 기본 목록에 있습니다.
+  htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE_STRING}|kakaotalk-scrap`, "i"),
   // 서버에 올리는 이미지에는 실행에 필요한 파일만 담습니다. (deploy/frontend.Dockerfile)
   output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   turbopack: {
