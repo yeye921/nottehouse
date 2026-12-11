@@ -33,7 +33,7 @@ export function ProductCard({ href, name, price, imageUrl, soldOut, roomNumber, 
           )}
         />
       </div>
-      <p className="mt-3.5 text-sm md:mt-4.5 md:text-base">{name}</p>
+      <p className="mt-3.5 break-keep text-sm md:mt-4.5 md:text-base">{name}</p>
       <p className={cn("mt-0.5 text-sm md:text-base", soldOut ? "font-medium" : "font-semibold")}>
         {formatPrice(price)}
       </p>
@@ -57,7 +57,7 @@ export function ComingSoonCard({
       <div className="aspect-4/5 overflow-hidden bg-surface">
         <ProductImage src={image.src} alt={image.alt} className="h-full w-full" />
       </div>
-      <p className="mt-3.5 text-sm md:mt-4.5 md:text-base">{name}</p>
+      <p className="mt-3.5 break-keep text-sm md:mt-4.5 md:text-base">{name}</p>
       <p className="mt-0.5 text-sm text-sub md:text-base">오픈 예정</p>
     </div>
   );
