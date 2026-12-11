@@ -50,8 +50,7 @@ async function ProductList() {
       <Title count={products.length} />
       <ul className={gridClass}>
         {products.map((product) => (
-          // 칸 선이 없어 품절 칸의 회색 바탕만 떠 보이므로 여기서는 바탕을 뺍니다. 사진과 글씨는 그대로 흐립니다.
-          <li key={product.id} className="*:bg-transparent">
+          <li key={product.id}>
             <ProductCard
               href={`/products/${product.id}`}
               name={product.name}
