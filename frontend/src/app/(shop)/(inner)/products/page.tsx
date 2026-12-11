@@ -52,6 +52,7 @@ async function ProductList() {
         {products.map((product) => (
           <li key={product.id}>
             <ProductCard
+              productId={product.id}
               href={`/products/${product.id}`}
               name={product.name}
               price={product.price}

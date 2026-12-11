@@ -102,8 +102,20 @@ export async function mockLogout(): Promise<void> {
   window.localStorage.removeItem(SESSION_KEY);
 }
 
+/** 가짜 데이터의 로그인 회원 열쇠. 로그인하지 않았으면 401 LOGIN_REQUIRED 로 실패합니다. */
+export function mockSessionKey(): string {
+  const loginId = window.localStorage.getItem(SESSION_KEY);
+  const social = loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY);
+  if (!social && !loadMembers().some((item) => item.loginId === loginId)) {
+    throw new ApiError(401, "LOGIN_REQUIRED", "로그인이 필요합니다.");
+  }
+  return loginId as string;
+}
+
 export async function mockWithdraw(password?: string): Promise<void> {
   const loginId = window.localStorage.getItem(SESSION_KEY);
+  // 탈퇴하면 찜 목록도 지웁니다. (M-13, M-14)
+  if (loginId) window.localStorage.removeItem(`notteroom.mock.wishlist.${loginId}`);
   if (loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY)) {
     window.localStorage.removeItem(SOCIAL_KEY);
     window.localStorage.removeItem(SESSION_KEY);

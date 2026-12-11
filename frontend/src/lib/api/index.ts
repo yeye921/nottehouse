@@ -46,4 +46,5 @@ export {
 export { confirmPayment } from "./payments";
 export { getProduct, getProducts } from "./products";
 export { getShippingSetting } from "./settings";
+export { addWishlist, getWishlist, removeWishlist } from "./wishlist";
 export type * from "./types";
