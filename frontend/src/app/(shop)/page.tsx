@@ -7,12 +7,17 @@ import { StateMessage } from "@/components/ui/StateMessage";
 import { curationSlides } from "@/content/curation";
 import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
 
-/** 첫 화면. 지붕 아래 흰 벽 안에 다락(추천 상품)과 층별 상품이 놓입니다. (P-01, P-06) */
+/**
+ * 첫 화면. 지붕 아래 흰 벽 안에 다락(추천 상품)과 층별 상품이 놓입니다. (P-01, P-06)
+ * 벽은 꼬리말까지 이어지고, 상품이 적어 화면이 남으면 마지막 층의 방이 늘어나 채웁니다.
+ */
 export default function HomePage() {
   return (
     <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
       <Roof />
-      <div className="mx-[5%] -mb-px flex-1 border-x border-outline bg-white">
+      <div className="relative mx-[5%] flex flex-1 flex-col border-x border-outline bg-white">
+        {/* 처마 밑 그늘. 지붕이 벽보다 앞에 있는 것처럼 보이게 합니다. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-linear-to-b from-black/6 to-transparent" />
         <Suspense fallback={<House list={<FloorSkeleton />} />}>
           <HomeFloors />
         </Suspense>
@@ -64,7 +69,7 @@ function House({ floors = [], list }: { floors?: Floor[]; list: React.ReactNode 
       <div className="border-t border-floorline">
         <CurationSlider slides={curationSlides} />
       </div>
-      <div id={STORE_ID} className="scroll-mt-14 border-b border-floorline">
+      <div id={STORE_ID} className="flex flex-1 scroll-mt-14 flex-col">
         {list}
       </div>
     </>

@@ -5,7 +5,9 @@ import { floorId, type Floor } from "@/lib/floors";
 /** 집의 한 층. 이름표 줄 아래에 상품이 방처럼 한 칸씩 놓입니다. 모바일 2칸, 넓은 화면 4칸 */
 export function FloorSection({ floor }: { floor: Floor }) {
   return (
-    <section id={floorId(floor.level)} className="scroll-mt-16 border-t border-floorline">
+    <section id={floorId(floor.level)} className="flex scroll-mt-16 flex-col last:flex-1">
+      {/* 층 바닥판. 층 사이를 선 하나가 아니라 얇은 판으로 두어 층이 쌓인 건물처럼 보이게 합니다. */}
+      <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
       <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4">
         <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
         {floor.name}
@@ -47,8 +49,8 @@ const roomClass = "border-b border-r border-line last:border-r-0";
 /** 맨 오른쪽 선과 마지막 줄의 아래 선은 벽·층 선과 겹치지 않게 밖으로 밀어 숨깁니다. */
 function RoomGrid({ children }: { children: React.ReactNode }) {
   return (
-    <div className="overflow-hidden border-t border-line">
-      <ul className="-mb-px -mr-px grid grid-cols-2 lg:grid-cols-4">{children}</ul>
+    <div className="flex flex-1 flex-col overflow-hidden border-t border-line">
+      <ul className="-mb-px -mr-px grid flex-1 grid-cols-2 lg:grid-cols-4">{children}</ul>
     </div>
   );
 }
@@ -56,7 +58,8 @@ function RoomGrid({ children }: { children: React.ReactNode }) {
 /** 상품 목록을 불러오는 동안 보여주는 빈 층 */
 export function FloorSkeleton({ count = 4 }: { count?: number }) {
   return (
-    <div role="status" aria-label="상품을 불러오는 중입니다" className="border-t border-floorline">
+    <div role="status" aria-label="상품을 불러오는 중입니다">
+      <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
       <div className="px-4 py-3 md:px-8 md:py-4">
         <div className="h-6 w-24 animate-pulse bg-surface" />
       </div>
