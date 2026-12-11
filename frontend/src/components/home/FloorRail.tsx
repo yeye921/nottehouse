@@ -7,7 +7,7 @@ import { cn } from "@/lib/cn";
 type RailFloor = { id: string; level: number };
 
 /**
- * 첫 화면 오른쪽의 층 표시. 층 목록이 화면에 들어오면 나타나고, 지금 보고 있는 층을 진하게 표시합니다.
+ * 첫 화면 오른쪽의 층 표시(엘리베이터 버튼 모양). 층 목록이 화면에 들어오면 나타나고, 지금 보고 있는 층을 진하게 표시합니다.
  * 옆 메뉴가 기본으로 닫혀 있어 지금 어느 층인지 알려 주는 용도입니다. 넓은 화면에서만 보입니다.
  */
 export function FloorRail({ floors }: { floors: RailFloor[] }) {
@@ -35,7 +35,7 @@ export function FloorRail({ floors }: { floors: RailFloor[] }) {
     <nav
       aria-label="층 이동"
       className={cn(
-        "fixed right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-3.5 transition-opacity duration-300 lg:flex xl:right-8",
+        "fixed right-5 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-0.5 rounded-full border border-line bg-white px-0.75 py-1.5 transition-opacity duration-300 lg:flex xl:right-8",
         shown ? "opacity-100" : "pointer-events-none opacity-0",
       )}
     >
@@ -45,8 +45,8 @@ export function FloorRail({ floors }: { floors: RailFloor[] }) {
           href={`#${floor.id}`}
           aria-current={current === floor.id ? "location" : undefined}
           className={cn(
-            "text-right text-xs font-semibold tracking-[0.04em] transition-colors",
-            current === floor.id ? "text-ink" : "text-mute hover:text-sub",
+            "grid h-6 w-6.5 place-items-center text-xs tracking-[0.02em] transition-colors",
+            current === floor.id ? "font-bold text-ink" : "text-mute hover:text-sub",
           )}
         >
           {floor.level}F
