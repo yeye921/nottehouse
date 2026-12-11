@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { floorPlan, restFloorName } from "@/content/floors";
+import { floorPlan, restFloorName, type ComingSoonItem } from "@/content/floors";
 import { getProducts, type ProductSummary } from "@/lib/api";
 
 export type Floor = {
@@ -7,6 +7,7 @@ export type Floor = {
   level: number;
   name: string;
   products: ProductSummary[];
+  comingSoon: ComingSoonItem[];
 };
 
 /** 화면에서 층으로 건너뛸 때 쓰는 id */
@@ -24,9 +25,14 @@ export function buildFloors(products: ProductSummary[]): Floor[] {
     ...floorPlan.map((plan) => ({
       name: plan.name,
       products: plan.productIds.flatMap((id) => products.find((product) => product.id === id) ?? []),
+      comingSoon: plan.comingSoon ?? [],
     })),
-    { name: restFloorName, products: products.filter((product) => !assigned.has(product.id)) },
-  ].filter((group) => group.products.length > 0);
+    {
+      name: restFloorName,
+      products: products.filter((product) => !assigned.has(product.id)),
+      comingSoon: [],
+    },
+  ].filter((group) => group.products.length + group.comingSoon.length > 0);
 
   return groups.map((group, index) => ({ ...group, level: groups.length - index }));
 }

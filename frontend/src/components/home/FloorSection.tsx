@@ -1,4 +1,4 @@
-import { ProductCard } from "@/components/product/ProductCard";
+import { ComingSoonCard, ProductCard } from "@/components/product/ProductCard";
 import { imageUrl } from "@/lib/image";
 import { floorId, type Floor } from "@/lib/floors";
 
@@ -9,7 +9,9 @@ export function FloorSection({ floor }: { floor: Floor }) {
       <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4">
         <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
         {floor.name}
-        <span className="ml-auto text-xs font-normal text-sub">{floor.products.length}</span>
+        <span className="ml-auto text-xs font-normal text-sub">
+          {floor.products.length + floor.comingSoon.length}
+        </span>
       </h2>
       <RoomGrid>
         {floor.products.map((product, index) => (
@@ -22,6 +24,15 @@ export function FloorSection({ floor }: { floor: Floor }) {
               soldOut={product.status === "SOLD_OUT"}
               roomNumber={floor.level * 100 + index + 1}
               label={floor.name}
+            />
+          </li>
+        ))}
+        {floor.comingSoon.map((item, index) => (
+          <li key={item.name} className={roomClass}>
+            <ComingSoonCard
+              name={item.name}
+              image={item.image}
+              roomNumber={floor.level * 100 + floor.products.length + index + 1}
             />
           </li>
         ))}
