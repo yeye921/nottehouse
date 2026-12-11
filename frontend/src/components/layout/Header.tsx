@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { HeaderNav } from "./HeaderNav";
 import { HouseMark } from "./HouseMark";
@@ -9,11 +9,11 @@ import { Logo } from "./Logo";
 import { MenuButton, useSideMenuState } from "./ShopFrame";
 
 /**
- * 화면 맨 위 줄. 메뉴 버튼과 로고, 무료배송 안내, 로그인·주문 조회·장바구니를 한 줄에 둡니다.
+ * 화면 맨 위 줄. 메뉴 버튼과 로고, 로그인·주문 조회·장바구니를 한 줄에 둡니다.
  * 첫 화면은 지붕에 로고가 있어 로고를 빼고, 지붕이 지나가면 작은 머리말(ScrollHeader)이 대신 나옵니다.
  * 다른 화면에서는 이 줄이 위에 붙어 있습니다.
  */
-export function TopBar({ notice }: { notice: ReactNode }) {
+export function TopBar() {
   const side = useSideMenuState();
   return (
     <div
@@ -35,15 +35,7 @@ export function TopBar({ notice }: { notice: ReactNode }) {
           <HouseMark />
           <Logo />
         </div>
-        <div
-          className={cn(
-            "min-w-0 flex-1 truncate text-xs text-sub md:text-sm",
-            // 좁은 화면에서는 로고와 안내가 함께 들어가지 않아 로고만 둡니다.
-            "max-md:invisible [body:has([data-roof])_&]:visible",
-          )}
-        >
-          {notice}
-        </div>
+        <div className="flex-1" />
         <HeaderNav />
       </div>
     </div>

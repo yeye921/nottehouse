@@ -11,19 +11,18 @@ import { floorId, getFloors, STORE_ID } from "@/lib/floors";
 export default function ShopLayout({ children }: { children: ReactNode }) {
   return (
     <ShopFrame
+      notice={
+        <Suspense>
+          <FreeShippingBar />
+        </Suspense>
+      }
       floorLinks={
         <Suspense fallback={<StoreLink storeId={STORE_ID} />}>
           <FloorLinks />
         </Suspense>
       }
     >
-      <TopBar
-        notice={
-          <Suspense>
-            <FreeShippingBar />
-          </Suspense>
-        }
-      />
+      <TopBar />
       <Suspense>
         <ScrollHeader />
       </Suspense>
