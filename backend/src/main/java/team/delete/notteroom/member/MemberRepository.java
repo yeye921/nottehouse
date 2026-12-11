@@ -16,4 +16,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
 	Optional<Member> findByProviderAndProviderUserIdAndWithdrawnAtIsNull(Member.Provider provider,
 			String providerUserId);
+
+	boolean existsByIdAndWithdrawnAtIsNull(Long id);
 }

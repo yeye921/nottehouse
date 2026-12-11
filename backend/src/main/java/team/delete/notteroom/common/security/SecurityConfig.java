@@ -21,6 +21,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
@@ -31,6 +32,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import team.delete.notteroom.common.error.ErrorResponse;
+import team.delete.notteroom.member.MemberRepository;
+import team.delete.notteroom.member.WithdrawnMemberFilter;
 import tools.jackson.databind.ObjectMapper;
 
 /**
@@ -46,7 +49,7 @@ public class SecurityConfig {
 	private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
 	@Bean
-	SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper json,
+	SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper json, MemberRepository members,
 			@Value("${notteroom.rate-limit.per-minute}") int rateLimitPerMinute) throws Exception {
 		// CSRF 토큰은 관리자 API의 쓰기 요청에만 요구합니다. 고객 API는 세션 쿠키가 SameSite=Lax 라서
 		// 다른 사이트에서 보낸 POST 에 쿠키가 실리지 않습니다. (docs/api.md 회원 공통)
@@ -58,6 +61,7 @@ public class SecurityConfig {
 				.addFilterBefore(new RateLimitFilter(rateLimitPerMinute, json, Clock.systemUTC()), CsrfFilter.class)
 				.csrf(csrf -> csrf.spa().requireCsrfProtectionMatcher(adminWrite))
 				.addFilterAfter(new CsrfCookieFilter(), CsrfFilter.class)
+				.addFilterBefore(new WithdrawnMemberFilter(members), AuthorizationFilter.class)
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers(HttpMethod.POST, "/api/admin/login", "/api/admin/logout").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/admin/csrf").permitAll()
