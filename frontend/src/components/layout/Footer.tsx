@@ -15,7 +15,7 @@ export function Footer() {
   ];
 
   return (
-    <footer className="border-t border-line bg-paper">
+    <footer className="border-t border-outline bg-ground">
       <div className="mx-auto flex max-w-page flex-col gap-4 px-4 py-10">
         <ul className="flex flex-wrap gap-x-4 gap-y-2">
           {site.policyLinks.map((link) => (
