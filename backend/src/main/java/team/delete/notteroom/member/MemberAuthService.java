@@ -168,6 +168,32 @@ public class MemberAuthService {
 		}
 	}
 
+	/**
+	 * 회원 탈퇴 (M-13). 아이디 회원은 비밀번호를 다시 확인합니다. 틀린 횟수는 로그인과 같이 세고 잠급니다.
+	 * 실패 횟수는 예외를 던져도 저장되어야 하므로 ApiException 으로는 되돌리지 않습니다.
+	 */
+	@Transactional(noRollbackFor = ApiException.class)
+	public void withdraw(long memberId, String password) {
+		Member member = members.findById(memberId)
+				.filter(found -> !found.isWithdrawn())
+				.orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_REQUIRED", "로그인이 필요합니다."));
+		OffsetDateTime now = OffsetDateTime.now();
+		if (member.getProvider() == Member.Provider.ID) {
+			if (password == null || password.isEmpty()) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "PASSWORD_REQUIRED", "비밀번호를 입력해 주세요.");
+			}
+			if (member.isLocked(now)) {
+				throw locked();
+			}
+			if (!passwordEncoder.matches(password, member.getPasswordHash())) {
+				member.recordFailure(now, MAX_FAILURES, LOCK_DURATION);
+				throw member.isLocked(now) ? locked()
+						: new ApiException(HttpStatus.UNAUTHORIZED, "PASSWORD_MISMATCH", "비밀번호가 맞지 않습니다.");
+			}
+		}
+		member.withdraw(now);
+	}
+
 	/** 세션에 담긴 회원 번호로 회원을 찾습니다. 탈퇴했으면 비어 있습니다. */
 	@Transactional(readOnly = true)
 	public Optional<Member> findActive(long memberId) {

@@ -87,6 +87,19 @@ public class Member {
 		lockedUntil = null;
 	}
 
+	/** 개인정보 칸을 모두 비우고 탈퇴 시각만 남깁니다. 같은 아이디·이메일·소셜 계정으로 다시 가입할 수 있게 됩니다. (M-13) */
+	void withdraw(OffsetDateTime now) {
+		loginId = null;
+		passwordHash = null;
+		name = null;
+		phone = null;
+		email = null;
+		providerUserId = null;
+		failedLoginCount = 0;
+		lockedUntil = null;
+		withdrawnAt = now;
+	}
+
 	boolean isWithdrawn() {
 		return withdrawnAt != null;
 	}
