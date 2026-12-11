@@ -12,14 +12,14 @@
   --color-paper: #ffffff; /* 화면 바탕. 흰색 */
   --color-ink: #1c1c1c; /* 본문 글씨, 주요 버튼, 지붕 선 */
   --color-ink-soft: #3a3a38; /* 주요 버튼에 올렸을 때 */
-  --color-sub: #72726e; /* 보조 글씨 */
-  --color-mute: #a3a3a0; /* 비활성·안내 글씨 */
-  --color-line: #e4e4e0; /* 테두리·구분선, 방과 방 사이 */
-  --color-floorline: #c4c4c0; /* 층과 층 사이 */
-  --color-outline: #a9a9a5; /* 집 바깥벽, 땅 선, 구름 선 */
-  --color-surface: #efefec; /* 사진 자리·옅은 배경 */
-  --color-ground: #e9e9e6; /* 땅(꼬리말)과 옆 메뉴 바탕 */
-  --color-dim: #f2f2f0; /* 품절인 방 */
+  --color-sub: #737373; /* 보조 글씨 */
+  --color-mute: #a3a3a3; /* 비활성·안내 글씨 */
+  --color-line: #e5e5e5; /* 테두리·구분선, 방과 방 사이 */
+  --color-floorline: #c8c8c8; /* 층과 층 사이 */
+  --color-outline: #a8a8a8; /* 집 바깥벽, 땅 선, 구름 선 */
+  --color-surface: #f0f0f0; /* 사진 자리·옅은 배경 */
+  --color-ground: #f4f4f4; /* 옆 메뉴 바탕. 흰 바탕 옆에서 누렇게 보이지 않게 색기 없는 회색 */
+  --color-dim: #f5f5f5; /* 품절인 방 */
   --color-danger: #d93025; /* 오류 */
 
   /*
