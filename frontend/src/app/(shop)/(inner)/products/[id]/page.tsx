@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ProductDetailSkeleton } from "@/components/product/ProductDetailSkeleton";
@@ -5,9 +6,37 @@ import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductImage } from "@/components/product/ProductImage";
 import { ProductInfoNotice } from "@/components/product/ProductInfoNotice";
 import { ProductPurchasePanel } from "@/components/product/ProductPurchasePanel";
+import { site } from "@/config/site";
 import { ApiError, getProduct, type ProductDetail } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
 import { imageUrl } from "@/lib/image";
+
+/** 상품 링크를 카카오톡 등에 붙이면 상품 이름과 대표 사진이 보이게 합니다. 상품을 못 찾으면 사이트 기본값을 씁니다. */
+export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const productId = Number(id);
+  if (!Number.isInteger(productId) || productId < 1) return {};
+  try {
+    const product = await getProduct(productId);
+    const title = `${product.name} | ${site.brandName}`;
+    const description = `${formatPrice(product.price)} · ${product.description}`.slice(0, 120);
+    const image = product.mainImages[0];
+    return {
+      title,
+      description,
+      openGraph: {
+        type: "website",
+        siteName: site.brandName,
+        title: product.name,
+        description,
+        locale: "ko_KR",
+        ...(image && { images: [{ url: imageUrl(image), alt: product.name }] }),
+      },
+    };
+  } catch {
+    return {};
+  }
+}
 
 export default function ProductPage({ params }: PageProps<"/products/[id]">) {
   return (
