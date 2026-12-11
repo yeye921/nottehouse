@@ -18,9 +18,9 @@ export function TopBar() {
   return (
     <div
       className={cn(
-        "sticky top-0 z-10 border-b border-line bg-paper",
+        "sticky top-0 z-10 border-b border-line bg-white",
         // 첫 화면처럼 지붕([data-roof])이 있는 화면인지 CSS 로 가립니다. 주소를 읽지 않아 어느 화면이든 미리 그릴 수 있습니다.
-        "[body:has([data-roof])_&]:static [body:has([data-roof])_&]:border-transparent",
+        "[body:has([data-roof])_&]:static [body:has([data-roof])_&]:border-transparent [body:has([data-roof])_&]:bg-transparent",
       )}
     >
       <div className="mx-auto flex h-14 w-full max-w-wide items-center gap-1 px-4 lg:px-6">

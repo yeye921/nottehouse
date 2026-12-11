@@ -9,7 +9,7 @@
   /* 색 */
   --color-*: initial;
   --color-white: #ffffff;
-  --color-paper: #f4f4f4; /* 집 바깥 바탕. 흰 집과 구분되는 색기 없는 옅은 회색 */
+  --color-paper: #f7f7f7; /* 집 바깥 바탕. 흰 집과 구분되는 색기 없는 옅은 회색 */
   --color-ink: #1c1c1c; /* 본문 글씨, 주요 버튼, 지붕 선 */
   --color-ink-soft: #3a3a38; /* 주요 버튼에 올렸을 때 */
   --color-sub: #737373; /* 보조 글씨 */
