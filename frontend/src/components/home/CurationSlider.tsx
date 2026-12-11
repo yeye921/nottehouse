@@ -85,7 +85,7 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
               aria-hidden={index !== current}
               className="grid w-full shrink-0 gap-4.5 p-4 pb-7 md:grid-cols-[6fr_5fr] md:items-center md:gap-14 md:p-10"
             >
-              <div className="aspect-4/3 overflow-hidden bg-surface md:aspect-16/10">
+              <div className="aspect-4/3 overflow-hidden rounded-lg bg-surface md:aspect-16/10">
                 {/* 고정된 사진 몇 장이라 next/image 최적화 없이 그대로 씁니다. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img

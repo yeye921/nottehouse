@@ -65,7 +65,7 @@ export function FloorSkeleton({ count = 4 }: { count?: number }) {
           <li key={index} className={roomClass}>
             <div className="flex animate-pulse flex-col gap-3 p-4 pb-6 md:p-8 md:pb-10 lg:px-11">
               <div className="h-4 w-10 bg-surface" />
-              <div className="aspect-4/5 bg-surface" />
+              <div className="aspect-4/5 rounded-lg bg-surface" />
               <div className="h-4 w-2/3 bg-surface" />
               <div className="h-4 w-1/3 bg-surface" />
             </div>
