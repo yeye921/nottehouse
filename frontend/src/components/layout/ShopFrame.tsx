@@ -23,12 +23,10 @@ type ShopFrameProps = {
   children: ReactNode;
   /** 스토어 아래에 놓을 층 메뉴 */
   floorLinks: ReactNode;
-  /** 메뉴 맨 아래에 두는 무료배송 안내 */
-  notice: ReactNode;
 };
 
 /** 고객 화면의 틀. 왼쪽에 옆 메뉴를 두고, 넓은 화면에서는 메뉴 폭만큼 본문을 밉니다. */
-export function ShopFrame({ children, floorLinks, notice }: ShopFrameProps) {
+export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
   const [state, setState] = useState<MenuState>(null);
 
   // 넓은 화면에서 닫으면 닫힌 채로 두고, 좁은 화면에서는 원래(닫힘)로 돌립니다.
@@ -96,8 +94,6 @@ export function ShopFrame({ children, floorLinks, notice }: ShopFrameProps) {
             ))}
           </MenuGroup>
         </nav>
-
-        <p className="mt-auto border-t border-floorline pt-5 text-xs text-sub empty:hidden">{notice}</p>
       </aside>
 
       <div

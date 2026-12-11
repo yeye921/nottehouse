@@ -1,7 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { FloorNav, StoreLink } from "@/components/layout/FloorNav";
 import { Footer } from "@/components/layout/Footer";
-import { FreeShippingBar } from "@/components/layout/FreeShippingBar";
 import { ScrollHeader, TopBar } from "@/components/layout/Header";
 import { ShopFrame } from "@/components/layout/ShopFrame";
 import { Toaster } from "@/components/ui/Toast";
@@ -11,11 +10,6 @@ import { floorId, getFloors, STORE_ID } from "@/lib/floors";
 export default function ShopLayout({ children }: { children: ReactNode }) {
   return (
     <ShopFrame
-      notice={
-        <Suspense>
-          <FreeShippingBar />
-        </Suspense>
-      }
       floorLinks={
         <Suspense fallback={<StoreLink storeId={STORE_ID} />}>
           <FloorLinks />
