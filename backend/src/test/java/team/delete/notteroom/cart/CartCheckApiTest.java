@@ -67,6 +67,23 @@ class CartCheckApiTest {
 	}
 
 	@Test
+	void 할인_상품은_판매가로_계산하고_정가에도_옵션_추가금을_더해_보여준다() throws Exception {
+		TestProducts.listPrice(jdbc, 1, 24000);
+		check("""
+				{"items":[{"productId":1,"optionId":11,"quantity":2},{"productId":1,"optionId":12,"quantity":1}]}
+				""")
+				.andExpect(jsonPath("$.items[0].unitPrice").value(19000))
+				.andExpect(jsonPath("$.items[0].listUnitPrice").value(24000))
+				.andExpect(jsonPath("$.items[0].lineAmount").value(38000))
+				.andExpect(jsonPath("$.items[1].unitPrice").value(20000))
+				.andExpect(jsonPath("$.items[1].listUnitPrice").value(25000))
+				.andExpect(jsonPath("$.itemsAmount").value(58000));
+		check("""
+				{"items":[{"productId":2,"optionId":21,"quantity":1}]}
+				""").andExpect(jsonPath("$.items[0].listUnitPrice").value((Object) null));
+	}
+
+	@Test
 	void 상품_금액이_5만원_이상이면_배송비가_없다() throws Exception {
 		// 20,000 × 2 + 19,000 = 59,000
 		check("""

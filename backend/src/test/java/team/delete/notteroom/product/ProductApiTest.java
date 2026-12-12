@@ -74,6 +74,21 @@ class ProductApiTest {
 	}
 
 	@Test
+	void 정가가_있으면_할인율을_소수점을_버려_함께_준다() throws Exception {
+		// 19,000 / 23,900 → 20.5% → 20
+		TestProducts.listPrice(jdbc, 1, 23900);
+		mvc.perform(get("/api/products"))
+				.andExpect(jsonPath("$.products[0].listPrice").value((Object) null))
+				.andExpect(jsonPath("$.products[0].discountRate").value((Object) null))
+				.andExpect(jsonPath("$.products[1].price").value(19000))
+				.andExpect(jsonPath("$.products[1].listPrice").value(23900))
+				.andExpect(jsonPath("$.products[1].discountRate").value(20));
+		mvc.perform(get("/api/products/1"))
+				.andExpect(jsonPath("$.listPrice").value(23900))
+				.andExpect(jsonPath("$.discountRate").value(20));
+	}
+
+	@Test
 	void 숨김_상품의_상세는_404다() throws Exception {
 		mvc.perform(get("/api/products/3"))
 				.andExpect(status().isNotFound())

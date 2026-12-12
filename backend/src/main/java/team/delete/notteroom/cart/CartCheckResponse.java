@@ -6,7 +6,7 @@ import java.util.List;
 public record CartCheckResponse(List<Item> items, int itemsAmount, int shippingFee, int totalAmount) {
 
 	public record Item(Long productId, Long optionId, int quantity, String productName, String optionName,
-			String thumbnailUrl, int unitPrice, int lineAmount, boolean madeToOrder, boolean available,
+			String thumbnailUrl, int unitPrice, Integer listUnitPrice, int lineAmount, boolean madeToOrder, boolean available,
 			UnavailableReason unavailableReason) {
 	}
 
