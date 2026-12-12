@@ -27,9 +27,7 @@
   --color-point: #c4674a; /* 테라코타 */
   --color-point-strong: #a5543b; /* 굴뚝, 눌렀을 때·올렸을 때, 옅은 배경 위 글씨 */
   --color-point-soft: #f8eeea; /* 옅은 강조 배경 */
-  /* 첫 화면 겨울 장식. 지붕 위 옅은 하늘, 굴뚝 연기 */
-  --color-sky: #dde9f3;
-  --color-sky-soft: #eaf1f6;
+  /* 첫 화면 굴뚝 연기 */
   --color-smoke: #d9d9d9;
   /* 카카오·네이버 로그인 버튼. 각 회사 디자인 규정의 색이라 다른 곳에는 쓰지 않습니다. */
   --color-kakao: #fee500;
@@ -60,7 +58,7 @@
   --text-3xl: 2.5rem;
   --text-3xl--line-height: 1.35;
   /* 첫 화면 지붕 안의 로고 */
-  --text-logo: 1.5rem;
+  --text-logo: 1.6875rem;
   --text-logo--line-height: 1;
 
   /* 모서리 둥글기. 버튼·입력칸(md)은 아주 살짝, 안내 상자·카드·상품 사진(lg)은 조금 더 굴립니다. */
@@ -163,7 +161,7 @@ body {
 /* 첫 화면 추천 칸: 진행 막대는 CurationSlider 의 AUTOPLAY_MS 와 같은 시간 동안 채워집니다. */
 .carousel-progress {
   width: 0;
-  animation: carousel-progress 4s linear forwards;
+  animation: carousel-progress 3s linear forwards;
 }
 @keyframes carousel-progress {
   to {

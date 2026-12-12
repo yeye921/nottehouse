@@ -12,12 +12,12 @@ import { cn } from "@/lib/cn";
 import type { CurationSlide } from "@/content/curation";
 
 /** 바꾸면 globals.css 의 .carousel-progress 시간도 같이 바꿉니다. */
-const AUTOPLAY_MS = 4000;
+const AUTOPLAY_MS = 3000;
 /** 손가락을 이만큼(px) 넘게 밀면 다음·이전 장으로 넘깁니다. */
 const SWIPE_PX = 40;
 
 /**
- * 첫 화면 지붕 바로 아래(다락)의 추천 칸. 4초마다 저절로 옆으로 넘어갑니다.
+ * 첫 화면 지붕 바로 아래(다락)의 추천 칸. 3초마다 저절로 옆으로 넘어갑니다.
  * 화살표 버튼 없이 진행 막대로 지금 장과 남은 시간을 보여 주고, 막대를 누르면 그 장으로 갑니다.
  */
 export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
