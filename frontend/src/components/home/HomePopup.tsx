@@ -62,7 +62,7 @@ export function HomePopup() {
     <img
       src={imageUrl(popup.imageUrl)}
       alt="노뜨룸 안내"
-      className="block max-h-[calc(100dvh-10rem)] w-full bg-surface object-contain"
+      className="block max-h-[calc(100dvh-6rem)] w-full bg-surface object-contain"
     />
   );
 
@@ -70,7 +70,7 @@ export function HomePopup() {
     <div
       role="dialog"
       aria-label="안내 팝업"
-      className="popup-in fixed left-6 top-16 z-40 hidden w-90 overflow-hidden rounded-lg border border-line bg-white shadow-lg md:block"
+      className="popup-in fixed left-14 top-3 z-40 hidden w-110 overflow-hidden rounded-lg border border-line bg-white shadow-lg md:block"
     >
       {popup.linkUrl === null ? (
         image

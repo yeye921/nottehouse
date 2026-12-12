@@ -113,7 +113,7 @@ export function AdminPopupForm() {
       />
       <ImageListEditor
         label="팝업 그림"
-        hint="한 장. 폭 360px로 보여서, 가로 720px 이상인 그림이 선명합니다. JPG, PNG, WebP, 5MB까지."
+        hint="한 장. 폭 440px로 보여서, 가로 880px 이상인 그림이 선명합니다. JPG, PNG, WebP, 5MB까지."
         paths={imageUrl ? [imageUrl] : []}
         max={1}
         disabled={saving}
