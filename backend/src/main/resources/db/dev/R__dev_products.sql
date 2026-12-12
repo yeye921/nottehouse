@@ -32,13 +32,18 @@ on conflict (id) do update
 
 delete from product_image where product_id between 1 and 4;
 
+-- 1~3번의 대표 사진은 실제 클리커 사진입니다(프론트 public/curation 의 사진과 같은 파일). 화면 인상을 실제에 가깝게 보려고 넣었습니다.
+-- 넣을 사진이 없는 4번과 상세 설명 사진은 임시 그림 그대로입니다.
 insert into product_image (product_id, path, kind, display_order)
-select p.id, '/images/products/' || p.id || '/' || i.file, i.kind, i.no
-from product p
-         cross join (values (1, 'main-1.svg', 'MAIN'),
-                            (2, 'main-2.svg', 'MAIN'),
-                            (3, 'detail-1.svg', 'DETAIL')) as i (no, file, kind)
-where p.id between 1 and 4;
+values (1, '/images/products/1/main-1.jpg', 'MAIN', 1),
+       (1, '/images/products/1/detail-1.svg', 'DETAIL', 2),
+       (2, '/images/products/2/main-1.jpg', 'MAIN', 1),
+       (2, '/images/products/2/detail-1.svg', 'DETAIL', 2),
+       (3, '/images/products/3/main-1.jpg', 'MAIN', 1),
+       (3, '/images/products/3/detail-1.svg', 'DETAIL', 2),
+       (4, '/images/products/4/main-1.svg', 'MAIN', 1),
+       (4, '/images/products/4/main-2.svg', 'MAIN', 2),
+       (4, '/images/products/4/detail-1.svg', 'DETAIL', 3);
 
 -- 위에서 번호를 직접 넣었으므로, 다음에 자동으로 매겨질 번호를 그 뒤로 맞춥니다.
 select setval(pg_get_serial_sequence('product', 'id'), (select max(id) from product));
