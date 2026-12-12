@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 
+/** 지붕 로고 아래의 짧은 설명 */
+const TAGLINE = { en: "DAILY OBJECTS", ko: "기분을 바꾸는 소품샵" };
+
 const CLOUD =
   "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a12.5,12.5 0 0 1 -2,25 z";
 
@@ -59,9 +62,22 @@ export function Roof({ snow = false }: { snow?: boolean }) {
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
-        className="absolute inset-x-0 top-[56%] -translate-y-1/2 text-center font-display text-lg leading-none tracking-tight text-white md:text-logo"
+        className="absolute inset-x-0 top-[52%] -translate-y-1/2 text-center font-display text-[1.25rem] md:top-[47%] leading-none tracking-tight text-white md:text-logo"
       >
-        {site.logoText}
+        {/* 로고 자리는 그대로 두고, 짧은 설명만 아래에 덧붙입니다. 폰은 지붕이 좁아 조금 작고 낮게 둡니다. */}
+        <span className="relative inline-block">
+          {site.logoText}
+          <span className="absolute left-1/2 top-full mt-1.5 -translate-x-1/2 whitespace-nowrap font-sans text-[0.6875rem] font-medium tracking-[0.08em] md:mt-2.5 md:text-[0.8125rem]">
+            {/* 폰은 지붕이 좁아 한글 설명만 둡니다. */}
+            <span className="hidden md:inline">
+              {TAGLINE.en}
+              <span aria-hidden className="mx-2 opacity-60">
+                |
+              </span>
+            </span>
+            {TAGLINE.ko}
+          </span>
+        </span>
       </Link>
     </div>
   );
@@ -115,9 +131,20 @@ function RoofSnow() {
   }
   return (
     <>
-      <path d={`${d} Z`} vectorEffect="non-scaling-stroke" className="fill-white" />
-      <rect x="721" y="19" width="68" height="8" rx="4" vectorEffect="non-scaling-stroke" className="fill-white" />
+      <path
+        d={`${d} Z`}
+        vectorEffect="non-scaling-stroke"
+        className="fill-white"
+      />
+      <rect
+        x="721"
+        y="19"
+        width="68"
+        height="8"
+        rx="4"
+        vectorEffect="non-scaling-stroke"
+        className="fill-white"
+      />
     </>
   );
 }
-

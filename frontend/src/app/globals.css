@@ -58,7 +58,7 @@
   --text-3xl: 2.5rem;
   --text-3xl--line-height: 1.35;
   /* 첫 화면 지붕 안의 로고 */
-  --text-logo: 1.6875rem;
+  --text-logo: 2.125rem;
   --text-logo--line-height: 1;
 
   /* 모서리 둥글기. 버튼·입력칸(md)은 아주 살짝, 안내 상자·카드·상품 사진(lg)은 조금 더 굴립니다. */
