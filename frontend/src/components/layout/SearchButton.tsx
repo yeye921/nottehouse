@@ -53,28 +53,31 @@ export function SearchButton() {
           <form
             role="search"
             onSubmit={submit}
-            className="relative flex items-center gap-3 border-b border-line bg-white px-4 py-3 md:px-8 md:py-5"
+            className="relative border-b border-line bg-white px-4 pb-4 pt-5 md:px-8 md:pb-7 md:pt-8"
           >
-            <Icon name="search" className="size-5 text-sub" />
-            <input
-              ref={inputRef}
-              type="search"
-              enterKeyHint="search"
-              value={keyword}
-              maxLength={MAX_KEYWORD_LENGTH}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="상품 이름으로 찾기"
-              aria-label="검색어"
-              className="h-10 min-w-0 flex-1 bg-transparent text-base text-ink tracking-normal placeholder:text-mute focus:outline-none md:text-lg"
-            />
-            <button
-              type="button"
-              aria-label="검색 닫기"
-              onClick={() => setOpen(false)}
-              className="flex size-10 items-center justify-center text-sub hover:text-ink"
-            >
-              <Icon name="close" className="size-5" />
-            </button>
+            {/* PC는 화면이 넓어 입력칸이 왼쪽 끝에 붙어 보이므로 가운데에 모읍니다. */}
+            <div className="mr-10 flex items-center gap-3 border-b border-line pb-2 md:mx-auto md:max-w-2xl md:gap-3.5 md:pb-1">
+              <Icon name="search" className="size-5 text-sub" />
+              <input
+                ref={inputRef}
+                type="search"
+                enterKeyHint="search"
+                value={keyword}
+                maxLength={MAX_KEYWORD_LENGTH}
+                onChange={(event) => setKeyword(event.target.value)}
+                placeholder="상품 이름으로 찾기"
+                aria-label="검색어"
+                className="h-10 min-w-0 flex-1 bg-transparent text-base text-ink tracking-normal placeholder:text-mute focus:outline-none md:text-lg"
+              />
+              <button
+                type="button"
+                aria-label="검색 닫기"
+                onClick={() => setOpen(false)}
+                className="absolute right-2 top-5 flex size-10 items-center justify-center text-sub hover:text-ink md:right-6 md:top-4"
+              >
+                <Icon name="close" className="size-5" />
+              </button>
+            </div>
           </form>
         </div>,
         document.body,
