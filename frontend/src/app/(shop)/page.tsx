@@ -4,9 +4,11 @@ import { CurationSlider } from "@/components/home/CurationSlider";
 import { FloorRail } from "@/components/home/FloorRail";
 import { FloorSection, FloorSkeleton } from "@/components/home/FloorSection";
 import { Roof } from "@/components/home/Roof";
+import { Snowfall } from "@/components/home/Snowfall";
 import { Footer } from "@/components/layout/Footer";
 import { TopBar } from "@/components/layout/Header";
 import { StateMessage } from "@/components/ui/StateMessage";
+import { season } from "@/config/season";
 import { curationSlides } from "@/content/curation";
 import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
 
@@ -17,6 +19,7 @@ import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
 export default function HomePage() {
   return (
     <>
+      {season.snow && <Snowfall />}
       <TopBar home />
       <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
         <Roof />
