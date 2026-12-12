@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ApiError, login } from "@/lib/api";
 import { notifyAuthChange, safeNextPath } from "@/lib/authEvents";
@@ -104,12 +104,6 @@ export function LoginForm() {
           <span className="h-px flex-1 bg-line" />
         </div>
         <SocialLoginButtons next={next} />
-      </div>
-      <div className="flex flex-col gap-3 border-t border-line pt-6">
-        <p className="text-center text-xs text-sub">회원가입 없이 주문하셨나요?</p>
-        <ButtonLink href="/order-lookup" variant="secondary" fullWidth>
-          비회원 주문 조회
-        </ButtonLink>
       </div>
     </div>
   );

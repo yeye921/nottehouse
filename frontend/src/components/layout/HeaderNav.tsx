@@ -14,8 +14,9 @@ export function HeaderNav() {
 
   return (
     <nav className="flex items-center gap-3.5 text-xs font-medium tracking-[0.04em] text-ink md:gap-7 md:text-sm md:tracking-[0.08em]">
-      <NavLink href={me ? "/mypage" : "/login"} label={me ? "마이페이지" : "로그인"}>
-        {me ? "MY" : "LOGIN"}
+      {/* 비회원이 누르면 로그인 화면으로 가고, 거기서 비회원 주문 조회 탭으로 옮길 수 있습니다. */}
+      <NavLink href={me ? "/mypage" : "/login?next=/mypage"} label="마이페이지">
+        MY
       </NavLink>
       <NavLink href="/order-lookup" label="주문 조회">
         ORDER
