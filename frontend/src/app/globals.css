@@ -159,3 +159,32 @@ body {
     display: none;
   }
 }
+
+/* 첫 화면 추천 칸: 진행 막대는 CurationSlider 의 AUTOPLAY_MS 와 같은 시간 동안 채워집니다. */
+.carousel-progress {
+  width: 0;
+  animation: carousel-progress 4s linear forwards;
+}
+@keyframes carousel-progress {
+  to {
+    width: 100%;
+  }
+}
+.carousel-text {
+  animation: carousel-text 0.6s ease-out both;
+}
+@keyframes carousel-text {
+  from {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carousel-text {
+    animation: none;
+  }
+  .carousel-progress {
+    animation: none;
+    width: 100%;
+  }
+}

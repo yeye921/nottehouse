@@ -11,20 +11,29 @@ import {
 import { cn } from "@/lib/cn";
 import type { CurationSlide } from "@/content/curation";
 
-const AUTOPLAY_MS = 6000;
+/** 바꾸면 globals.css 의 .carousel-progress 시간도 같이 바꿉니다. */
+const AUTOPLAY_MS = 4000;
 /** 손가락을 이만큼(px) 넘게 밀면 다음·이전 장으로 넘깁니다. */
 const SWIPE_PX = 40;
 
-/** 첫 화면 지붕 바로 아래(다락)의 큐레이션 슬라이드. 손가락으로 밀거나 버튼으로 넘깁니다. */
+/**
+ * 첫 화면 지붕 바로 아래(다락)의 추천 칸. 4초마다 저절로 옆으로 넘어갑니다.
+ * 화살표 버튼 없이 진행 막대로 지금 장과 남은 시간을 보여 주고, 막대를 누르면 그 장으로 갑니다.
+ */
 export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
+  // 다른 탭을 보는 동안에는 멈췄다가, 돌아오면 이어서 넘깁니다.
+  const [hidden, setHidden] = useState(false);
+  const [touched, setTouched] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const count = slides.length;
 
-  // 스크롤 위치로 넘기면 브라우저(특히 사파리)에 따라 버튼이 먹지 않아, 현재 장 번호로 직접 옮깁니다.
   const goTo = useCallback(
-    (index: number) => setCurrent(((index % count) + count) % count),
+    (index: number) => {
+      setTouched(true);
+      setCurrent(((index % count) + count) % count);
+    },
     [count],
   );
 
@@ -45,18 +54,25 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
     goTo(current + (dx < 0 ? 1 : -1));
   };
 
-  // 마우스를 올렸거나 안을 누르고 있을 때, 움직임 줄이기를 켠 사용자에게는 저절로 넘기지 않습니다.
-  // current 가 바뀔 때마다 다시 시작하므로, 직접 넘긴 뒤에는 처음부터 6초를 다시 셉니다.
+  // 마우스를 올렸을 때, 다른 탭을 볼 때, 움직임 줄이기를 켠 사용자에게는 저절로 넘기지 않습니다.
+  // current 가 바뀔 때마다 다시 시작하므로, 직접 넘긴 뒤에는 처음부터 다시 셉니다.
   useEffect(() => {
-    if (count < 2 || paused) return;
+    const update = () => setHidden(document.visibilityState === "hidden");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+
+  const stopped = paused || hidden;
+
+  useEffect(() => {
+    if (count < 2 || stopped) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setTimeout(() => {
-      if (document.visibilityState === "visible") goTo(current + 1);
-    }, AUTOPLAY_MS);
+    const timer = setTimeout(() => goTo(current + 1), AUTOPLAY_MS);
     return () => clearTimeout(timer);
-  }, [count, paused, current, goTo]);
+  }, [count, stopped, current, goTo]);
 
   if (count === 0) return null;
+  const slide = slides[current];
 
   return (
     <section
@@ -64,129 +80,92 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
       aria-label="추천 상품"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      className="grid gap-3.5 p-4 pb-6 md:grid-cols-2 md:items-center md:gap-12 md:px-10 md:py-7"
     >
-      <div
-        className="overflow-hidden"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-      >
+      {/* 첫 화면에서 상품이 빨리 보이도록 사진을 가로로 길게 두어 높이를 줄입니다. */}
+      <div className="aspect-2/1 overflow-hidden rounded-lg bg-surface">
         <div
-          className="flex transition-transform duration-500 ease-out motion-reduce:transition-none"
+          className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
           style={{ transform: `translateX(-${current * 100}%)` }}
         >
-          {slides.map((slide, index) => (
-            <div
-              key={slide.image.src}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${index + 1} / ${count}`}
+          {slides.map((item, index) => (
+            // 고정된 사진 몇 장이라 next/image 최적화 없이 그대로 씁니다.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              key={item.image.src}
+              src={item.image.src}
+              alt={index === current ? item.image.alt : ""}
               aria-hidden={index !== current}
-              className="grid w-full shrink-0 gap-3.5 p-4 pb-6 md:grid-cols-2 md:items-center md:gap-12 md:px-10 md:py-7"
-            >
-              {/* 첫 화면에서 상품이 빨리 보이도록 사진을 가로로 길게 두어 높이를 줄입니다. */}
-              <div className="aspect-2/1 overflow-hidden rounded-lg bg-surface">
-                {/* 고정된 사진 몇 장이라 next/image 최적화 없이 그대로 씁니다. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={slide.image.src}
-                  alt={slide.image.alt}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  decoding="async"
-                  style={{ objectPosition: slide.image.position }}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-              <div className="flex flex-col items-start">
-                <p className="text-xs font-semibold tracking-[0.14em] text-sub">
-                  {slide.eyebrow}
-                </p>
-                <h2 className="mt-1.5 whitespace-pre-line text-lg font-semibold tracking-[-0.03em] text-ink md:text-xl">
-                  {slide.title}
-                </h2>
-                <p className="mt-2 whitespace-pre-line text-xs text-sub md:text-sm">
-                  {slide.description}
-                </p>
-                <Link
-                  href={slide.href}
-                  tabIndex={index === current ? undefined : -1}
-                  className="mt-3.5 rounded-sm bg-ink px-5 py-2.5 text-sm text-white hover:bg-ink-soft"
-                >
-                  {slide.linkLabel}
-                </Link>
-              </div>
-            </div>
+              loading={index === 0 ? "eager" : "lazy"}
+              decoding="async"
+              style={{ objectPosition: item.image.position }}
+              className="h-full w-full shrink-0 object-cover"
+            />
           ))}
         </div>
       </div>
 
-      {count > 1 && (
-        <div className="flex items-center justify-center gap-3 pb-6">
-          <ArrowButton
-            label="이전 슬라이드"
-            onClick={() => goTo(current - 1)}
-            direction="prev"
-          />
-          <ol className="flex items-center gap-1.5">
-            {slides.map((slide, index) => (
-              <li key={slide.image.src}>
+      <div className="flex min-w-0 flex-col items-start">
+        {/* key 가 바뀌면 글이 살짝 올라오며 다시 나타납니다. */}
+        <div
+          key={current}
+          aria-live={paused ? "polite" : "off"}
+          // 처음 뜰 때는 글이 바로 보이게 하고, 넘어갈 때만 올라오게 합니다.
+          className={cn("flex flex-col items-start", touched && "carousel-text")}
+        >
+          <p className="text-xs font-semibold tracking-[0.14em] text-sub">
+            {slide.eyebrow}
+          </p>
+          <h2 className="mt-1.5 whitespace-pre-line text-lg font-semibold tracking-[-0.03em] text-ink md:text-xl">
+            {slide.title}
+          </h2>
+          <p className="mt-2 whitespace-pre-line text-xs text-sub md:text-sm">
+            {slide.description}
+          </p>
+          <Link
+            href={slide.href}
+            className="mt-3.5 rounded-sm bg-ink px-5 py-2.5 text-sm text-white hover:bg-ink-soft"
+          >
+            {slide.linkLabel}
+          </Link>
+        </div>
+
+        {count > 1 && (
+          <ol className="mt-5 flex w-full max-w-60 gap-1.5">
+            {slides.map((item, index) => (
+              <li key={item.image.src} className="flex-1">
                 <button
                   type="button"
-                  aria-label={`${index + 1}번째 슬라이드 보기`}
+                  aria-label={`${index + 1}번째 추천 보기`}
                   aria-current={index === current}
                   onClick={() => goTo(index)}
-                  className={cn(
-                    "block h-1 rounded-full transition-all",
-                    index === current
-                      ? "w-6 bg-ink"
-                      : "w-3 bg-line hover:bg-mute",
-                  )}
-                />
+                  className="block w-full py-2"
+                >
+                  <span className="relative block h-0.5 overflow-hidden bg-line">
+                    {index <= current && (
+                      <span
+                        // 지금 장의 막대는 장이 바뀔 때마다 처음부터 다시 채웁니다.
+                        key={index === current ? current : "done"}
+                        className={cn(
+                          "absolute inset-y-0 left-0 bg-ink",
+                          index === current ? "carousel-progress" : "w-full",
+                        )}
+                        style={
+                          index === current
+                            ? { animationPlayState: stopped ? "paused" : "running" }
+                            : undefined
+                        }
+                      />
+                    )}
+                  </span>
+                </button>
               </li>
             ))}
           </ol>
-          <ArrowButton
-            label="다음 슬라이드"
-            onClick={() => goTo(current + 1)}
-            direction="next"
-          />
-        </div>
-      )}
+        )}
+      </div>
     </section>
-  );
-}
-
-function ArrowButton({
-  label,
-  onClick,
-  direction,
-}: {
-  label: string;
-  onClick: () => void;
-  direction: "prev" | "next";
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      className="flex size-8 items-center justify-center rounded-full border border-line text-sub hover:border-mute hover:text-ink"
-    >
-      <svg
-        viewBox="0 0 16 16"
-        aria-hidden
-        className="size-3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      >
-        <path
-          d={direction === "prev" ? "M10 3 5 8l5 5" : "M6 3l5 5-5 5"}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </button>
   );
 }
