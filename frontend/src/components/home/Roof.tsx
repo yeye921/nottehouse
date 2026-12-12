@@ -54,8 +54,6 @@ export function Roof({ snow = false }: { snow?: boolean }) {
         {snow && <RoofSnow />}
       </svg>
       <ChimneySmoke />
-      <AtticWindow className="left-[30%]" />
-      <AtticWindow className="left-[70%]" />
       <Cloud className="-top-3 -left-[4%] w-12 md:top-1 md:-left-[2%] md:w-26" />
       <Cloud className="top-0 -right-[4%] w-8 md:top-5 md:-right-[2%] md:w-18" />
       <Link
@@ -123,17 +121,3 @@ function RoofSnow() {
   );
 }
 
-/** 지붕의 다락 창. 안에서 불을 켠 것처럼 따뜻한 빛이 은은하게 번집니다. */
-function AtticWindow({ className }: { className: string }) {
-  return (
-    <div
-      aria-hidden
-      className={`window-glow absolute top-[66%] size-3 -translate-x-1/2 rounded-[1px] md:size-5.5 ${className}`}
-    >
-      <svg viewBox="0 0 20 20" className="block size-full overflow-visible stroke-ink" strokeWidth="1.5">
-        <rect x="0" y="0" width="20" height="20" vectorEffect="non-scaling-stroke" className="fill-window" />
-        <path d="M10 0v20M0 10h20" vectorEffect="non-scaling-stroke" />
-      </svg>
-    </div>
-  );
-}
