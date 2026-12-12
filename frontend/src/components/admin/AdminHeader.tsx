@@ -9,6 +9,7 @@ import { site } from "@/config/site";
 const navItems = [
   { href: "/admin/orders", label: "주문" },
   { href: "/admin/products", label: "상품" },
+  { href: "/admin/categories", label: "카테고리" },
   { href: "/admin/settings", label: "설정" },
 ];
 

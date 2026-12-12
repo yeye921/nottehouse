@@ -14,10 +14,28 @@ export type ProductSummary = {
   thumbnailUrl: string;
   status: ProductStatus;
   madeToOrder: boolean;
+  /** 상품이 든 카테고리 ID. 카테고리 순서대로, 없으면 빈 배열 (P-11) */
+  categoryIds: number[];
 };
 
 export type ProductListResponse = {
   products: ProductSummary[];
+};
+
+/** 상품 목록 거르기 (P-11, P-12) */
+export type ProductQuery = {
+  category?: number;
+  /** 상품명 검색어 */
+  q?: string;
+};
+
+export type Category = {
+  id: number;
+  name: string;
+};
+
+export type CategoryListResponse = {
+  categories: Category[];
 };
 
 export type ProductOption = {
@@ -169,6 +187,7 @@ export type AdminProductSummary = {
   displayOrder: number;
   thumbnailUrl: string;
   optionCount: number;
+  categoryIds: number[];
 };
 
 export type AdminProductListResponse = {
@@ -191,6 +210,7 @@ export type AdminProductDetail = {
   status: AdminProductStatus;
   madeToOrder: boolean;
   displayOrder: number;
+  categoryIds: number[];
   mainImages: string[];
   detailImages: string[];
   options: AdminProductOption[];
@@ -206,12 +226,26 @@ export type AdminProductRequest = {
   status: AdminProductStatus;
   madeToOrder: boolean;
   displayOrder: number;
+  /** 카테고리 ID. 여러 개 고를 수 있고 비워도 됩니다 (P-11) */
+  categoryIds: number[];
   mainImages: string[];
   detailImages: string[];
   /** 새 옵션은 id가 null */
   options: { id: number | null; name: string; extraPrice: number; soldOut: boolean }[];
   /** 보낼 때마다 통째로 바뀝니다. */
   infoNotice: InfoNoticeItem[];
+};
+
+/** 관리자 카테고리 (A-15) */
+export type AdminCategory = {
+  id: number;
+  name: string;
+  /** 숨김 상품은 세고 삭제한 상품은 세지 않습니다. */
+  productCount: number;
+};
+
+export type AdminCategoryListResponse = {
+  categories: AdminCategory[];
 };
 
 export type UploadResponse = {

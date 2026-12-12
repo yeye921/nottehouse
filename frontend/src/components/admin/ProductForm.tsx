@@ -16,6 +16,7 @@ import {
   type AdminProductStatus,
 } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { CategoryPicker } from "./CategoryPicker";
 import { ImageListEditor } from "./ImageListEditor";
 import {
   defaultInfoNoticeRows,
@@ -35,6 +36,7 @@ type FormState = {
   status: AdminProductStatus;
   madeToOrder: boolean;
   displayOrder: string;
+  categoryIds: number[];
   mainImages: string[];
   detailImages: string[];
   options: OptionRow[];
@@ -52,6 +54,7 @@ function fromProduct(product: AdminProductDetail | null): FormState {
       status: "HIDDEN",
       madeToOrder: false,
       displayOrder: "0",
+      categoryIds: [],
       mainImages: [],
       detailImages: [],
       options: [newOptionRow()],
@@ -66,6 +69,7 @@ function fromProduct(product: AdminProductDetail | null): FormState {
     status: product.status,
     madeToOrder: product.madeToOrder,
     displayOrder: String(product.displayOrder),
+    categoryIds: product.categoryIds,
     mainImages: product.mainImages,
     detailImages: product.detailImages,
     options: product.options.map((option) => ({
@@ -148,6 +152,7 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
       status: form.status,
       madeToOrder: form.madeToOrder,
       displayOrder: Number(form.displayOrder),
+      categoryIds: form.categoryIds,
       mainImages: form.mainImages,
       detailImages: form.detailImages,
       options: form.options.map((option) => ({
@@ -232,6 +237,11 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
             onChange={(event) => set("displayOrder", digitsOnly(event.target.value).slice(0, 4))}
           />
         </div>
+        <CategoryPicker
+          value={form.categoryIds}
+          disabled={saving}
+          onChange={(ids) => set("categoryIds", ids)}
+        />
         <Select
           label="판매 상태"
           value={form.status}

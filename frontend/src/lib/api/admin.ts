@@ -1,5 +1,7 @@
 import { request } from "./client";
 import type {
+  AdminCategory,
+  AdminCategoryListResponse,
   AdminListedOrderStatus,
   AdminMe,
   AdminOrderDetail,
@@ -47,6 +49,29 @@ export function updateAdminProduct(id: number, body: AdminProductRequest): Promi
 /** 상품 삭제 (A-13). 서버는 삭제 표시만 하고 지난 주문 기록은 남깁니다. */
 export function deleteAdminProduct(id: number): Promise<void> {
   return request<void>(`/api/admin/products/${id}`, { method: "DELETE" });
+}
+
+/** 카테고리 목록. 순서대로 (A-15) */
+export function getAdminCategories(): Promise<AdminCategoryListResponse> {
+  return request<AdminCategoryListResponse>("/api/admin/categories");
+}
+
+export function createAdminCategory(name: string): Promise<AdminCategory> {
+  return request<AdminCategory>("/api/admin/categories", { method: "POST", body: { name } });
+}
+
+export function renameAdminCategory(id: number, name: string): Promise<AdminCategory> {
+  return request<AdminCategory>(`/api/admin/categories/${id}`, { method: "PUT", body: { name } });
+}
+
+/** 상품은 지우지 않고 이 카테고리에서만 뺍니다. */
+export function deleteAdminCategory(id: number): Promise<void> {
+  return request<void>(`/api/admin/categories/${id}`, { method: "DELETE" });
+}
+
+/** 지금 있는 카테고리 ID를 빠짐없이 새 순서대로 보냅니다. */
+export function reorderAdminCategories(ids: number[]): Promise<AdminCategoryListResponse> {
+  return request<AdminCategoryListResponse>("/api/admin/categories/order", { method: "PUT", body: { ids } });
 }
 
 /** 사진 한 장 올리기 (A-03) */

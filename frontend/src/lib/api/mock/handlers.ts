@@ -3,17 +3,28 @@ import type {
   CartCheckItem,
   CartCheckRequest,
   CartCheckResponse,
+  CategoryListResponse,
   ProductDetail,
   ProductListResponse,
+  ProductQuery,
   ShippingSetting,
 } from "../types";
+import { mockCategories, mockProductCategories } from "./categories";
 import { mockProducts, mockShippingSetting } from "./data";
 
 // 실제 서버와 같은 응답 형태·오류 코드를 흉내 냅니다. (docs/api.md)
 
-export async function mockGetProducts(): Promise<ProductListResponse> {
+export async function mockGetProducts(query: ProductQuery = {}): Promise<ProductListResponse> {
+  const keyword = query.q?.trim().toLowerCase() ?? "";
+  if (keyword.length > 50) {
+    throw new ApiError(400, "INVALID_REQUEST", "검색어는 50자까지 입력할 수 있습니다.");
+  }
+  const categoryIdsOf = (id: number) => mockProductCategories[id] ?? [];
   return {
-    products: mockProducts.map((product) => ({
+    products: mockProducts
+      .filter((product) => query.category === undefined || categoryIdsOf(product.id).includes(query.category))
+      .filter((product) => !keyword || product.name.toLowerCase().includes(keyword))
+      .map((product) => ({
       id: product.id,
       name: product.name,
       price: product.price,
@@ -22,8 +33,13 @@ export async function mockGetProducts(): Promise<ProductListResponse> {
       thumbnailUrl: product.mainImages[0],
       status: product.status,
       madeToOrder: product.madeToOrder,
+      categoryIds: categoryIdsOf(product.id),
     })),
   };
+}
+
+export async function mockGetCategories(): Promise<CategoryListResponse> {
+  return { categories: mockCategories };
 }
 
 export async function mockGetProduct(id: number): Promise<ProductDetail> {

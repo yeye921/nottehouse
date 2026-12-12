@@ -4,8 +4,11 @@ export {
   approveCancel,
   collectReturn,
   completeReturn,
+  createAdminCategory,
   createAdminProduct,
+  deleteAdminCategory,
   deleteAdminProduct,
+  getAdminCategories,
   getAdminMe,
   getAdminOrder,
   getAdminOrders,
@@ -14,6 +17,8 @@ export {
   getAdminSettings,
   rejectCancel,
   rejectReturn,
+  renameAdminCategory,
+  reorderAdminCategories,
   updateAdminOrder,
   updateAdminProduct,
   updateAdminSettings,
@@ -44,7 +49,7 @@ export {
   uploadReturnPhoto,
 } from "./orders";
 export { confirmPayment } from "./payments";
-export { getProduct, getProducts } from "./products";
+export { getCategories, getProduct, getProducts } from "./products";
 export { getShippingSetting } from "./settings";
 export { addWishlist, getWishlist, removeWishlist } from "./wishlist";
 export type * from "./types";
