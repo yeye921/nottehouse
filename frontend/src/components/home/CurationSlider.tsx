@@ -102,7 +102,7 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
                 <p className="text-xs font-semibold tracking-[0.14em] text-sub">
                   {slide.eyebrow}
                 </p>
-                <h2 className="mt-1.5 whitespace-pre-line text-lg font-semibold tracking-[-0.03em] text-ink md:text-2xl">
+                <h2 className="mt-1.5 whitespace-pre-line text-lg font-semibold tracking-[-0.03em] text-ink md:text-xl">
                   {slide.title}
                 </h2>
                 <p className="mt-2 whitespace-pre-line text-xs text-sub md:text-sm">
