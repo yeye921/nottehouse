@@ -103,21 +103,19 @@ export function OrderLookupView() {
           {submitting ? "조회하고 있습니다" : "조회하기"}
         </Button>
       </form>
-      <SectionBand />
-      <Link
-        href={isMember ? "/mypage" : "/login?next=/mypage"}
-        className="group flex items-center justify-between gap-3 py-5"
-      >
-        <span className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium text-ink">
-            {isMember ? "마이페이지에서 주문 내역 보기" : "회원으로 주문하셨나요?"}
-          </span>
-          <span className="text-xs text-sub">
-            {isMember ? "회원 주문은 주문번호 없이 볼 수 있습니다." : "로그인하면 주문번호 없이 주문 내역을 볼 수 있습니다."}
-          </span>
-        </span>
-        <Icon name="chevron-right" className="size-5 text-sub group-hover:text-ink" />
-      </Link>
+      {/* 비회원은 위의 "회원 로그인" 탭으로 가면 되므로 회원에게만 보입니다 */}
+      {isMember && (
+        <>
+          <SectionBand />
+          <Link href="/mypage" className="group flex items-center justify-between gap-3 py-5">
+            <span className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium text-ink">마이페이지에서 주문 내역 보기</span>
+              <span className="text-xs text-sub">회원 주문은 주문번호 없이 볼 수 있습니다.</span>
+            </span>
+            <Icon name="chevron-right" className="size-5 text-sub group-hover:text-ink" />
+          </Link>
+        </>
+      )}
     </div>
   );
 }
