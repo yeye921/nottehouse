@@ -16,6 +16,8 @@ public final class TestProducts {
 		jdbc.update("delete from payment");
 		jdbc.update("delete from order_item");
 		jdbc.update("delete from orders");
+		jdbc.update("delete from product_category");
+		jdbc.update("delete from category");
 		jdbc.update("delete from product_image");
 		jdbc.update("delete from product_info_notice");
 		jdbc.update("delete from product_option");
@@ -46,5 +48,14 @@ public final class TestProducts {
 	public static void image(JdbcTemplate jdbc, long productId, String path, String kind, int displayOrder) {
 		jdbc.update("insert into product_image (product_id, path, kind, display_order) values (?, ?, ?, ?)",
 				productId, path, kind, displayOrder);
+	}
+
+	/** 카테고리를 만듭니다. (P-11) */
+	public static void category(JdbcTemplate jdbc, long id, String name, int displayOrder) {
+		jdbc.update("insert into category (id, name, display_order) values (?, ?, ?)", id, name, displayOrder);
+	}
+
+	public static void addToCategory(JdbcTemplate jdbc, long productId, long categoryId) {
+		jdbc.update("insert into product_category (product_id, category_id) values (?, ?)", productId, categoryId);
 	}
 }

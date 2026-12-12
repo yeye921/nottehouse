@@ -8,6 +8,6 @@ import team.delete.notteroom.product.ProductStatus;
 public record AdminProductListResponse(List<Item> products) {
 
 	public record Item(Long id, String name, int price, Integer listPrice, ProductStatus status, boolean madeToOrder, int displayOrder,
-			String thumbnailUrl, int optionCount) {
+			String thumbnailUrl, int optionCount, List<Long> categoryIds) {
 	}
 }

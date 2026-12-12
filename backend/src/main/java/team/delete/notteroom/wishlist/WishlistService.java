@@ -38,10 +38,7 @@ public class WishlistService {
 		List<Long> ids = wishlist.productIdsOf(memberId);
 		Map<Long, Product> visible = products.findByIdInAndStatusNotAndDeletedFalse(ids, ProductStatus.HIDDEN)
 				.stream().collect(Collectors.toMap(Product::getId, Function.identity()));
-		Map<Long, String> thumbnails = productService.thumbnailsOf(visible.keySet());
-		return new ProductListResponse(ids.stream().filter(visible::containsKey).map(visible::get)
-				.map(product -> ProductListResponse.Item.of(product, thumbnails.getOrDefault(product.getId(), "")))
-				.toList());
+		return productService.toListResponse(ids.stream().filter(visible::containsKey).map(visible::get).toList());
 	}
 
 	@Transactional

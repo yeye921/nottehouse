@@ -6,11 +6,11 @@ import java.util.List;
 public record ProductListResponse(List<Item> products) {
 
 	public record Item(Long id, String name, int price, Integer listPrice, Integer discountRate, String thumbnailUrl,
-			ProductStatus status, boolean madeToOrder) {
+			ProductStatus status, boolean madeToOrder, List<Long> categoryIds) {
 
-		public static Item of(Product product, String thumbnailUrl) {
+		public static Item of(Product product, String thumbnailUrl, List<Long> categoryIds) {
 			return new Item(product.getId(), product.getName(), product.getPrice(), product.getListPrice(),
-					product.getDiscountRate(), thumbnailUrl, product.getStatus(), product.isMadeToOrder());
+					product.getDiscountRate(), thumbnailUrl, product.getStatus(), product.isMadeToOrder(), categoryIds);
 		}
 	}
 }

@@ -319,4 +319,35 @@ class AdminProductApiTest {
 		mvc.perform(admin.apply(get("/api/admin/products/999999"))).andExpect(status().isNotFound());
 		mvc.perform(admin.apply(delete("/api/admin/products/999999"))).andExpect(status().isNotFound());
 	}
+
+	@Test
+	void 카테고리를_여러_개_저장하고_수정하면_통째로_바꾼다() throws Exception {
+		TestProducts.category(jdbc, 1, "클리커", 1);
+		TestProducts.category(jdbc, 2, "키링", 2);
+		JsonNode product = created(body("ON_SALE", TWO_OPTIONS).strip().replaceFirst("}$", ",\"categoryIds\":[2,1]}"));
+		long id = product.path("id").asLong();
+		// 카테고리 순서대로 돌려줍니다.
+		assertThat(product.path("categoryIds").get(0).asLong()).isEqualTo(1);
+		assertThat(product.path("categoryIds").get(1).asLong()).isEqualTo(2);
+		mvc.perform(admin.apply(get("/api/admin/products"))).andExpect(jsonPath("$.products[0].categoryIds.length()").value(2));
+
+		update(id, body("ON_SALE", TWO_OPTIONS).strip().replaceFirst("}$", ",\"categoryIds\":[2]}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.categoryIds.length()").value(1))
+				.andExpect(jsonPath("$.categoryIds[0]").value(2));
+
+		// 빠뜨리면 빈 목록이 됩니다.
+		update(id, body("ON_SALE", TWO_OPTIONS)).andExpect(jsonPath("$.categoryIds.length()").value(0));
+	}
+
+	@Test
+	void 없는_카테고리나_겹친_카테고리는_400이다() throws Exception {
+		TestProducts.category(jdbc, 1, "클리커", 1);
+		create(body("ON_SALE", TWO_OPTIONS).strip().replaceFirst("}$", ",\"categoryIds\":[999]}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+		create(body("ON_SALE", TWO_OPTIONS).strip().replaceFirst("}$", ",\"categoryIds\":[1,1]}"))
+				.andExpect(status().isBadRequest());
+		assertThat(jdbc.queryForObject("select count(*) from product", Integer.class)).isZero();
+	}
 }
