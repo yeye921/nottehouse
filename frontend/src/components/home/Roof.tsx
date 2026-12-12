@@ -59,7 +59,7 @@ export function Roof({ snow = false }: { snow?: boolean }) {
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
-        className="absolute inset-x-0 top-[56%] -translate-y-1/2 text-center font-display text-lg leading-none tracking-tight text-white md:text-logo"
+        className="absolute inset-x-0 top-[56%] -translate-y-1/2 text-center font-display text-base leading-none tracking-tight text-white md:text-logo"
       >
         {site.logoText}
       </Link>
