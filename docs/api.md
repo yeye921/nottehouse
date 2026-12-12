@@ -110,7 +110,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 ## 상품 목록
 
-`GET /api/products` — 기능 P-01, P-04
+`GET /api/products` — 기능 P-01, P-04, P-10
 
 판매 중과 품절 상품을 노출 순서대로 돌려줍니다.
 
@@ -121,6 +121,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "id": 1,
       "name": "클리커 A",
       "price": 19000,
+      "listPrice": 24000,
+      "discountRate": 20,
       "thumbnailUrl": "/images/products/1/main-1.jpg",
       "status": "ON_SALE",
       "madeToOrder": false
@@ -129,6 +131,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "id": 2,
       "name": "클리커 B",
       "price": 21000,
+      "listPrice": null,
+      "discountRate": null,
       "thumbnailUrl": "/images/products/2/main-1.jpg",
       "status": "SOLD_OUT",
       "madeToOrder": true
@@ -139,18 +143,23 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 | 칸 | 설명 |
 | --- | --- |
+| price | 판매가. 손님이 실제로 내는 가격이고 주문 금액은 이 값으로 계산합니다 |
+| listPrice | 할인 전 정가. 할인하지 않으면 `null` (P-10) |
+| discountRate | 할인율(%). (listPrice − price) ÷ listPrice의 소수점을 버린 1~99 정수. 할인하지 않으면 `null` |
 | status | `ON_SALE`(판매 중) 또는 `SOLD_OUT`(품절) |
 | madeToOrder | 주문 후 제작 상품이면 `true` |
 
 ## 상품 상세
 
-`GET /api/products/{id}` — 기능 P-02, P-03, P-04, P-05, P-09
+`GET /api/products/{id}` — 기능 P-02, P-03, P-04, P-05, P-09, P-10
 
 ```json
 {
   "id": 1,
   "name": "클리커 A",
   "price": 19000,
+  "listPrice": 24000,
+  "discountRate": 20,
   "description": "누르면 딸깍 소리가 나는 클리커입니다.",
   "status": "ON_SALE",
   "madeToOrder": true,
@@ -175,6 +184,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 | 칸 | 설명 |
 | --- | --- |
+| listPrice, discountRate | 정가와 할인율. 상품 목록과 같습니다. 옵션 추가금은 할인하지 않습니다 |
 | mainImages | 상단에 넘겨 보는 대표 사진, 순서대로 |
 | detailImages | 설명 아래에 세로로 이어 붙이는 상세 이미지 |
 | options | 스위치 옵션. 반드시 하나를 골라야 담기·구매 가능 |
@@ -214,6 +224,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "optionName": "HMX V0-T",
       "thumbnailUrl": "/images/products/1/main-1.jpg",
       "unitPrice": 19000,
+      "listUnitPrice": 24000,
       "lineAmount": 38000,
       "madeToOrder": true,
       "available": true,
@@ -227,6 +238,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "optionName": "하이무 미드나잇",
       "thumbnailUrl": "/images/products/2/main-1.jpg",
       "unitPrice": 21000,
+      "listUnitPrice": null,
       "lineAmount": 21000,
       "madeToOrder": false,
       "available": false,
@@ -241,7 +253,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 
 | 칸 | 설명 |
 | --- | --- |
-| unitPrice | 상품 가격 + 옵션 추가금 |
+| unitPrice | 상품 가격(판매가) + 옵션 추가금 |
+| listUnitPrice | 할인 상품이면 정가 + 옵션 추가금, 아니면 `null`. 화면에 취소선으로 보여주는 참고값이며 금액 계산에는 쓰지 않습니다 (P-10) |
 | lineAmount | unitPrice × quantity |
 | available | 지금 살 수 있으면 `true` |
 | unavailableReason | `SOLD_OUT`(품절) 또는 `NOT_FOUND`(삭제·숨김), 살 수 있으면 `null` |
@@ -482,6 +495,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "id": 1,
       "name": "클리커 A",
       "price": 19000,
+      "listPrice": 24000,
       "status": "ON_SALE",
       "madeToOrder": true,
       "displayOrder": 1,
@@ -508,6 +522,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   "id": 1,
   "name": "클리커 A",
   "price": 19000,
+  "listPrice": 24000,
   "description": "누르면 딸깍 소리가 나는 클리커입니다.",
   "status": "ON_SALE",
   "madeToOrder": true,
@@ -538,6 +553,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 {
   "name": "클리커 A",
   "price": 19000,
+  "listPrice": 24000,
   "description": "누르면 딸깍 소리가 나는 클리커입니다.",
   "status": "ON_SALE",
   "madeToOrder": true,
@@ -558,7 +574,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 칸 | 규칙 |
 | --- | --- |
 | name | 1~100자 |
-| price | 0~10,000,000 (원) |
+| price | 0~10,000,000 (원). 판매가 |
+| listPrice | 정가. 할인하지 않으면 `null`. 할인율((listPrice − price) ÷ listPrice, 소수점 버림)이 1% 이상이어야 하고 10,000,000 이하 (P-10) |
 | description | 5,000자 이하. 비워도 됩니다(빈 문자열) |
 | status | `ON_SALE`, `SOLD_OUT`, `HIDDEN` |
 | displayOrder | 0~9,999 |
@@ -1307,6 +1324,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "id": 2,
       "name": "클리커 B",
       "price": 21000,
+      "listPrice": null,
+      "discountRate": null,
       "thumbnailUrl": "/images/products/2/main-1.jpg",
       "status": "SOLD_OUT",
       "madeToOrder": true
