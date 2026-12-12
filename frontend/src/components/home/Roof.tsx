@@ -9,8 +9,9 @@ const CLOUD =
  * 양 끝은 뾰족하게 모으지 않고 세로로 잘라 두께를 주고, 그 높이만큼 아래에 진한 띠를 둡니다.
  * 폭은 바깥벽과 같게 두어(좌우 5%) 처마가 벽 밖으로 나오지 않습니다.
  * 화면 폭에 맞춰 늘어나도 선 굵기는 그대로입니다(non-scaling-stroke).
+ * snow 를 켜면 지붕과 굴뚝 덮개에 눈이 쌓입니다.
  */
-export function Roof() {
+export function Roof({ snow = false }: { snow?: boolean }) {
   return (
     <div data-roof className="relative mx-[5%] mt-4 h-19 md:mt-6 md:h-26">
       <svg
@@ -50,6 +51,7 @@ export function Roof() {
           vectorEffect="non-scaling-stroke"
           className="fill-point-strong"
         />
+        {snow && <RoofSnow />}
       </svg>
       <ChimneySmoke />
       <AtticWindow className="left-[30%]" />
@@ -89,18 +91,35 @@ function ChimneySmoke() {
   return (
     <div aria-hidden className="absolute top-[14%] left-[75.5%]">
       {[0, 1, 2].map((i) => (
-        <svg
+        <span
           key={i}
-          viewBox="0 0 120 60"
-          className="smoke-puff absolute bottom-0 left-0 w-5 overflow-visible fill-white stroke-outline md:w-8"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          style={{ animationDelay: `${i * -2}s` }}
-        >
-          <path d={CLOUD} vectorEffect="non-scaling-stroke" />
-        </svg>
+          className="smoke-puff absolute bottom-0 left-0 size-2.5 rounded-full bg-smoke blur-[0.5px] md:size-3.5"
+          style={{ animationDelay: `${i * -1.7}s` }}
+        />
       ))}
     </div>
+  );
+}
+
+// 지붕 선 위의 y. 꼭대기 (500,4), 양 끝 처마 (0,136)·(1000,136)
+const roofY = (x: number) => 136 - ((x <= 500 ? x : 1000 - x) * 132) / 500;
+
+/** 지붕에 쌓인 눈. 지붕 선을 따라가다 아래쪽 가장자리는 물결 모양으로 처집니다. 굴뚝 덮개에도 얹습니다. */
+function RoofSnow() {
+  const start = 110;
+  const end = 890;
+  const step = 65;
+  let d = `M${start},${roofY(start)} L500,${roofY(500) - 1} L${end},${roofY(end)}`;
+  for (let x = end; x > start; x -= step) {
+    const next = Math.max(start, x - step);
+    const mid = (x + next) / 2;
+    d += ` Q${mid},${roofY(mid) + 24} ${next},${roofY(next) + (next === start ? 0 : 9)}`;
+  }
+  return (
+    <>
+      <path d={`${d} Z`} vectorEffect="non-scaling-stroke" className="fill-white" />
+      <rect x="721" y="19" width="68" height="8" rx="4" vectorEffect="non-scaling-stroke" className="fill-white" />
+    </>
   );
 }
 

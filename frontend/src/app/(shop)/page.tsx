@@ -19,10 +19,19 @@ import { floorId, getFloors, STORE_ID, type Floor } from "@/lib/floors";
 export default function HomePage() {
   return (
     <>
-      {season.snow && <Snowfall />}
+      {season.snow && (
+        <>
+          {/* 지붕 위쪽에만 옅은 하늘을 깔아, 흰 눈이 보이게 합니다. 아래로 갈수록 바탕색으로 사라집니다. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-20 h-65 bg-linear-to-b from-sky via-sky-soft via-45% to-transparent md:h-90"
+          />
+          <Snowfall />
+        </>
+      )}
       <TopBar home />
       <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
-        <Roof />
+        <Roof snow={season.snow} />
         <div className="relative mx-[5%] flex flex-1 flex-col border-x border-outline bg-white">
           {/* 처마 밑 그늘. 지붕이 벽보다 앞에 있는 것처럼 보이게 합니다. */}
           <div
