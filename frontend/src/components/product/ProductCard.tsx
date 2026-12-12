@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
-import { formatPrice } from "@/lib/format";
+import { PriceLine } from "./PriceLine";
 import { ProductImage } from "./ProductImage";
 import { WishButton } from "./WishButton";
 
@@ -9,6 +9,8 @@ type ProductCardProps = {
   href: string;
   name: string;
   price: number;
+  listPrice?: number | null;
+  discountRate?: number | null;
   imageUrl: string;
   soldOut?: boolean;
   /** 마이페이지처럼 칸 사이 여백을 바깥 목록이 정할 때 */
@@ -19,7 +21,17 @@ type ProductCardProps = {
  * 상품 한 칸. 품절이면 옅게 가라앉히고 가격 옆에 품절이라고 적습니다.
  * 찜 버튼을 링크 안에 넣을 수 없어서, 상품명 링크를 칸 전체로 넓히고 상품명 옆 하트만 그 위에 올립니다.
  */
-export function ProductCard({ productId, href, name, price, imageUrl, soldOut, compact }: ProductCardProps) {
+export function ProductCard({
+  productId,
+  href,
+  name,
+  price,
+  listPrice,
+  discountRate,
+  imageUrl,
+  soldOut,
+  compact,
+}: ProductCardProps) {
   return (
     <div
       className={cn(
@@ -46,10 +58,14 @@ export function ProductCard({ productId, href, name, price, imageUrl, soldOut, c
         </p>
         <WishButton productId={productId} productName={name} variant="card" className="relative z-10" />
       </div>
-      <p className={cn("mt-0.5 text-sm", soldOut ? "font-medium" : "font-semibold")}>
-        {formatPrice(price)}
-        {soldOut && <span className="ml-2 text-xs font-medium text-sub">품절</span>}
-      </p>
+      <PriceLine
+        size="card"
+        price={price}
+        listPrice={listPrice}
+        discountRate={discountRate}
+        soldOut={soldOut}
+        className="mt-0.5"
+      />
     </div>
   );
 }

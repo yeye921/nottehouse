@@ -23,6 +23,8 @@ export function FloorSection({ floor }: { floor: Floor }) {
               href={`/products/${product.id}`}
               name={product.name}
               price={product.price}
+              listPrice={product.listPrice}
+              discountRate={product.discountRate}
               imageUrl={imageUrl(product.thumbnailUrl)}
               soldOut={product.status === "SOLD_OUT"}
             />

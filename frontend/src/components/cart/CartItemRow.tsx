@@ -65,7 +65,15 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
               max={MAX_QUANTITY}
               onChange={onQuantityChange}
             />
-            <p className="text-base font-semibold text-ink">{formatPrice(item.lineAmount)}</p>
+            <p className="flex flex-col items-end">
+              {item.listUnitPrice !== null && (
+                <s className="text-xs text-mute">
+                  <span className="sr-only">정가 </span>
+                  {formatPrice(item.listUnitPrice * item.quantity)}
+                </s>
+              )}
+              <span className="text-base font-semibold text-ink">{formatPrice(item.lineAmount)}</span>
+            </p>
           </div>
         )}
       </div>

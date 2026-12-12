@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PriceLine } from "@/components/product/PriceLine";
 import { ProductDetailSkeleton } from "@/components/product/ProductDetailSkeleton";
 import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductImage } from "@/components/product/ProductImage";
@@ -74,7 +75,13 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-2">
             <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink md:text-2xl">{product.name}</h1>
-            <p className="text-lg font-semibold text-ink">{formatPrice(product.price)}</p>
+            <PriceLine
+              size="detail"
+              price={product.price}
+              listPrice={product.listPrice}
+              discountRate={product.discountRate}
+              className="text-ink"
+            />
           </div>
 
           {product.madeToOrder && (
