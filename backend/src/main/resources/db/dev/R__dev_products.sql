@@ -48,3 +48,17 @@ values (1, '/images/products/1/main-1.jpg', 'MAIN', 1),
 -- 위에서 번호를 직접 넣었으므로, 다음에 자동으로 매겨질 번호를 그 뒤로 맞춥니다.
 select setval(pg_get_serial_sequence('product', 'id'), (select max(id) from product));
 select setval(pg_get_serial_sequence('product_option', 'id'), (select max(id) from product_option));
+
+-- 카테고리 (P-11). 3번은 두 카테고리에 넣어 여러 층에 나오는 모습을 봅니다.
+-- 관리자 화면에서 바꾼 이름·순서를 덮어쓰지 않도록 이미 있으면 그대로 둡니다.
+insert into category (id, name, display_order)
+values (1, '클리커', 1),
+       (2, '키링', 2),
+       (3, '무드등', 3)
+on conflict do nothing;
+
+insert into product_category (product_id, category_id)
+values (1, 1), (2, 1), (3, 1), (4, 1), (3, 2)
+on conflict do nothing;
+
+select setval(pg_get_serial_sequence('category', 'id'), (select max(id) from category));

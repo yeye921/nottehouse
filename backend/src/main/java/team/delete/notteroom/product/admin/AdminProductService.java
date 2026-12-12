@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import team.delete.notteroom.category.CategoryRepository;
+import team.delete.notteroom.category.ProductCategoryRepository;
 import team.delete.notteroom.common.error.ApiException;
 import team.delete.notteroom.order.OrderItemRepository;
 import team.delete.notteroom.product.ImageKind;
@@ -39,6 +41,7 @@ public class AdminProductService {
 	static final int MAX_DETAIL_IMAGES = 20;
 	static final int MAX_OPTIONS = 50;
 	static final int MAX_INFO_NOTICES = 30;
+	static final int MAX_CATEGORIES = 20;
 
 	/** 사진 경로는 /images/ 아래의 경로만 받습니다. 다른 사이트 주소나 상위 폴더(..)를 가리키지 못하게 합니다. */
 	private static final Pattern IMAGE_PATH = Pattern.compile("/images/[A-Za-z0-9._/-]{1,290}");
@@ -49,10 +52,14 @@ public class AdminProductService {
 	private final ProductInfoNoticeRepository infoNotices;
 	private final OrderItemRepository orderItems;
 	private final ProductService productService;
+	private final CategoryRepository categories;
+	private final ProductCategoryRepository productCategories;
 
 	public AdminProductService(ProductRepository products, ProductOptionRepository options,
 			ProductImageRepository images, ProductInfoNoticeRepository infoNotices, OrderItemRepository orderItems,
-			ProductService productService) {
+			ProductService productService, CategoryRepository categories, ProductCategoryRepository productCategories) {
+		this.categories = categories;
+		this.productCategories = productCategories;
 		this.products = products;
 		this.options = options;
 		this.images = images;
@@ -66,6 +73,7 @@ public class AdminProductService {
 		List<Product> all = products.findByDeletedFalseOrderByDisplayOrderAscIdAsc();
 		List<Long> ids = all.stream().map(Product::getId).toList();
 		Map<Long, String> thumbnails = productService.thumbnailsOf(ids);
+		Map<Long, List<Long>> categoryIds = productCategories.categoryIdsOf(ids);
 		Map<Long, Long> optionCounts = ids.isEmpty() ? Map.of()
 				: options.findByProductIdInAndDeletedFalse(ids).stream()
 						.collect(Collectors.groupingBy(ProductOption::getProductId, Collectors.counting()));
@@ -74,7 +82,8 @@ public class AdminProductService {
 						product.getPrice(), product.getListPrice(), product.getStatus(), product.isMadeToOrder(),
 						product.getDisplayOrder(),
 						thumbnails.getOrDefault(product.getId(), ""),
-						optionCounts.getOrDefault(product.getId(), 0L).intValue()))
+						optionCounts.getOrDefault(product.getId(), 0L).intValue(),
+						categoryIds.getOrDefault(product.getId(), List.of())))
 				.toList());
 	}
 
@@ -86,6 +95,7 @@ public class AdminProductService {
 	@Transactional
 	public AdminProductDetailResponse create(AdminProductRequest request) {
 		Valid valid = validate(request);
+		checkCategoriesExist(valid.categoryIds());
 		Product product = products.save(new Product(valid.name(), valid.price(), valid.listPrice(), valid.description(),
 				valid.madeToOrder(), valid.status(), valid.displayOrder()));
 		saveImagesAndOptions(product, valid);
@@ -96,6 +106,7 @@ public class AdminProductService {
 	public AdminProductDetailResponse update(Long id, AdminProductRequest request) {
 		Product product = find(id);
 		Valid valid = validate(request);
+		checkCategoriesExist(valid.categoryIds());
 		product.update(valid.name(), valid.price(), valid.listPrice(), valid.description(), valid.madeToOrder(), valid.status(),
 				valid.displayOrder());
 		saveImagesAndOptions(product, valid);
@@ -109,6 +120,8 @@ public class AdminProductService {
 
 	private void saveImagesAndOptions(Product product, Valid valid) {
 		Long productId = product.getId();
+
+		productCategories.replace(productId, valid.categoryIds());
 
 		images.deleteByProductId(productId);
 		List<ProductImage> rows = new ArrayList<>();
@@ -176,6 +189,7 @@ public class AdminProductService {
 		List<ProductImage> productImages = images.findByProductIdOrderByDisplayOrderAscIdAsc(product.getId());
 		return new AdminProductDetailResponse(product.getId(), product.getName(), product.getPrice(),
 				product.getListPrice(), product.getDescription(), product.getStatus(), product.isMadeToOrder(), product.getDisplayOrder(),
+				productCategories.categoryIdsOf(List.of(product.getId())).getOrDefault(product.getId(), List.of()),
 				pathsOf(productImages, ImageKind.MAIN), pathsOf(productImages, ImageKind.DETAIL),
 				options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(product.getId()).stream()
 						.map(option -> new AdminProductDetailResponse.Option(option.getId(), option.getName(),
@@ -189,8 +203,28 @@ public class AdminProductService {
 	}
 
 	private record Valid(String name, int price, Integer listPrice, String description, ProductStatus status, boolean madeToOrder,
-			int displayOrder, List<String> mainImages, List<String> detailImages,
+			int displayOrder, List<Long> categoryIds, List<String> mainImages, List<String> detailImages,
 			List<AdminProductRequest.Option> options, List<InfoNoticeItem> infoNotice) {
+	}
+
+	private void checkCategoriesExist(List<Long> categoryIds) {
+		if (!categoryIds.isEmpty() && categories.findAllById(categoryIds).size() != categoryIds.size()) {
+			throw invalid("카테고리 정보가 바뀌었습니다. 화면을 새로고침한 뒤 다시 저장해 주세요.");
+		}
+	}
+
+	/** 카테고리 (P-11). 빠뜨리면 빈 목록으로 봅니다. */
+	private static List<Long> categoryIds(List<Long> ids) {
+		if (ids == null) {
+			return List.of();
+		}
+		if (ids.size() > MAX_CATEGORIES) {
+			throw invalid("카테고리는 20개까지 고를 수 있습니다.");
+		}
+		if (ids.contains(null) || new HashSet<>(ids).size() != ids.size()) {
+			throw invalid("카테고리 정보를 다시 확인해 주세요.");
+		}
+		return ids;
 	}
 
 	private static Valid validate(AdminProductRequest request) {
@@ -253,7 +287,7 @@ public class AdminProductService {
 		}
 
 		return new Valid(name, request.price(), listPrice, description, status, request.madeToOrder(), request.displayOrder(),
-				mainImages, detailImages, optionList, infoNotice(request.infoNotice()));
+				categoryIds(request.categoryIds()), mainImages, detailImages, optionList, infoNotice(request.infoNotice()));
 	}
 
 	/** 상품 정보 고시 (P-09). 빠뜨리면 빈 목록으로 봅니다. 앞뒤 공백은 지웁니다. */
