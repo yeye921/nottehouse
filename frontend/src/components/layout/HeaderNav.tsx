@@ -6,7 +6,7 @@ import { useMe } from "@/lib/useMe";
 
 /**
  * 머리말 오른쪽 메뉴. 영문 로고와 어울리게 짧은 영문 대문자로 적고, 화면 읽기 프로그램에는 한국어 이름을 알립니다.
- * 장바구니는 비어 있으면 BAG/0, 담긴 것이 있으면 개수를 포인트 색 동그라미로 붙입니다.
+ * 장바구니는 비어 있으면 CART/0, 담긴 것이 있으면 개수를 포인트 색 동그라미로 붙입니다.
  */
 export function HeaderNav() {
   const me = useMe();
@@ -21,14 +21,14 @@ export function HeaderNav() {
       <NavLink href="/cart" label={`장바구니 ${cartCount}개`}>
         {cartCount > 0 ? (
           <>
-            BAG
+            CART
             {/* 담긴 것이 있으면 숫자를 포인트 색 동그라미에 넣어 눈에 띄게 합니다. */}
             <span className="ml-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-point px-1.5 text-xs font-semibold tracking-normal text-white">
               {cartCount > 99 ? "99+" : cartCount}
             </span>
           </>
         ) : (
-          "BAG/0"
+          "CART/0"
         )}
       </NavLink>
     </nav>
