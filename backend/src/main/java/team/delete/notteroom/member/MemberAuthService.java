@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import team.delete.notteroom.common.error.ApiException;
+import team.delete.notteroom.wishlist.WishlistRepository;
 
 /** 회원 가입·로그인 (M-01~M-05, docs/api.md 회원 가입·회원 로그인) */
 @Service
@@ -38,12 +39,15 @@ public class MemberAuthService {
 
 	private final MemberRepository members;
 	private final PasswordEncoder passwordEncoder;
+	private final WishlistRepository wishlist;
 	// 없는 아이디여도 비밀번호 비교를 한 번 해서, 응답 시간으로 아이디가 있는지 알 수 없게 합니다.
 	private final String dummyHash;
 
-	public MemberAuthService(MemberRepository members, PasswordEncoder passwordEncoder) {
+	public MemberAuthService(MemberRepository members, PasswordEncoder passwordEncoder,
+			WishlistRepository wishlist) {
 		this.members = members;
 		this.passwordEncoder = passwordEncoder;
+		this.wishlist = wishlist;
 		this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
 	}
 
@@ -192,6 +196,7 @@ public class MemberAuthService {
 			}
 		}
 		member.withdraw(now);
+		wishlist.removeAll(memberId);
 	}
 
 	/** 세션에 담긴 회원 번호로 회원을 찾습니다. 탈퇴했으면 비어 있습니다. */
