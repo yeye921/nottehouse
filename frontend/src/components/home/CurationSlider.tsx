@@ -83,9 +83,10 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
               aria-roledescription="slide"
               aria-label={`${index + 1} / ${count}`}
               aria-hidden={index !== current}
-              className="grid w-full shrink-0 gap-4.5 p-4 pb-7 md:grid-cols-[6fr_5fr] md:items-center md:gap-14 md:p-10"
+              className="grid w-full shrink-0 gap-3.5 p-4 pb-6 md:grid-cols-2 md:items-center md:gap-12 md:px-10 md:py-7"
             >
-              <div className="aspect-4/3 overflow-hidden rounded-lg bg-surface md:aspect-16/10">
+              {/* 첫 화면에서 상품이 빨리 보이도록 사진을 가로로 길게 두어 높이를 줄입니다. */}
+              <div className="aspect-2/1 overflow-hidden rounded-lg bg-surface">
                 {/* 고정된 사진 몇 장이라 next/image 최적화 없이 그대로 씁니다. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -101,7 +102,7 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
                 <p className="text-xs font-semibold tracking-[0.14em] text-sub">
                   {slide.eyebrow}
                 </p>
-                <h2 className="mt-1.5 whitespace-pre-line text-xl font-semibold tracking-[-0.03em] text-ink md:text-3xl">
+                <h2 className="mt-1.5 whitespace-pre-line text-lg font-semibold tracking-[-0.03em] text-ink md:text-2xl">
                   {slide.title}
                 </h2>
                 <p className="mt-2 whitespace-pre-line text-xs text-sub md:text-sm">
