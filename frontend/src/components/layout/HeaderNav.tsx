@@ -16,10 +16,16 @@ export function HeaderNav() {
   return (
     <nav className="flex items-center gap-3.5 text-xs font-medium tracking-[0.04em] text-ink md:gap-7 md:text-sm md:tracking-[0.08em]">
       <SearchButton />
-      {/* 비회원이 누르면 로그인 화면으로 가고, 거기서 비회원 주문 조회 탭으로 옮길 수 있습니다. */}
-      <NavLink href={me ? "/mypage" : "/login?next=/mypage"} label="마이페이지">
-        MY
-      </NavLink>
+      {/* 로그인했으면 MY, 아니면 LOGIN. 로그인 상태를 확인하는 동안에는 글자가 바뀌어 보이지 않게 숨겨 둡니다. */}
+      {me ? (
+        <NavLink href="/mypage" label="마이페이지">
+          MY
+        </NavLink>
+      ) : (
+        <NavLink href="/login" label="로그인" hidden={me === undefined}>
+          LOGIN
+        </NavLink>
+      )}
       <NavLink href="/cart" label={`장바구니 ${cartCount}개`}>
         {cartCount > 0 ? (
           <>
@@ -37,9 +43,23 @@ export function HeaderNav() {
   );
 }
 
-function NavLink({ href, label, children }: { href: string; label: string; children: React.ReactNode }) {
+function NavLink({
+  href,
+  label,
+  hidden = false,
+  children,
+}: {
+  href: string;
+  label: string;
+  hidden?: boolean;
+  children: React.ReactNode;
+}) {
   return (
-    <Link href={href} aria-label={label} className="flex h-10 items-center transition-colors hover:text-sub">
+    <Link
+      href={href}
+      aria-label={label}
+      className={`flex h-10 items-center transition-colors hover:text-sub ${hidden ? "invisible" : ""}`}
+    >
       {children}
     </Link>
   );
