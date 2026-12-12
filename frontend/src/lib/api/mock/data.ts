@@ -85,6 +85,6 @@ export const mockProducts: ProductDetail[] = [
 ];
 
 export const mockShippingSetting: ShippingSetting = {
-  shippingFee: 2500,
+  shippingFee: 3000,
   freeShippingThreshold: 50000,
 };
