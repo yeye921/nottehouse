@@ -18,9 +18,6 @@ export function HeaderNav() {
       <NavLink href={me ? "/mypage" : "/login?next=/mypage"} label="마이페이지">
         MY
       </NavLink>
-      <NavLink href="/order-lookup" label="주문 조회">
-        ORDER
-      </NavLink>
       <NavLink href="/cart" label={`장바구니 ${cartCount}개`}>
         {cartCount > 0 ? (
           <>

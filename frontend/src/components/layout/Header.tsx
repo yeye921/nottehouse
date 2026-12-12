@@ -8,7 +8,7 @@ import { Logo } from "./Logo";
 import { MenuButton, useSideMenuState } from "./ShopFrame";
 
 /**
- * 화면 맨 위 줄. 메뉴 버튼과 로고, 로그인·주문 조회·장바구니를 한 줄에 둡니다.
+ * 화면 맨 위 줄. 메뉴 버튼과 로고, 마이페이지(MY)·장바구니(BAG)를 한 줄에 둡니다. 비회원 주문 조회는 MY → 로그인 화면의 탭으로 갑니다.
  * 첫 화면은 지붕에 로고가 있어 로고를 빼고, 지붕이 지나가면 작은 머리말(ScrollHeader)이 대신 나옵니다.
  * 다른 화면에서는 이 줄이 위에 붙어 있습니다.
  */
