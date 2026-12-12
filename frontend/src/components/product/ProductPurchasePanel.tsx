@@ -12,9 +12,11 @@ import type { ProductOption, ProductStatus } from "@/lib/api";
 import { addCartItem, MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart/store";
 import { setBuyNowItem } from "@/lib/checkout/session";
 import { formatPrice } from "@/lib/format";
+import { WishButton } from "./WishButton";
 
 type ProductPurchasePanelProps = {
   productId: number;
+  name: string;
   price: number;
   status: ProductStatus;
   options: ProductOption[];
@@ -24,7 +26,7 @@ type ProductPurchasePanelProps = {
  * 옵션·수량 선택과 담기·구매 버튼 (P-03, P-04, C-02, C-03)
  * 넓은 화면에서는 상품 정보 옆에 바로 보여주고, 모바일에서는 아래 고정 "구매하기"를 누르면 아래에서 올라오는 창에 보여줍니다.
  */
-export function ProductPurchasePanel({ productId, price, status, options }: ProductPurchasePanelProps) {
+export function ProductPurchasePanel({ productId, name, price, status, options }: ProductPurchasePanelProps) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(MIN_QUANTITY);
   const [optionError, setOptionError] = useState<string | null>(null);
@@ -61,7 +63,10 @@ export function ProductPurchasePanel({ productId, price, status, options }: Prod
   };
 
   // 스위치 종류가 늘어날 수 있어 목록 대신 드롭다운으로 고릅니다.
-  const renderChooser = () => (
+  const wish = <WishButton productId={productId} productName={name} variant="panel" />;
+
+  // 모바일은 아래 고정 줄에 하트가 있어서, 아래에서 올라오는 창에는 하트를 다시 두지 않습니다.
+  const renderChooser = (withWish: boolean) => (
     <div className="flex flex-col gap-5">
       <Select
         label="스위치 옵션"
@@ -102,6 +107,7 @@ export function ProductPurchasePanel({ productId, price, status, options }: Prod
       </div>
 
       <div className="flex gap-2">
+        {withWish && wish}
         <Button variant="secondary" size="lg" fullWidth onClick={handleAddToCart}>
           장바구니 담기
         </Button>
@@ -116,28 +122,34 @@ export function ProductPurchasePanel({ productId, price, status, options }: Prod
     <>
       <div className="hidden md:block">
         {productSoldOut ? (
-          <Button size="lg" fullWidth disabled>
-            품절
-          </Button>
+          <div className="flex gap-2">
+            {wish}
+            <Button size="lg" fullWidth disabled>
+              품절
+            </Button>
+          </div>
         ) : (
-          renderChooser()
+          renderChooser(true)
         )}
       </div>
 
       <FixedBottomBar mobileOnly>
-        {productSoldOut ? (
-          <Button size="lg" fullWidth disabled>
-            품절
-          </Button>
-        ) : (
-          <Button size="lg" fullWidth onClick={() => setSheetOpen(true)}>
-            구매하기
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {wish}
+          {productSoldOut ? (
+            <Button size="lg" fullWidth disabled>
+              품절
+            </Button>
+          ) : (
+            <Button size="lg" fullWidth onClick={() => setSheetOpen(true)}>
+              구매하기
+            </Button>
+          )}
+        </div>
       </FixedBottomBar>
 
       <BottomSheet open={sheetOpen} title="옵션 선택" onClose={() => setSheetOpen(false)}>
-        <div className="pt-2">{renderChooser()}</div>
+        <div className="pt-2">{renderChooser(false)}</div>
       </BottomSheet>
     </>
   );

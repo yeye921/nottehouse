@@ -9,6 +9,7 @@ import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { StateMessage } from "@/components/ui/StateMessage";
+import { MyWishlist } from "./MyWishlist";
 import {
   ApiError,
   getMe,
@@ -155,6 +156,11 @@ export function MyPageView() {
           </ul>
         )}
       </section>
+
+      <div className="mt-10">
+        <SectionBand />
+      </div>
+      <MyWishlist />
 
       <div className="mt-10 flex justify-end border-t border-line pt-4">
         <Link href="/mypage/withdraw" className="text-xs text-mute underline underline-offset-2 hover:text-sub">

@@ -19,6 +19,7 @@ export function FloorSection({ floor }: { floor: Floor }) {
         {floor.products.map((product) => (
           <li key={product.id} className={roomClass}>
             <ProductCard
+              productId={product.id}
               href={`/products/${product.id}`}
               name={product.name}
               price={product.price}
