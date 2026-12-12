@@ -2,7 +2,7 @@ import Link from "next/link";
 import { site } from "@/config/site";
 
 /** 지붕 로고 아래의 짧은 설명 */
-const TAGLINE = { en: "DAILY OBJECTS", ko: "기분을 바꾸는 소품샵" };
+const TAGLINE = { en: "DAILY OBJECTS", ko: "일상 속 기분 전환 소품샵" };
 
 const CLOUD =
   "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a12.5,12.5 0 0 1 -2,25 z";
