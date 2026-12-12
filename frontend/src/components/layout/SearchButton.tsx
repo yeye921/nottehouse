@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 
 /** 서버가 받는 검색어 최대 길이 (docs/api.md 상품 목록) */
@@ -45,7 +46,8 @@ export function SearchButton() {
       >
         <Icon name="search" className="size-4.5 md:size-5" />
       </button>
-      {open && (
+      {/* 머리말은 고정된 낮은 층(z-10)이라, 그 안에 두면 열린 옆 메뉴(z-30)에 가려집니다. 그래서 문서 맨 끝에 그립니다. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="상품 검색">
           <div aria-hidden className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} />
           <form
@@ -74,7 +76,8 @@ export function SearchButton() {
               <Icon name="close" className="size-5" />
             </button>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
