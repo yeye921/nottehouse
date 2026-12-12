@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCartItems } from "@/lib/cart/store";
 import { useMe } from "@/lib/useMe";
+import { SearchButton } from "./SearchButton";
 
 /**
- * 머리말 오른쪽 메뉴. 영문 로고와 어울리게 짧은 영문 대문자로 적고, 화면 읽기 프로그램에는 한국어 이름을 알립니다.
+ * 머리말 오른쪽 메뉴. 검색은 돋보기 아이콘으로 두고(P-12), 나머지는 영문 로고와 어울리게 짧은 영문 대문자로 적고, 화면 읽기 프로그램에는 한국어 이름을 알립니다.
  * 장바구니는 비어 있으면 CART/0, 담긴 것이 있으면 개수를 포인트 색 동그라미로 붙입니다.
  */
 export function HeaderNav() {
@@ -14,6 +15,7 @@ export function HeaderNav() {
 
   return (
     <nav className="flex items-center gap-3.5 text-xs font-medium tracking-[0.04em] text-ink md:gap-7 md:text-sm md:tracking-[0.08em]">
+      <SearchButton />
       {/* 비회원이 누르면 로그인 화면으로 가고, 거기서 비회원 주문 조회 탭으로 옮길 수 있습니다. */}
       <NavLink href={me ? "/mypage" : "/login?next=/mypage"} label="마이페이지">
         MY

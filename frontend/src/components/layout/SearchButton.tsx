@@ -1,0 +1,81 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Icon } from "@/components/ui/Icon";
+
+/** 서버가 받는 검색어 최대 길이 (docs/api.md 상품 목록) */
+const MAX_KEYWORD_LENGTH = 50;
+
+/**
+ * 머리말의 돋보기. 누르면 화면 맨 위에 검색창이 열리고, 상품 이름으로 찾은 결과를 전체 상품 화면에 보여줍니다. (P-12)
+ */
+export function SearchButton() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const q = keyword.trim();
+    if (!q) return;
+    setOpen(false);
+    router.push(`/products?q=${encodeURIComponent(q)}`);
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="상품 검색"
+        aria-expanded={open}
+        onClick={() => setOpen(true)}
+        className="flex h-10 items-center transition-colors hover:text-sub"
+      >
+        <Icon name="search" className="size-4.5 md:size-5" />
+      </button>
+      {open && (
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="상품 검색">
+          <div aria-hidden className="absolute inset-0 bg-ink/30" onClick={() => setOpen(false)} />
+          <form
+            role="search"
+            onSubmit={submit}
+            className="relative flex items-center gap-3 border-b border-line bg-white px-4 py-3 md:px-8 md:py-5"
+          >
+            <Icon name="search" className="size-5 text-sub" />
+            <input
+              ref={inputRef}
+              type="search"
+              enterKeyHint="search"
+              value={keyword}
+              maxLength={MAX_KEYWORD_LENGTH}
+              onChange={(event) => setKeyword(event.target.value)}
+              placeholder="상품 이름으로 찾기"
+              aria-label="검색어"
+              className="h-10 min-w-0 flex-1 bg-transparent text-base text-ink tracking-normal placeholder:text-mute focus:outline-none md:text-lg"
+            />
+            <button
+              type="button"
+              aria-label="검색 닫기"
+              onClick={() => setOpen(false)}
+              className="flex size-10 items-center justify-center text-sub hover:text-ink"
+            >
+              <Icon name="close" className="size-5" />
+            </button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { ComingSoonCard, ProductCard } from "@/components/product/ProductCard";
+import { Icon } from "@/components/ui/Icon";
 import { imageUrl } from "@/lib/image";
-import { floorId, type Floor } from "@/lib/floors";
+import { categoryHref, floorId, type Floor } from "@/lib/floors";
 
 /** 집의 한 층. 이름표 줄 아래에 상품이 한 칸씩 놓입니다. 모바일 2칸, 넓은 화면 4칸 */
 export function FloorSection({ floor }: { floor: Floor }) {
@@ -8,13 +10,20 @@ export function FloorSection({ floor }: { floor: Floor }) {
     <section id={floorId(floor.level)} className="flex scroll-mt-16 flex-col last:flex-1">
       {/* 층 바닥판. 층 사이를 선 하나가 아니라 얇은 판으로 두어 층이 쌓인 건물처럼 보이게 합니다. */}
       <div aria-hidden className="h-2 border-y border-floorline bg-surface" />
-      <h2 className="flex items-baseline gap-2.5 px-4 py-3 text-sm text-ink md:px-8 md:py-4 md:text-base lg:px-11">
-        <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
-        {floor.name}
-        <span className="ml-auto text-xs font-normal text-sub">
-          {floor.products.length + floor.comingSoon.length}
-        </span>
-      </h2>
+      {/* 층 번호와 이름은 글자 아랫선에, 화살표는 줄 가운데에 맞춥니다. */}
+      <div className="flex items-center justify-between gap-3 px-4 py-3 md:px-8 md:py-4 lg:px-11">
+        <h2 className="flex items-baseline gap-2.5 text-sm text-ink md:text-base">
+          <span className="text-base font-semibold tracking-[-0.02em] md:text-lg">{floor.level}F</span>
+          {floor.name}
+        </h2>
+        <Link
+          href={categoryHref(floor.categoryId)}
+          aria-label={`${floor.name} 상품 모두 보기`}
+          className="-mr-2 flex size-8 items-center justify-center text-sub hover:text-ink"
+        >
+          <Icon name="chevron-right" />
+        </Link>
+      </div>
       <RoomGrid>
         {floor.products.map((product) => (
           <li key={product.id} className={roomClass}>
