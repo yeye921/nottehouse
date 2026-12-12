@@ -103,7 +103,9 @@ export function AdminProductList() {
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <p className="truncate text-sm text-ink">{product.name}</p>
                   <p className="text-xs text-sub">
-                    {formatPrice(product.price)} · 옵션 {product.optionCount}개
+                    {formatPrice(product.price)}
+                    {product.listPrice !== null && ` (정가 ${formatPrice(product.listPrice)})`} · 옵션{" "}
+                    {product.optionCount}개
                     {product.madeToOrder && " · 주문 후 제작"}
                   </p>
                 </div>

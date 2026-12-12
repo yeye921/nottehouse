@@ -5,7 +5,12 @@ export type ProductStatus = "ON_SALE" | "SOLD_OUT";
 export type ProductSummary = {
   id: number;
   name: string;
+  /** 판매가 */
   price: number;
+  /** 할인 전 정가. 할인하지 않으면 null (P-10) */
+  listPrice: number | null;
+  /** 할인율(%). 서버가 계산하며, 할인하지 않으면 null */
+  discountRate: number | null;
   thumbnailUrl: string;
   status: ProductStatus;
   madeToOrder: boolean;
@@ -32,6 +37,8 @@ export type ProductDetail = {
   id: number;
   name: string;
   price: number;
+  listPrice: number | null;
+  discountRate: number | null;
   description: string;
   status: ProductStatus;
   madeToOrder: boolean;
@@ -62,6 +69,8 @@ export type CartCheckItem = {
   optionName: string;
   thumbnailUrl: string;
   unitPrice: number;
+  /** 할인 상품이면 정가 + 옵션 추가금. 화면에 취소선으로만 보여줍니다. */
+  listUnitPrice: number | null;
   lineAmount: number;
   madeToOrder: boolean;
   available: boolean;
@@ -154,6 +163,7 @@ export type AdminProductSummary = {
   id: number;
   name: string;
   price: number;
+  listPrice: number | null;
   status: AdminProductStatus;
   madeToOrder: boolean;
   displayOrder: number;
@@ -176,6 +186,7 @@ export type AdminProductDetail = {
   id: number;
   name: string;
   price: number;
+  listPrice: number | null;
   description: string;
   status: AdminProductStatus;
   madeToOrder: boolean;
@@ -189,6 +200,8 @@ export type AdminProductDetail = {
 export type AdminProductRequest = {
   name: string;
   price: number;
+  /** 할인하지 않으면 null (P-10) */
+  listPrice: number | null;
   description: string;
   status: AdminProductStatus;
   madeToOrder: boolean;

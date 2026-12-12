@@ -29,7 +29,7 @@ export function WishButton({
   const handleClick = async () => {
     if (ids === undefined) return;
     if (ids === null) {
-      showToast("로그인하면 찜할 수 있습니다.", {
+      showToast("찜하려면 로그인해 주세요.", {
         label: "로그인",
         href: `/login?next=${encodeURIComponent(pathname)}`,
       });

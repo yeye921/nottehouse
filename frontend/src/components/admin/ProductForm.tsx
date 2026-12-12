@@ -29,6 +29,8 @@ import { statusLabel } from "./status";
 type FormState = {
   name: string;
   price: string;
+  /** 비어 있으면 할인하지 않습니다. (P-10) */
+  listPrice: string;
   description: string;
   status: AdminProductStatus;
   madeToOrder: boolean;
@@ -45,6 +47,7 @@ function fromProduct(product: AdminProductDetail | null): FormState {
     return {
       name: "",
       price: "",
+      listPrice: "",
       description: "",
       status: "HIDDEN",
       madeToOrder: false,
@@ -58,6 +61,7 @@ function fromProduct(product: AdminProductDetail | null): FormState {
   return {
     name: product.name,
     price: String(product.price),
+    listPrice: product.listPrice === null ? "" : String(product.listPrice),
     description: product.description,
     status: product.status,
     madeToOrder: product.madeToOrder,
@@ -79,6 +83,9 @@ function fromProduct(product: AdminProductDetail | null): FormState {
 function validate(form: FormState): string | null {
   if (!form.name.trim()) return "상품명을 입력해 주세요.";
   if (form.price === "") return "가격을 입력해 주세요.";
+  if (form.listPrice !== "" && (discountRateOf(form) ?? 0) < 1) {
+    return "정가는 가격보다 1% 이상 높게 입력해 주세요. 할인하지 않으면 비워 두세요.";
+  }
   if (form.displayOrder === "") return "노출 순서를 입력해 주세요.";
   if (form.status !== "HIDDEN" && form.mainImages.length === 0) {
     return "숨김이 아닌 상품은 대표 사진이 1장 이상 있어야 합니다.";
@@ -93,7 +100,22 @@ function validate(form: FormState): string | null {
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
 
-/** 상품 등록·수정 (A-02, A-03, A-04, P-09) */
+/** 입력 중에 보여줄 할인율. 서버와 같은 방식(소수점 버림)이지만 저장되는 값은 서버가 계산합니다. */
+function discountRateOf(form: FormState): number | null {
+  const price = Number(form.price);
+  const listPrice = Number(form.listPrice);
+  if (form.price === "" || form.listPrice === "" || listPrice <= 0) return null;
+  return Math.floor(((listPrice - price) * 100) / listPrice);
+}
+
+function listPriceHint(form: FormState): string {
+  if (form.listPrice === "") return "비워 두면 할인하지 않습니다. 실제로 이 가격에 판 적이 있어야 합니다.";
+  const rate = discountRateOf(form);
+  if (rate === null || rate < 1) return "가격보다 1% 이상 높아야 합니다.";
+  return `${formatPrice(Number(form.listPrice))} · ${rate}% 할인으로 보입니다`;
+}
+
+/** 상품 등록·수정 (A-02, A-03, A-04, P-09, P-10) */
 export function ProductForm({ product }: { product: AdminProductDetail | null }) {
   const router = useRouter();
   const [saved, setSaved] = useState<AdminProductDetail | null>(product);
@@ -121,6 +143,7 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
     const body = {
       name: form.name.trim(),
       price: Number(form.price),
+      listPrice: form.listPrice === "" ? null : Number(form.listPrice),
       description: form.description,
       status: form.status,
       madeToOrder: form.madeToOrder,
@@ -189,8 +212,16 @@ export function ProductForm({ product }: { product: AdminProductDetail | null })
             inputMode="numeric"
             value={form.price}
             disabled={saving}
-            hint={form.price ? formatPrice(Number(form.price)) : undefined}
+            hint={form.price ? `${formatPrice(Number(form.price))} · 손님이 내는 가격` : "손님이 내는 가격"}
             onChange={(event) => set("price", digitsOnly(event.target.value))}
+          />
+          <Input
+            label="정가 (원, 할인할 때만)"
+            inputMode="numeric"
+            value={form.listPrice}
+            disabled={saving}
+            hint={listPriceHint(form)}
+            onChange={(event) => set("listPrice", digitsOnly(event.target.value))}
           />
           <Input
             label="노출 순서"

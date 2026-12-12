@@ -2,14 +2,16 @@
 -- 관리자 화면이 생기기 전까지 화면을 확인하는 데 씁니다. 운영 설정에서는 실행하지 않습니다.
 -- 이 파일을 고치면 다음 실행 때 다시 적용됩니다. 여러 번 실행해도 결과가 같게 씁니다.
 
-insert into product (id, name, price, description, made_to_order, status, display_order)
-values (1, '클리커 A', 19000, '누르면 딸깍 소리가 나는 클리커입니다.', true, 'ON_SALE', 1),
-       (2, '클리커 B', 21000, '손에 쏙 들어오는 둥근 모양의 클리커입니다.', true, 'SOLD_OUT', 2),
-       (3, '클리커 C', 18000, '열쇠고리에 달 수 있는 작은 클리커입니다.', false, 'ON_SALE', 3),
-       (4, '클리커 D', 22000, '스위치 두 개를 번갈아 누르는 클리커입니다.', false, 'ON_SALE', 4)
+-- 할인 화면(P-10)을 보려고 1번(20%)과 3번(18%)에만 정가를 넣습니다.
+insert into product (id, name, price, list_price, description, made_to_order, status, display_order)
+values (1, '클리커 A', 19000, 24000, '누르면 딸깍 소리가 나는 클리커입니다.', true, 'ON_SALE', 1),
+       (2, '클리커 B', 21000, null, '손에 쏙 들어오는 둥근 모양의 클리커입니다.', true, 'SOLD_OUT', 2),
+       (3, '클리커 C', 18000, 22000, '열쇠고리에 달 수 있는 작은 클리커입니다.', false, 'ON_SALE', 3),
+       (4, '클리커 D', 22000, null, '스위치 두 개를 번갈아 누르는 클리커입니다.', false, 'ON_SALE', 4)
 on conflict (id) do update
     set name          = excluded.name,
         price         = excluded.price,
+        list_price    = excluded.list_price,
         description   = excluded.description,
         made_to_order = excluded.made_to_order,
         status        = excluded.status,

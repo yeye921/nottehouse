@@ -10,13 +10,15 @@ $$
             return;
         end if;
 
-        insert into product (id, name, price, description, made_to_order, status, display_order)
-        values (9001, '붕어빵 클리커', 15000, '붕어빵 두 개를 하나씩 누르는 클리커입니다.', true, 'ON_SALE', 1),
-               (9002, '얼음 클리커', 17000, '얼음 여섯 조각을 하나씩 누르는 클리커입니다.', true, 'ON_SALE', 2),
-               (9003, '라떼곰 클리커', 16000, '라떼 위에 곰 얼굴이 떠 있는 클리커입니다.', true, 'ON_SALE', 3)
+        -- 할인 화면(P-10)을 보려고 붕어빵(16%)과 라떼곰(20%)에 정가를 넣습니다.
+        insert into product (id, name, price, list_price, description, made_to_order, status, display_order)
+        values (9001, '붕어빵 클리커', 15000, 18000, '붕어빵 두 개를 하나씩 누르는 클리커입니다.', true, 'ON_SALE', 1),
+               (9002, '얼음 클리커', 17000, null, '얼음 여섯 조각을 하나씩 누르는 클리커입니다.', true, 'ON_SALE', 2),
+               (9003, '라떼곰 클리커', 16000, 20000, '라떼 위에 곰 얼굴이 떠 있는 클리커입니다.', true, 'ON_SALE', 3)
         on conflict (id) do update
             set name          = excluded.name,
                 price         = excluded.price,
+                list_price    = excluded.list_price,
                 description   = excluded.description,
                 made_to_order = excluded.made_to_order,
                 status        = excluded.status,
