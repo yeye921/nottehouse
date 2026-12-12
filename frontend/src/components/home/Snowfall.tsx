@@ -2,9 +2,9 @@
 // 서버와 브라우저의 그림이 같도록 눈송이 자리는 무작위가 아니라 정해 둔 값으로 둡니다.
 const FLAKES = Array.from({ length: 44 }, (_, i) => ({
   left: (i * 37 + 11) % 100,
-  size: 4 + (i % 4),
-  duration: 12 + ((i * 7) % 9),
-  delay: -((i * 5.3) % 22),
+  size: 5 + (i % 4),
+  duration: 18 + ((i * 7) % 9) * 1.5,
+  delay: -((i * 5.3) % 33),
   // 좁은 화면에서는 절반만 둡니다.
   wideOnly: i % 2 === 1,
 }));
@@ -18,8 +18,8 @@ export function Snowfall() {
       {FLAKES.map((flake, i) => (
         <span
           key={i}
-          // 하늘 아래 옅은 회색 바탕에서도 화면 끝까지 눈이 보이도록 회색 테두리를 둡니다.
-          className={`snowflake absolute -top-2 rounded-full bg-white ring-[0.75px] ring-outline/55 ${flake.wideOnly ? "hidden md:block" : ""}`}
+          // 1px보다 얇은 테두리는 자리마다 보였다 말았다 해서, 테두리 대신 그림자로 눈송이를 드러냅니다.
+          className={`snowflake absolute -top-2 rounded-full bg-white shadow-snow ${flake.wideOnly ? "hidden md:block" : ""}`}
           style={{
             left: `${flake.left}%`,
             width: flake.size,
