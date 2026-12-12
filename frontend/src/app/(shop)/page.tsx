@@ -88,7 +88,7 @@ function House({
     <>
       <nav
         aria-label="층별 상품"
-        className="flex justify-center gap-6 px-4 py-3 text-sm font-semibold tracking-[-0.01em] text-ink md:gap-12 md:py-4.5 md:text-base [&>a]:underline-offset-[6px] [&>a:hover]:underline"
+        className="flex justify-center gap-6 px-4 py-3 text-sm font-semibold tracking-[-0.01em] text-ink md:gap-12 md:py-3.5 md:text-base [&>a]:underline-offset-[6px] [&>a:hover]:underline"
       >
         <Link href="/products">전체</Link>
         {floors.map((floor) => (
