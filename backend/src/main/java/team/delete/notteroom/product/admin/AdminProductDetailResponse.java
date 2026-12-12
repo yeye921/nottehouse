@@ -6,7 +6,7 @@ import team.delete.notteroom.product.InfoNoticeItem;
 import team.delete.notteroom.product.ProductStatus;
 
 /** docs/api.md "관리자 상품 상세"의 응답 */
-public record AdminProductDetailResponse(Long id, String name, int price, String description, ProductStatus status,
+public record AdminProductDetailResponse(Long id, String name, int price, Integer listPrice, String description, ProductStatus status,
 		boolean madeToOrder, int displayOrder, List<String> mainImages, List<String> detailImages,
 		List<Option> options, List<InfoNoticeItem> infoNotice) {
 

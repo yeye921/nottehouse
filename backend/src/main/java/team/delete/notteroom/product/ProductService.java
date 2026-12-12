@@ -33,9 +33,7 @@ public class ProductService {
 		List<Product> visible = products.findByStatusNotAndDeletedFalseOrderByDisplayOrderAscIdAsc(ProductStatus.HIDDEN);
 		Map<Long, String> thumbnails = thumbnailsOf(visible.stream().map(Product::getId).toList());
 		return new ProductListResponse(visible.stream()
-				.map(product -> new ProductListResponse.Item(product.getId(), product.getName(),
-						product.getPrice(), thumbnails.getOrDefault(product.getId(), ""), product.getStatus(),
-						product.isMadeToOrder()))
+				.map(product -> ProductListResponse.Item.of(product, thumbnails.getOrDefault(product.getId(), "")))
 				.toList());
 	}
 
@@ -45,7 +43,7 @@ public class ProductService {
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다."));
 		List<ProductImage> productImages = images.findByProductIdOrderByDisplayOrderAscIdAsc(id);
 		return new ProductDetailResponse(product.getId(), product.getName(), product.getPrice(),
-				product.getDescription(), product.getStatus(), product.isMadeToOrder(),
+				product.getListPrice(), product.getDiscountRate(), product.getDescription(), product.getStatus(), product.isMadeToOrder(),
 				pathsOf(productImages, ImageKind.MAIN), pathsOf(productImages, ImageKind.DETAIL),
 				options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(id).stream()
 						.map(option -> new ProductDetailResponse.Option(option.getId(), option.getName(),

@@ -71,7 +71,8 @@ public class AdminProductService {
 						.collect(Collectors.groupingBy(ProductOption::getProductId, Collectors.counting()));
 		return new AdminProductListResponse(all.stream()
 				.map(product -> new AdminProductListResponse.Item(product.getId(), product.getName(),
-						product.getPrice(), product.getStatus(), product.isMadeToOrder(), product.getDisplayOrder(),
+						product.getPrice(), product.getListPrice(), product.getStatus(), product.isMadeToOrder(),
+						product.getDisplayOrder(),
 						thumbnails.getOrDefault(product.getId(), ""),
 						optionCounts.getOrDefault(product.getId(), 0L).intValue()))
 				.toList());
@@ -85,7 +86,7 @@ public class AdminProductService {
 	@Transactional
 	public AdminProductDetailResponse create(AdminProductRequest request) {
 		Valid valid = validate(request);
-		Product product = products.save(new Product(valid.name(), valid.price(), valid.description(),
+		Product product = products.save(new Product(valid.name(), valid.price(), valid.listPrice(), valid.description(),
 				valid.madeToOrder(), valid.status(), valid.displayOrder()));
 		saveImagesAndOptions(product, valid);
 		return toDetail(product);
@@ -95,7 +96,7 @@ public class AdminProductService {
 	public AdminProductDetailResponse update(Long id, AdminProductRequest request) {
 		Product product = find(id);
 		Valid valid = validate(request);
-		product.update(valid.name(), valid.price(), valid.description(), valid.madeToOrder(), valid.status(),
+		product.update(valid.name(), valid.price(), valid.listPrice(), valid.description(), valid.madeToOrder(), valid.status(),
 				valid.displayOrder());
 		saveImagesAndOptions(product, valid);
 		return toDetail(product);
@@ -174,7 +175,7 @@ public class AdminProductService {
 	private AdminProductDetailResponse toDetail(Product product) {
 		List<ProductImage> productImages = images.findByProductIdOrderByDisplayOrderAscIdAsc(product.getId());
 		return new AdminProductDetailResponse(product.getId(), product.getName(), product.getPrice(),
-				product.getDescription(), product.getStatus(), product.isMadeToOrder(), product.getDisplayOrder(),
+				product.getListPrice(), product.getDescription(), product.getStatus(), product.isMadeToOrder(), product.getDisplayOrder(),
 				pathsOf(productImages, ImageKind.MAIN), pathsOf(productImages, ImageKind.DETAIL),
 				options.findByProductIdAndDeletedFalseOrderByDisplayOrderAscIdAsc(product.getId()).stream()
 						.map(option -> new AdminProductDetailResponse.Option(option.getId(), option.getName(),
@@ -187,7 +188,7 @@ public class AdminProductService {
 		return productImages.stream().filter(image -> image.getKind() == kind).map(ProductImage::getPath).toList();
 	}
 
-	private record Valid(String name, int price, String description, ProductStatus status, boolean madeToOrder,
+	private record Valid(String name, int price, Integer listPrice, String description, ProductStatus status, boolean madeToOrder,
 			int displayOrder, List<String> mainImages, List<String> detailImages,
 			List<AdminProductRequest.Option> options, List<InfoNoticeItem> infoNotice) {
 	}
@@ -202,6 +203,13 @@ public class AdminProductService {
 		}
 		if (request.price() == null || request.price() < 0 || request.price() > MAX_PRICE) {
 			throw invalid("가격은 0원~10,000,000원으로 입력해 주세요.");
+		}
+		Integer listPrice = request.listPrice();
+		if (listPrice != null) {
+			Integer rate = Product.discountRate(request.price(), listPrice);
+			if (listPrice > MAX_PRICE || rate == null || rate < 1) {
+				throw invalid("정가는 가격보다 1% 이상 높고 10,000,000원 이하로 입력해 주세요. 할인하지 않으면 비워 두세요.");
+			}
 		}
 		String description = request.description() == null ? "" : request.description().strip();
 		if (description.length() > 5000) {
@@ -244,7 +252,7 @@ public class AdminProductService {
 			}
 		}
 
-		return new Valid(name, request.price(), description, status, request.madeToOrder(), request.displayOrder(),
+		return new Valid(name, request.price(), listPrice, description, status, request.madeToOrder(), request.displayOrder(),
 				mainImages, detailImages, optionList, infoNotice(request.infoNotice()));
 	}
 

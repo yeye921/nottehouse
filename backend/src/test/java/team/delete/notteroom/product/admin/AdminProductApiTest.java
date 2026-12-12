@@ -130,6 +130,23 @@ class AdminProductApiTest {
 	}
 
 	@Test
+	void 정가를_넣으면_할인_상품이_되고_지우면_할인이_끝난다() throws Exception {
+		String discounted = body("ON_SALE", TWO_OPTIONS).replace("\"price\":20000", "\"price\":20000,\"listPrice\":25000");
+		JsonNode product = created(discounted);
+		long id = product.path("id").asLong();
+		assertThat(product.path("listPrice").asInt()).isEqualTo(25000);
+
+		mvc.perform(get("/api/products/" + id)).andExpect(jsonPath("$.discountRate").value(20));
+		mvc.perform(admin.apply(get("/api/admin/products"))).andExpect(jsonPath("$.products[0].listPrice").value(25000));
+
+		update(id, body("ON_SALE", TWO_OPTIONS)).andExpect(status().isOk())
+				.andExpect(jsonPath("$.listPrice").value((Object) null));
+		mvc.perform(get("/api/products/" + id))
+				.andExpect(jsonPath("$.listPrice").value((Object) null))
+				.andExpect(jsonPath("$.discountRate").value((Object) null));
+	}
+
+	@Test
 	void 관리자_목록에는_숨김_상품도_나온다() throws Exception {
 		created(body("HIDDEN", TWO_OPTIONS).replace("\"displayOrder\":3", "\"displayOrder\":1"));
 		created(body("ON_SALE", TWO_OPTIONS).replace("클리커 E", "클리커 F"));
@@ -221,6 +238,11 @@ class AdminProductApiTest {
 				valid.replace("\"클리커 E\"", "\" \""),
 				valid.replace("\"price\":20000", "\"price\":-1"),
 				valid.replace("\"price\":20000", "\"price\":10000001"),
+				// 정가가 판매가보다 작거나 같고, 할인율이 1% 미만이거나, 너무 큼
+				valid.replace("\"price\":20000", "\"price\":20000,\"listPrice\":20000"),
+				valid.replace("\"price\":20000", "\"price\":20000,\"listPrice\":19000"),
+				valid.replace("\"price\":20000", "\"price\":20000,\"listPrice\":20100"),
+				valid.replace("\"price\":20000", "\"price\":20000,\"listPrice\":10000001"),
 				valid.replace("\"status\":\"ON_SALE\"", "\"status\":\"DELETED\""),
 				valid.replace("\"displayOrder\":3", "\"displayOrder\":10000"),
 				body("ON_SALE", ""),

@@ -30,6 +30,11 @@ public final class TestProducts {
 				""", id, name, price, name + " 설명", madeToOrder, status, displayOrder);
 	}
 
+	/** 할인 상품으로 만듭니다. (P-10) */
+	public static void listPrice(JdbcTemplate jdbc, long productId, Integer listPrice) {
+		jdbc.update("update product set list_price = ? where id = ?", listPrice, productId);
+	}
+
 	public static void option(JdbcTemplate jdbc, long id, long productId, String name, int extraPrice,
 			boolean soldOut, int displayOrder) {
 		jdbc.update("""

@@ -40,8 +40,7 @@ public class WishlistService {
 				.stream().collect(Collectors.toMap(Product::getId, Function.identity()));
 		Map<Long, String> thumbnails = productService.thumbnailsOf(visible.keySet());
 		return new ProductListResponse(ids.stream().filter(visible::containsKey).map(visible::get)
-				.map(product -> new ProductListResponse.Item(product.getId(), product.getName(), product.getPrice(),
-						thumbnails.getOrDefault(product.getId(), ""), product.getStatus(), product.isMadeToOrder()))
+				.map(product -> ProductListResponse.Item.of(product, thumbnails.getOrDefault(product.getId(), "")))
 				.toList());
 	}
 

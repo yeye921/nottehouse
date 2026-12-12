@@ -63,9 +63,12 @@ public class CartService {
 				return notFound(item);
 			}
 			int unitPrice = product.getPrice() + option.getExtraPrice();
+			// 옵션 추가금은 할인하지 않으므로 정가에도 그대로 더합니다. (P-10)
+			Integer listUnitPrice = product.getListPrice() == null ? null
+					: product.getListPrice() + option.getExtraPrice();
 			boolean soldOut = product.getStatus() == ProductStatus.SOLD_OUT || option.isSoldOut();
 			return new CartCheckResponse.Item(item.productId(), item.optionId(), item.quantity(), product.getName(),
-					option.getName(), thumbnails.getOrDefault(product.getId(), ""), unitPrice,
+					option.getName(), thumbnails.getOrDefault(product.getId(), ""), unitPrice, listUnitPrice,
 					unitPrice * item.quantity(), product.isMadeToOrder(), !soldOut,
 					soldOut ? UnavailableReason.SOLD_OUT : null);
 		}).toList();
@@ -98,7 +101,7 @@ public class CartService {
 
 	/** 삭제·숨김 항목은 이름과 사진을 빈 문자열, 금액을 0으로 돌려줍니다. (docs/api.md 장바구니 확인) */
 	private static CartCheckResponse.Item notFound(CartCheckRequest.Item item) {
-		return new CartCheckResponse.Item(item.productId(), item.optionId(), item.quantity(), "", "", "", 0, 0,
+		return new CartCheckResponse.Item(item.productId(), item.optionId(), item.quantity(), "", "", "", 0, null, 0,
 				false, false, UnavailableReason.NOT_FOUND);
 	}
 }

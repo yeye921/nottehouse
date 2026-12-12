@@ -20,8 +20,11 @@ public class Product {
 
 	private String name;
 
-	/** 원 단위 정수 */
+	/** 판매가. 원 단위 정수 */
 	private int price;
+
+	/** 할인 전 정가. 할인하지 않으면 null 이고, 있으면 판매가보다 큽니다. (P-10) */
+	private Integer listPrice;
 
 	private String description;
 
@@ -41,16 +44,17 @@ public class Product {
 	protected Product() {
 	}
 
-	public Product(String name, int price, String description, boolean madeToOrder, ProductStatus status,
-			int displayOrder) {
+	public Product(String name, int price, Integer listPrice, String description, boolean madeToOrder,
+			ProductStatus status, int displayOrder) {
 		this.createdAt = OffsetDateTime.now();
-		update(name, price, description, madeToOrder, status, displayOrder);
+		update(name, price, listPrice, description, madeToOrder, status, displayOrder);
 	}
 
-	public void update(String name, int price, String description, boolean madeToOrder, ProductStatus status,
-			int displayOrder) {
+	public void update(String name, int price, Integer listPrice, String description, boolean madeToOrder,
+			ProductStatus status, int displayOrder) {
 		this.name = name;
 		this.price = price;
+		this.listPrice = listPrice;
 		this.description = description;
 		this.madeToOrder = madeToOrder;
 		this.status = status;
@@ -81,6 +85,23 @@ public class Product {
 
 	public int getPrice() {
 		return price;
+	}
+
+	public Integer getListPrice() {
+		return listPrice;
+	}
+
+	/** 할인율(%). 정가가 없으면 null (P-10) */
+	public Integer getDiscountRate() {
+		return discountRate(price, listPrice);
+	}
+
+	/** (정가 - 판매가) / 정가 의 소수점을 버린 값. 정가가 없으면 null */
+	public static Integer discountRate(int price, Integer listPrice) {
+		if (listPrice == null || listPrice <= 0) {
+			return null;
+		}
+		return (int) ((listPrice - (long) price) * 100 / listPrice);
 	}
 
 	public String getDescription() {
