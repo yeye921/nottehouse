@@ -248,6 +248,20 @@ export type AdminCategoryListResponse = {
   categories: AdminCategory[];
 };
 
+/** docs/api.md "첫 화면 팝업" (P-13) */
+export type Popup = {
+  imageUrl: string;
+  /** 그림을 누르면 갈 주소. 없으면 null */
+  linkUrl: string | null;
+};
+
+/** docs/api.md "관리자 팝업 관리" (A-16) */
+export type AdminPopup = {
+  enabled: boolean;
+  imageUrl: string | null;
+  linkUrl: string | null;
+};
+
 export type UploadResponse = {
   path: string;
 };

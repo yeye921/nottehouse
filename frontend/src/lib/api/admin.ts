@@ -10,6 +10,7 @@ import type {
   AdminProductDetail,
   AdminProductListResponse,
   AdminProductRequest,
+  AdminPopup,
   ShippingSetting,
   UploadResponse,
 } from "./types";
@@ -119,6 +120,15 @@ export function getAdminSettings(): Promise<ShippingSetting> {
 
 export function updateAdminSettings(body: ShippingSetting): Promise<ShippingSetting> {
   return request<ShippingSetting>("/api/admin/settings", { method: "PUT", body });
+}
+
+/** 팝업 관리 (A-16) */
+export function getAdminPopup(): Promise<AdminPopup> {
+  return request<AdminPopup>("/api/admin/popup");
+}
+
+export function updateAdminPopup(body: AdminPopup): Promise<AdminPopup> {
+  return request<AdminPopup>("/api/admin/popup", { method: "PUT", body });
 }
 
 /** 취소 승인. 토스 상점관리자에서 환불한 뒤 누릅니다. (A-08, PAY-10) */

@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { CurationSlider } from "@/components/home/CurationSlider";
 import { FloorRail } from "@/components/home/FloorRail";
 import { FloorSection, FloorSkeleton } from "@/components/home/FloorSection";
+import { HomePopup } from "@/components/home/HomePopup";
 import { Roof } from "@/components/home/Roof";
 import { Snowfall } from "@/components/home/Snowfall";
 import { Footer } from "@/components/layout/Footer";
@@ -35,6 +36,7 @@ export default function HomePage() {
         </div>
       </main>
       <Footer ground />
+      <HomePopup />
     </>
   );
 }
