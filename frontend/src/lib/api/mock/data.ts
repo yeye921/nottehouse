@@ -8,6 +8,11 @@ const switchOptions = (productId: number, soldOutLast = false) => [
   { id: productId * 10 + 3, name: "카일 박스 백축", extraPrice: 1000, soldOut: soldOutLast },
 ];
 
+const keyringOptions = (productId: number) => [
+  { id: productId * 10 + 1, name: "실버 고리", extraPrice: 0, soldOut: false },
+  { id: productId * 10 + 2, name: "골드 고리", extraPrice: 1000, soldOut: false },
+];
+
 const images = (productId: number) => ({
   mainImages: [
     `/images/mock/product-${productId}-main-1.svg`,
@@ -81,6 +86,58 @@ export const mockProducts: ProductDetail[] = [
     ...images(4),
     options: switchOptions(4),
     infoNotice: infoNotice("클리커 D"),
+  },
+  {
+    id: 5,
+    name: "키링 A",
+    price: 9000,
+    listPrice: 12000,
+    discountRate: 25,
+    description: "가방에 달기 좋은 작은 하트 키링입니다.",
+    status: "ON_SALE",
+    madeToOrder: false,
+    ...images(5),
+    options: keyringOptions(5),
+    infoNotice: infoNotice("키링 A"),
+  },
+  {
+    id: 6,
+    name: "키링 B",
+    price: 11000,
+    listPrice: null,
+    discountRate: null,
+    description: "누르면 딸깍 소리가 나는 미니 클리커 키링입니다.",
+    status: "ON_SALE",
+    madeToOrder: false,
+    ...images(6),
+    options: keyringOptions(6),
+    infoNotice: infoNotice("키링 B"),
+  },
+  {
+    id: 7,
+    name: "키링 C",
+    price: 10000,
+    listPrice: null,
+    discountRate: null,
+    description: "이름 이니셜을 넣을 수 있는 키링입니다.",
+    status: "ON_SALE",
+    madeToOrder: true,
+    ...images(7),
+    options: keyringOptions(7),
+    infoNotice: infoNotice("키링 C"),
+  },
+  {
+    id: 8,
+    name: "키링 D",
+    price: 12000,
+    listPrice: null,
+    discountRate: null,
+    description: "집 모양의 작은 키링입니다.",
+    status: "ON_SALE",
+    madeToOrder: false,
+    ...images(8),
+    options: keyringOptions(8),
+    infoNotice: infoNotice("키링 D"),
   },
 ];
 
