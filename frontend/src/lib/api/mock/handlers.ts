@@ -7,6 +7,7 @@ import type {
   ProductDetail,
   ProductListResponse,
   ProductQuery,
+  Popup,
   ShippingSetting,
 } from "../types";
 import { mockCategories, mockProductCategories } from "./categories";
@@ -97,6 +98,11 @@ export async function mockCheckCart(request: CartCheckRequest): Promise<CartChec
     itemsAmount >= mockShippingSetting.freeShippingThreshold ? 0 : mockShippingSetting.shippingFee;
 
   return { items, itemsAmount, shippingFee, totalAmount: itemsAmount + shippingFee };
+}
+
+/** 가짜 데이터에서는 화면을 확인할 수 있게 팝업을 켜 둡니다. */
+export async function mockGetPopup(): Promise<Popup | null> {
+  return { imageUrl: "/curation/bungeoppang-photo.jpg", linkUrl: "/products" };
 }
 
 export async function mockGetShippingSetting(): Promise<ShippingSetting> {

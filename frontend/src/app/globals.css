@@ -188,3 +188,19 @@ body {
     width: 100%;
   }
 }
+
+/* 첫 화면 팝업이 살짝 내려오며 나타납니다. (P-13) */
+.popup-in {
+  animation: popup-in 0.4s ease-out;
+}
+@keyframes popup-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popup-in {
+    animation: none;
+  }
+}

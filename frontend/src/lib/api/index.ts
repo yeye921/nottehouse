@@ -12,6 +12,7 @@ export {
   getAdminMe,
   getAdminOrder,
   getAdminOrders,
+  getAdminPopup,
   getAdminProduct,
   getAdminProducts,
   getAdminSettings,
@@ -20,6 +21,7 @@ export {
   renameAdminCategory,
   reorderAdminCategories,
   updateAdminOrder,
+  updateAdminPopup,
   updateAdminProduct,
   updateAdminSettings,
   uploadImage,
@@ -50,6 +52,7 @@ export {
 } from "./orders";
 export { confirmPayment } from "./payments";
 export { getCategories, getProduct, getProducts } from "./products";
+export { getPopup } from "./popup";
 export { getShippingSetting } from "./settings";
 export { addWishlist, getWishlist, removeWishlist } from "./wishlist";
 export type * from "./types";
