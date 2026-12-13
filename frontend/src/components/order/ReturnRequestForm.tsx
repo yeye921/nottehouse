@@ -314,9 +314,12 @@ export function ReturnRequestForm({ order, phone, onDone }: ReturnRequestFormPro
           {error}
         </p>
       )}
-      <Button size="lg" fullWidth disabled={submitting} onClick={handleSubmit}>
-        {submitting ? "신청하고 있습니다" : "신청하기"}
-      </Button>
+      {/* 창 안이 길어 스크롤돼도 신청 버튼은 창 아래에 붙어 있게 합니다. */}
+      <div className="sticky -bottom-5 -mx-5 -mb-5 bg-white px-5 pb-5 pt-3 md:-bottom-8 md:-mx-8 md:-mb-8 md:px-8 md:pb-8">
+        <Button size="lg" fullWidth disabled={submitting} onClick={handleSubmit}>
+          {submitting ? "신청하고 있습니다" : "신청하기"}
+        </Button>
+      </div>
     </div>
   );
 }
