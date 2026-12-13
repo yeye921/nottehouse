@@ -46,9 +46,12 @@ public class AdminPopupController {
 		}
 		String imageUrl = blankToNull(request.imageUrl());
 		String linkUrl = blankToNull(request.linkUrl());
+		Popup popup = popups.get();
 		// 다른 사이트의 그림이나 경로를 거슬러 올라가는 주소는 받지 않습니다.
-		if (imageUrl != null && (!imageUrl.startsWith(UPLOAD_PREFIX) || imageUrl.contains("..")
-				|| imageUrl.length() > MAX_URL_LENGTH)) {
+		// 이미 저장된 그림은 그대로 둘 수 있게 합니다(개발 서버 임시 팝업은 /curation/... 그림을 씁니다).
+		if (imageUrl != null && !imageUrl.equals(popup.getImagePath())
+				&& (!imageUrl.startsWith(UPLOAD_PREFIX) || imageUrl.contains("..")
+						|| imageUrl.length() > MAX_URL_LENGTH)) {
 			throw invalid("팝업 그림을 다시 올려 주세요.");
 		}
 		if (request.enabled() && imageUrl == null) {
@@ -57,7 +60,6 @@ public class AdminPopupController {
 		if (linkUrl != null && (!isAllowedLink(linkUrl) || linkUrl.length() > MAX_URL_LENGTH)) {
 			throw invalid("주소는 /로 시작하는 사이트 안 주소나 https://로 시작하는 주소로 입력해 주세요.");
 		}
-		Popup popup = popups.get();
 		popup.update(request.enabled(), imageUrl, linkUrl);
 		return AdminPopupResponse.of(popup);
 	}
