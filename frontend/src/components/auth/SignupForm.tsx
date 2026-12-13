@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
@@ -147,136 +147,158 @@ export function SignupForm() {
       : LOGIN_ID_RULE);
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-end gap-2">
-          {/* 입력칸이 기본 최소 폭보다 줄어들어야 좁은 화면에서 버튼이 밀려나지 않습니다. */}
-          <div className="min-w-0 flex-1">
-            <Input
-              label="아이디"
-              autoComplete="username"
-              autoCapitalize="none"
-              maxLength={16}
-              value={loginId}
-              disabled={submitting}
-              aria-invalid={loginIdTone === "error" ? true : undefined}
-              aria-describedby="signup-login-id-message"
-              onChange={(event) => setLoginId(event.target.value.toLowerCase())}
-            />
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-8">
+      <Group title="계정 정보">
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-end gap-2">
+            {/* 입력칸이 기본 최소 폭보다 줄어들어야 좁은 화면에서 버튼이 밀려나지 않습니다. */}
+            <div className="min-w-0 flex-1">
+              <Input
+                label="아이디"
+                autoComplete="username"
+                autoCapitalize="none"
+                maxLength={16}
+                value={loginId}
+                disabled={submitting}
+                aria-invalid={loginIdTone === "error" ? true : undefined}
+                aria-describedby="signup-login-id-message"
+                onChange={(event) => setLoginId(event.target.value.toLowerCase())}
+              />
+            </div>
+            <Button
+              variant="secondary"
+              className="shrink-0"
+              disabled={submitting || checkingId}
+              onClick={handleCheckId}
+            >
+              {checkingId ? "확인 중" : "중복 확인"}
+            </Button>
           </div>
-          <Button variant="secondary" className="shrink-0" disabled={submitting || checkingId} onClick={handleCheckId}>
-            {checkingId ? "확인 중" : "중복 확인"}
-          </Button>
+          <p id="signup-login-id-message" className={cn("text-xs", loginIdToneClass[loginIdTone])}>
+            {loginIdMessage}
+          </p>
         </div>
-        <p id="signup-login-id-message" className={cn("text-xs", loginIdToneClass[loginIdTone])}>
-          {loginIdMessage}
-        </p>
+        <Input
+          label="비밀번호"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          disabled={submitting}
+          error={errors.password}
+          hint="8자 이상"
+          onChange={(event) => setPassword(event.target.value)}
+        />
+        <Input
+          label="비밀번호 확인"
+          type="password"
+          autoComplete="new-password"
+          value={passwordConfirm}
+          disabled={submitting}
+          error={errors.passwordConfirm}
+          onChange={(event) => setPasswordConfirm(event.target.value)}
+        />
+      </Group>
+      <Group title="내 정보">
+        <Input
+          label="이름"
+          autoComplete="name"
+          maxLength={50}
+          value={name}
+          disabled={submitting}
+          error={errors.name}
+          onChange={(event) => setName(event.target.value)}
+        />
+        <Input
+          label="휴대폰 번호"
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel"
+          placeholder="01012345678"
+          value={phone}
+          disabled={submitting}
+          error={errors.phone}
+          onChange={(event) => setPhone(event.target.value)}
+        />
+        <Input
+          label="이메일"
+          type="email"
+          autoComplete="email"
+          maxLength={100}
+          value={email}
+          disabled={submitting}
+          error={errors.email}
+          hint="아이디 찾기와 비밀번호 재설정에 씁니다."
+          onChange={(event) => setEmail(event.target.value)}
+        />
+      </Group>
+
+      <Group title="약관 동의">
+        <div className="flex flex-col gap-3 rounded-lg border border-line p-4">
+          <Checkbox
+            label={<span className="font-medium">전체 동의</span>}
+            checked={allAgreed}
+            disabled={submitting}
+            onChange={(event) => setAll(event.target.checked)}
+          />
+          <div className="border-t border-line" />
+          <Checkbox
+            label={
+              <>
+                [필수]{" "}
+                <Link href="/terms" target="_blank" className={policyLink}>
+                  이용약관
+                </Link>{" "}
+                동의
+              </>
+            }
+            checked={terms}
+            disabled={submitting}
+            onChange={(event) => setTerms(event.target.checked)}
+          />
+          <Checkbox
+            label={
+              <>
+                [필수]{" "}
+                <Link href="/privacy" target="_blank" className={policyLink}>
+                  개인정보 수집·이용
+                </Link>{" "}
+                동의
+              </>
+            }
+            checked={privacy}
+            disabled={submitting}
+            onChange={(event) => setPrivacy(event.target.checked)}
+          />
+          <Checkbox
+            label="[필수] 만 14세 이상입니다"
+            checked={age14}
+            disabled={submitting}
+            error={errors.agreements}
+            onChange={(event) => setAge14(event.target.checked)}
+          />
+        </div>
+      </Group>
+
+      <div className="flex flex-col gap-4">
+        {formError && (
+          <p role="alert" className="text-sm text-danger">
+            {formError}
+          </p>
+        )}
+        <Button type="submit" size="lg" fullWidth disabled={submitting}>
+          {submitting ? "가입하고 있습니다" : "가입하기"}
+        </Button>
       </div>
-      <Input
-        label="비밀번호"
-        type="password"
-        autoComplete="new-password"
-        value={password}
-        disabled={submitting}
-        error={errors.password}
-        hint="8자 이상"
-        onChange={(event) => setPassword(event.target.value)}
-      />
-      <Input
-        label="비밀번호 확인"
-        type="password"
-        autoComplete="new-password"
-        value={passwordConfirm}
-        disabled={submitting}
-        error={errors.passwordConfirm}
-        onChange={(event) => setPasswordConfirm(event.target.value)}
-      />
-      <Input
-        label="이름"
-        autoComplete="name"
-        maxLength={50}
-        value={name}
-        disabled={submitting}
-        error={errors.name}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <Input
-        label="휴대폰 번호"
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel"
-        placeholder="01012345678"
-        value={phone}
-        disabled={submitting}
-        error={errors.phone}
-        onChange={(event) => setPhone(event.target.value)}
-      />
-      <Input
-        label="이메일"
-        type="email"
-        autoComplete="email"
-        maxLength={100}
-        value={email}
-        disabled={submitting}
-        error={errors.email}
-        hint="아이디 찾기와 비밀번호 재설정에 씁니다."
-        onChange={(event) => setEmail(event.target.value)}
-      />
-
-      <fieldset className="mt-2 flex flex-col gap-3 rounded-md border border-line p-4">
-        <legend className="sr-only">약관 동의</legend>
-        <Checkbox
-          label={<span className="font-medium">전체 동의</span>}
-          checked={allAgreed}
-          disabled={submitting}
-          onChange={(event) => setAll(event.target.checked)}
-        />
-        <div className="border-t border-line" />
-        <Checkbox
-          label={
-            <>
-              [필수]{" "}
-              <Link href="/terms" target="_blank" className={policyLink}>
-                이용약관
-              </Link>{" "}
-              동의
-            </>
-          }
-          checked={terms}
-          disabled={submitting}
-          onChange={(event) => setTerms(event.target.checked)}
-        />
-        <Checkbox
-          label={
-            <>
-              [필수]{" "}
-              <Link href="/privacy" target="_blank" className={policyLink}>
-                개인정보 수집·이용
-              </Link>{" "}
-              동의
-            </>
-          }
-          checked={privacy}
-          disabled={submitting}
-          onChange={(event) => setPrivacy(event.target.checked)}
-        />
-        <Checkbox
-          label="[필수] 만 14세 이상입니다"
-          checked={age14}
-          disabled={submitting}
-          error={errors.agreements}
-          onChange={(event) => setAge14(event.target.checked)}
-        />
-      </fieldset>
-
-      {formError && (
-        <p role="alert" className="text-sm text-danger">
-          {formError}
-        </p>
-      )}
-      <Button type="submit" size="lg" fullWidth disabled={submitting}>
-        {submitting ? "가입하고 있습니다" : "가입하기"}
-      </Button>
     </form>
+  );
+}
+
+/** 가입 입력칸 묶음. 긴 입력란을 성격별로 나눠 보여 줍니다. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset className="flex flex-col gap-4">
+      <legend className="mb-4 w-full border-b border-ink pb-2 text-sm font-semibold text-ink">{title}</legend>
+      {children}
+    </fieldset>
   );
 }
