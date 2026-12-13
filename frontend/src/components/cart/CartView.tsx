@@ -4,21 +4,16 @@ import { useEffect, useState } from "react";
 import { SectionBand } from "@/components/layout/SectionBand";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
+import { Panel } from "@/components/ui/Panel";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { checkCart, type CartCheckResponse } from "@/lib/api";
-import {
-  removeCartItem,
-  setCartItemQuantity,
-  useCartItems,
-  type CartItem,
-} from "@/lib/cart/store";
+import { removeCartItem, setCartItemQuantity, useCartItems, type CartItem } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
 import { CartItemRow } from "./CartItemRow";
 
 type CheckState =
-  | { items: CartItem[]; status: "done"; data: CartCheckResponse }
-  | { items: CartItem[]; status: "error" };
+  { items: CartItem[]; status: "done"; data: CartCheckResponse } | { items: CartItem[]; status: "error" };
 
 function CartSkeleton() {
   return (
@@ -114,13 +109,19 @@ export function CartView() {
     );
 
   return (
-    <div className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-10">
-      <div className="md:col-span-2">
-        <p className="text-sm text-sub">
-          상품 <span className="font-semibold text-ink">{data.items.length}</span>개
-        </p>
-        {/* 목록 시작은 진한 선 하나로 잡습니다. 품절 안내는 각 상품 줄에만 둡니다. */}
-        <ul className={cn("mt-3 divide-y divide-line border-t border-ink", refreshing && "opacity-50")}>
+    <div className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-8">
+      <Panel
+        className="pt-0 md:col-span-2"
+        title={
+          <>
+            담은 상품 <span className="font-normal text-sub">{data.items.length}</span>
+          </>
+        }
+      >
+        {/* 목록 시작은 좁은 화면에서만 진한 선 하나로 잡습니다. 품절 안내는 각 상품 줄에만 둡니다. */}
+        <ul
+          className={cn("divide-y divide-line border-t border-ink md:-my-4 md:border-t-0", refreshing && "opacity-50")}
+        >
           {data.items.map((item) => (
             <CartItemRow
               key={`${item.productId}-${item.optionId}`}
@@ -130,39 +131,34 @@ export function CartView() {
             />
           ))}
         </ul>
-      </div>
+      </Panel>
 
       <div className="md:hidden">
         <SectionBand />
       </div>
 
-      <section
-        aria-label="결제 예정 금액"
-        className={cn(
-          "flex flex-col gap-4 py-6 md:sticky md:top-20 md:bg-paper md:p-5",
-          refreshing && "opacity-50",
-        )}
-      >
-        <h2 className="text-base font-semibold text-ink">결제 예정 금액</h2>
-        <dl className="flex flex-col gap-2.5 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-sub">상품 금액</dt>
-            <dd className="text-ink">{formatPrice(data.itemsAmount)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-sub">배송비</dt>
-            <dd className="text-ink">
-              {canOrder && data.shippingFee === 0 ? "무료" : formatPrice(data.shippingFee)}
-            </dd>
-          </div>
-          <div className="mt-1.5 flex items-baseline justify-between border-t border-line pt-4">
-            <dt className="font-semibold text-ink">합계</dt>
-            <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
-          </div>
-        </dl>
-        <p className="text-xs text-sub">최종 결제 금액은 주문서에서 다시 계산됩니다.</p>
+      <div className="flex flex-col md:sticky md:top-20 md:gap-4">
+        <Panel title="결제 예정 금액" aria-label="결제 예정 금액" className={cn(refreshing && "opacity-50")}>
+          <dl className="flex flex-col gap-2.5 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-sub">상품 금액</dt>
+              <dd className="text-ink">{formatPrice(data.itemsAmount)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-sub">배송비</dt>
+              <dd className="text-ink">
+                {canOrder && data.shippingFee === 0 ? "무료" : formatPrice(data.shippingFee)}
+              </dd>
+            </div>
+            <div className="mt-1.5 flex items-baseline justify-between border-t border-line pt-4">
+              <dt className="font-semibold text-ink">합계</dt>
+              <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
+            </div>
+          </dl>
+          <p className="text-xs text-sub">최종 결제 금액은 주문서에서 다시 계산됩니다.</p>
+        </Panel>
         <div className="hidden md:block">{orderButton}</div>
-      </section>
+      </div>
 
       <FixedBottomBar mobileOnly>{orderButton}</FixedBottomBar>
     </div>
