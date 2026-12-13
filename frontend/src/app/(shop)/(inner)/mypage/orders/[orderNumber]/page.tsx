@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function MyOrderPage() {
   return (
-    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6 md:py-10">
+    <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6 md:py-10 lg:max-w-5xl">
       <PageHeader title="주문 상세" backHref="/mypage" backLabel="주문 내역으로" />
       <Suspense fallback={null}>
         <MyOrderView />

@@ -54,7 +54,7 @@ function statusMessage(order: OrderLookupResponse): string {
     case "SHIPPED":
       return "상품이 발송되었습니다.";
     case "CANCEL_REQUESTED":
-      return "환불이 끝나면 \"주문 취소\"로 바뀝니다. 환불은 결제한 수단으로 돌아갑니다.";
+      return '환불이 끝나면 "주문 취소"로 바뀝니다. 환불은 결제한 수단으로 돌아갑니다.';
     case "CANCELED":
       return "주문이 취소되었습니다. 환불은 결제한 수단으로 돌아갑니다.";
   }
@@ -85,132 +85,152 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
   return (
     <div className="flex flex-col">
       {notice && (
-        <p role="status" className="mb-4 flex items-center gap-2 rounded-lg bg-point-soft px-4 py-3 text-sm text-point-strong">
+        <p
+          role="status"
+          className="mb-4 flex items-center gap-2 rounded-lg bg-point-soft px-4 py-3 text-sm text-point-strong"
+        >
           <Icon name="check" />
           {notice}
         </p>
       )}
 
-      <div className="flex flex-col gap-1.5 pb-6">
-        <p className="text-base font-semibold text-ink">{formatDateTime(order.orderedAt)} 주문</p>
-        <div className="flex items-center gap-2 text-sm text-sub">
-          <span className="break-all">주문번호 {order.orderNumber}</span>
-          <CopyButton value={order.orderNumber} label="주문번호" />
+      {/* 넓은 칸(마이페이지 주문 상세)에서는 왼쪽에 주문 내용, 오른쪽에 결제 정보와 신청 버튼을 둡니다. */}
+      <div className="@container">
+        <div className="flex flex-col @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start @3xl:gap-12">
+          <div className="flex min-w-0 flex-col">
+            <div className="flex flex-col gap-1.5 pb-6">
+              <p className="text-base font-semibold text-ink">{formatDateTime(order.orderedAt)} 주문</p>
+              <div className="flex items-center gap-2 text-sm text-sub">
+                <span className="break-all">주문번호 {order.orderNumber}</span>
+                <CopyButton value={order.orderNumber} label="주문번호" />
+              </div>
+            </div>
+
+            <SectionBand />
+
+            <Section>
+              <div className="flex flex-col gap-1">
+                <p className={cn("text-lg font-semibold", orderStatusTone[order.status])}>
+                  {customerStatusLabel[order.status]}
+                </p>
+                <p className="text-sm text-sub">{statusMessage(order)}</p>
+              </div>
+
+              {!canceled && (
+                <div className="py-2">
+                  <OrderProgress status={order.status} />
+                </div>
+              )}
+
+              {order.status === "SHIPPED" && order.courier && order.trackingNumber && (
+                <div className="flex items-center justify-between gap-3 border-y border-line py-3">
+                  <div className="min-w-0">
+                    <p className="text-xs text-sub">
+                      {courierLabel[order.courier]}
+                      {order.shippedAt && ` · ${formatDateTime(order.shippedAt)} 발송`}
+                    </p>
+                    <p className="break-all text-sm font-medium text-ink">{order.trackingNumber}</p>
+                  </div>
+                  <CopyButton value={order.trackingNumber} label="송장번호" />
+                </div>
+              )}
+              {order.status === "CANCEL_REQUESTED" && order.cancelReason && (
+                <p className="text-sm text-sub">
+                  취소 사유: {cancelReasonLabel[order.cancelReason]}
+                  {order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""}
+                </p>
+              )}
+
+              {order.returns.length > 0 && <ReturnHistory returns={order.returns} />}
+
+              <ul className="flex flex-col divide-y divide-line border-t border-line">
+                {order.items.map((item, index) => (
+                  <li key={index} className="flex gap-3 py-4 last:pb-0">
+                    <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
+                      {item.thumbnailUrl && (
+                        <ProductImage
+                          src={imageUrl(item.thumbnailUrl)}
+                          alt={item.productName}
+                          className={cn("h-full w-full", canceled && "opacity-60")}
+                        />
+                      )}
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <p className="text-sm text-ink">{item.productName}</p>
+                      <p className="text-xs text-sub">
+                        {item.optionName} · {item.quantity}개
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-ink">{formatPrice(item.lineAmount)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+
+            <SectionBand />
+
+            <Section title="배송지">
+              <dl className="flex flex-col gap-2">
+                <InfoRow label="받는 분">{order.shipping.recipientName}</InfoRow>
+                <InfoRow label="연락처">{order.shipping.recipientPhone}</InfoRow>
+                <InfoRow label="주소">
+                  ({order.shipping.postalCode}) {order.shipping.address1} {order.shipping.address2}
+                </InfoRow>
+                {order.shipping.memo && <InfoRow label="요청사항">{order.shipping.memo}</InfoRow>}
+              </dl>
+            </Section>
+          </div>
+
+          <div className="flex flex-col @3xl:sticky @3xl:top-24 @3xl:rounded-lg @3xl:border @3xl:border-line @3xl:px-6">
+            <div className="@3xl:hidden">
+              <SectionBand />
+            </div>
+
+            <Section title="결제 정보">
+              <dl className="flex flex-col gap-2.5">
+                <AmountRow label="상품 금액">{formatPrice(order.itemsAmount)}</AmountRow>
+                {order.couponDiscount > 0 && (
+                  <AmountRow label="쿠폰 할인">−{formatPrice(order.couponDiscount)}</AmountRow>
+                )}
+                <AmountRow label="배송비">
+                  {order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)}
+                </AmountRow>
+                {order.paymentMethod && <AmountRow label="결제 수단">{order.paymentMethod}</AmountRow>}
+                <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-4">
+                  <dt className="text-sm font-semibold text-ink">{canceled ? "결제했던 금액" : "총 결제 금액"}</dt>
+                  <dd className="text-xl font-semibold text-ink">{formatPrice(order.totalAmount)}</dd>
+                </div>
+              </dl>
+            </Section>
+
+            {(order.status === "SHIPPED" || footer || action) && (
+              // 버튼만 있으면 모바일에서는 아래 고정 줄이 대신하므로 이 칸을 숨깁니다.
+              <div className={cn(order.status !== "SHIPPED" && !footer && "hidden md:block")}>
+                <div className="@3xl:hidden">
+                  <SectionBand />
+                </div>
+                <div className="flex flex-col gap-5 py-6 @3xl:border-t @3xl:border-line @3xl:pt-5">
+                  {order.status === "SHIPPED" && (
+                    <p className="text-xs text-sub">
+                      이미 발송된 주문은 취소할 수 없습니다. 상품을 받은 날부터 7일 안에 반품·교환을 신청할 수 있고,
+                      불량이나 잘못 온 상품은 3개월 안에 신청할 수 있습니다.
+                    </p>
+                  )}
+                  {/* 모바일은 아래 고정 줄에 두고, 넓은 화면에서는 본문 끝에 둡니다. */}
+                  {action && (
+                    <div className="hidden justify-center md:flex">
+                      <Button variant="secondary" size="lg" className="w-60 @3xl:w-full" onClick={action.onClick}>
+                        {action.label}
+                      </Button>
+                    </div>
+                  )}
+                  {footer && <div className="flex justify-center">{footer}</div>}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-
-      <SectionBand />
-
-      <Section>
-        <div className="flex flex-col gap-1">
-          <p className={cn("text-lg font-semibold", orderStatusTone[order.status])}>
-            {customerStatusLabel[order.status]}
-          </p>
-          <p className="text-sm text-sub">{statusMessage(order)}</p>
-        </div>
-
-        {!canceled && (
-          <div className="py-2">
-            <OrderProgress status={order.status} />
-          </div>
-        )}
-
-        {order.status === "SHIPPED" && order.courier && order.trackingNumber && (
-          <div className="flex items-center justify-between gap-3 border-y border-line py-3">
-            <div className="min-w-0">
-              <p className="text-xs text-sub">
-                {courierLabel[order.courier]}
-                {order.shippedAt && ` · ${formatDateTime(order.shippedAt)} 발송`}
-              </p>
-              <p className="break-all text-sm font-medium text-ink">{order.trackingNumber}</p>
-            </div>
-            <CopyButton value={order.trackingNumber} label="송장번호" />
-          </div>
-        )}
-        {order.status === "CANCEL_REQUESTED" && order.cancelReason && (
-          <p className="text-sm text-sub">
-            취소 사유: {cancelReasonLabel[order.cancelReason]}
-            {order.cancelReasonDetail ? ` (${order.cancelReasonDetail})` : ""}
-          </p>
-        )}
-
-        {order.returns.length > 0 && <ReturnHistory returns={order.returns} />}
-
-        <ul className="flex flex-col divide-y divide-line border-t border-line">
-          {order.items.map((item, index) => (
-            <li key={index} className="flex gap-3 py-4 last:pb-0">
-              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
-                {item.thumbnailUrl && (
-                  <ProductImage
-                    src={imageUrl(item.thumbnailUrl)}
-                    alt={item.productName}
-                    className={cn("h-full w-full", canceled && "opacity-60")}
-                  />
-                )}
-              </div>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <p className="text-sm text-ink">{item.productName}</p>
-                <p className="text-xs text-sub">
-                  {item.optionName} · {item.quantity}개
-                </p>
-                <p className="mt-1 text-sm font-semibold text-ink">{formatPrice(item.lineAmount)}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      <SectionBand />
-
-      <Section title="배송지">
-        <dl className="flex flex-col gap-2">
-          <InfoRow label="받는 분">{order.shipping.recipientName}</InfoRow>
-          <InfoRow label="연락처">{order.shipping.recipientPhone}</InfoRow>
-          <InfoRow label="주소">
-            ({order.shipping.postalCode}) {order.shipping.address1} {order.shipping.address2}
-          </InfoRow>
-          {order.shipping.memo && <InfoRow label="요청사항">{order.shipping.memo}</InfoRow>}
-        </dl>
-      </Section>
-
-      <SectionBand />
-
-      <Section title="결제 정보">
-        <dl className="flex flex-col gap-2.5">
-          <AmountRow label="상품 금액">{formatPrice(order.itemsAmount)}</AmountRow>
-          {order.couponDiscount > 0 && <AmountRow label="쿠폰 할인">−{formatPrice(order.couponDiscount)}</AmountRow>}
-          <AmountRow label="배송비">{order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)}</AmountRow>
-          {order.paymentMethod && <AmountRow label="결제 수단">{order.paymentMethod}</AmountRow>}
-          <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-line pt-4">
-            <dt className="text-sm font-semibold text-ink">{canceled ? "결제했던 금액" : "총 결제 금액"}</dt>
-            <dd className="text-xl font-semibold text-ink">{formatPrice(order.totalAmount)}</dd>
-          </div>
-        </dl>
-      </Section>
-
-      {(order.status === "SHIPPED" || footer || action) && (
-        // 버튼만 있으면 모바일에서는 아래 고정 줄이 대신하므로 이 칸을 숨깁니다.
-        <div className={cn(order.status !== "SHIPPED" && !footer && "hidden md:block")}>
-          <SectionBand />
-          <div className="flex flex-col gap-5 py-6">
-            {order.status === "SHIPPED" && (
-              <p className="text-xs text-sub">
-                이미 발송된 주문은 취소할 수 없습니다. 상품을 받은 날부터 7일 안에 반품·교환을 신청할 수 있고,
-                불량이나 잘못 온 상품은 3개월 안에 신청할 수 있습니다.
-              </p>
-            )}
-            {/* 모바일은 아래 고정 줄에 두고, 넓은 화면에서는 본문 끝에 둡니다. */}
-            {action && (
-              <div className="hidden justify-center md:flex">
-                <Button variant="secondary" size="lg" className="w-60" onClick={action.onClick}>
-                  {action.label}
-                </Button>
-              </div>
-            )}
-            {footer && <div className="flex justify-center">{footer}</div>}
-          </div>
-        </div>
-      )}
 
       {action && (
         <FixedBottomBar mobileOnly>
@@ -220,7 +240,7 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
         </FixedBottomBar>
       )}
 
-      <BottomSheet open={returnOpen} title="반품·교환 신청" onClose={() => setReturnOpen(false)}>
+      <BottomSheet open={returnOpen} title="반품·교환 신청" size="wide" onClose={() => setReturnOpen(false)}>
         <ReturnRequestForm
           order={order}
           phone={phone}

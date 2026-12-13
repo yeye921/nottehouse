@@ -209,22 +209,25 @@ export function ReturnRequestForm({ order, phone, onDone }: ReturnRequestFormPro
 
       <fieldset className="flex flex-col gap-2" disabled={submitting}>
         <legend className="mb-2 text-sm font-semibold text-ink">사유</legend>
-        {(Object.keys(returnReasonLabel) as ReturnReason[]).map((value) => (
-          <label key={value} className={choiceClass(reason === value)}>
-            <input
-              type="radio"
-              name="return-reason"
-              value={value}
-              checked={reason === value}
-              onChange={() => {
-                setReason(value);
-                setError(null);
-              }}
-              className="h-4 w-4 accent-point"
-            />
-            {returnReasonLabel[value]}
-          </label>
-        ))}
+        {/* 넓은 창에서는 사유를 한 줄에 둘씩 놓아 창 높이를 줄입니다. */}
+        <div className="grid gap-2 md:grid-cols-2">
+          {(Object.keys(returnReasonLabel) as ReturnReason[]).map((value) => (
+            <label key={value} className={choiceClass(reason === value)}>
+              <input
+                type="radio"
+                name="return-reason"
+                value={value}
+                checked={reason === value}
+                onChange={() => {
+                  setReason(value);
+                  setError(null);
+                }}
+                className="h-4 w-4 accent-point"
+              />
+              {returnReasonLabel[value]}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <Textarea
