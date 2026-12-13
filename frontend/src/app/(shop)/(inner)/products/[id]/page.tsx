@@ -8,6 +8,7 @@ import { ProductImage } from "@/components/product/ProductImage";
 import { ProductInfoNotice } from "@/components/product/ProductInfoNotice";
 import { ProductPurchasePanel } from "@/components/product/ProductPurchasePanel";
 import { ProductTabs } from "@/components/product/ProductTabs";
+import { ShippingSummary } from "@/components/product/ShippingSummary";
 import { site } from "@/config/site";
 import { ApiError, getProduct, type ProductDetail } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
@@ -67,59 +68,58 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
   const product = await loadProduct(id);
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-10">
-        <div className="-mx-4 md:mx-0">
-          <ProductGallery images={product.mainImages.map(imageUrl)} productName={product.name} />
-        </div>
-
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink md:text-2xl">{product.name}</h1>
-            <PriceLine
-              size="detail"
-              price={product.price}
-              listPrice={product.listPrice}
-              discountRate={product.discountRate}
-              className="text-ink"
-            />
-          </div>
-
-          {product.madeToOrder && (
-            <p className="border-y border-line py-3 text-sm text-point-strong">주문 후 제작, 2~3일 내 발송</p>
-          )}
-
-          <p className="whitespace-pre-line text-sm text-sub">{product.description}</p>
-
-          <ProductPurchasePanel
-            productId={product.id}
-            name={product.name}
-            price={product.price}
-            status={product.status}
-            options={product.options}
-          />
-        </div>
+    // PC에서는 상세 이미지를 내려 보는 동안 구매 영역이 오른쪽에 붙어 있게 합니다. 폰에서는 사진, 구매, 탭 순서 그대로입니다.
+    <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-x-10 md:gap-y-12 lg:grid-cols-[minmax(0,1fr)_26rem]">
+      <div className="-mx-4 md:col-start-1 md:row-start-1 md:mx-0">
+        <ProductGallery images={product.mainImages.map(imageUrl)} productName={product.name} />
       </div>
 
-      <ProductTabs
-        detail={
-          <div className="flex flex-col gap-10">
-            {product.detailImages.length > 0 && (
-              <div className="-mx-4 flex flex-col md:mx-auto md:w-full md:max-w-3xl">
-                {product.detailImages.map((path, index) => (
-                  <ProductImage
-                    key={path}
-                    src={imageUrl(path)}
-                    alt={`${product.name} 상세 이미지 ${index + 1}`}
-                    className="h-auto w-full"
-                  />
-                ))}
-              </div>
-            )}
-            <ProductInfoNotice items={product.infoNotice} />
-          </div>
-        }
-      />
+      <div className="flex flex-col gap-6 md:sticky md:top-20 md:col-start-2 md:row-span-2 md:row-start-1 md:self-start">
+        <div className="flex flex-col gap-2">
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink md:text-2xl">{product.name}</h1>
+          <PriceLine
+            size="detail"
+            price={product.price}
+            listPrice={product.listPrice}
+            discountRate={product.discountRate}
+            className="text-ink"
+          />
+        </div>
+
+        <p className="whitespace-pre-line text-sm text-sub">{product.description}</p>
+
+        <ShippingSummary madeToOrder={product.madeToOrder} />
+
+        <ProductPurchasePanel
+          productId={product.id}
+          name={product.name}
+          price={product.price}
+          status={product.status}
+          options={product.options}
+        />
+      </div>
+
+      <div className="mt-4 min-w-0 md:col-start-1 md:row-start-2 md:mt-0">
+        <ProductTabs
+          detail={
+            <div className="flex flex-col gap-10">
+              {product.detailImages.length > 0 && (
+                <div className="-mx-4 flex flex-col md:mx-0">
+                  {product.detailImages.map((path, index) => (
+                    <ProductImage
+                      key={path}
+                      src={imageUrl(path)}
+                      alt={`${product.name} 상세 이미지 ${index + 1}`}
+                      className="h-auto w-full"
+                    />
+                  ))}
+                </div>
+              )}
+              <ProductInfoNotice items={product.infoNotice} />
+            </div>
+          }
+        />
+      </div>
     </div>
   );
 }
