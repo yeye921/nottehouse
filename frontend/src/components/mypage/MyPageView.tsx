@@ -8,7 +8,7 @@ import { orderStatusTone } from "@/components/order/orderStatusTone";
 import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { StateMessage } from "@/components/ui/StateMessage";
+import { StateIcon, StateMessage } from "@/components/ui/StateMessage";
 import { MyWishlist } from "./MyWishlist";
 import {
   ApiError,
@@ -159,7 +159,10 @@ export function MyPageView() {
         </h2>
         {state.orders.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-16 text-center">
-            <p className="text-sm text-sub">아직 주문한 상품이 없습니다.</p>
+            <div className="flex flex-col items-center">
+              <StateIcon name="box" />
+              <p className="text-sm text-sub">아직 주문한 상품이 없습니다.</p>
+            </div>
             <ButtonLink href="/" variant="secondary">
               상품 보러 가기
             </ButtonLink>

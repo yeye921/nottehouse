@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { StateIcon } from "@/components/ui/StateMessage";
 import { getWishlist, type ProductSummary } from "@/lib/api";
 import { imageUrl } from "@/lib/image";
 
@@ -73,7 +74,10 @@ export function MyWishlist() {
       {state.status === "ready" &&
         (state.products.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <p className="text-sm text-sub">아직 찜한 상품이 없습니다.</p>
+            <div className="flex flex-col items-center">
+              <StateIcon name="heart" />
+              <p className="text-sm text-sub">아직 찜한 상품이 없습니다.</p>
+            </div>
             <ButtonLink href="/products" variant="secondary">
               상품 보러 가기
             </ButtonLink>

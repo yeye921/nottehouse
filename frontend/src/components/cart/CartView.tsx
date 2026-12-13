@@ -61,6 +61,7 @@ export function CartView() {
   if (items.length === 0) {
     return (
       <StateMessage
+        icon="bag"
         title="장바구니가 비어 있습니다."
         description="마음에 드는 상품을 담아 보세요."
         action={<ButtonLink href="/">상품 보러 가기</ButtonLink>}
