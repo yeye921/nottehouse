@@ -7,6 +7,7 @@ import { ProductGallery } from "@/components/product/ProductGallery";
 import { ProductImage } from "@/components/product/ProductImage";
 import { ProductInfoNotice } from "@/components/product/ProductInfoNotice";
 import { ProductPurchasePanel } from "@/components/product/ProductPurchasePanel";
+import { ProductTabs } from "@/components/product/ProductTabs";
 import { site } from "@/config/site";
 import { ApiError, getProduct, type ProductDetail } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
@@ -100,20 +101,25 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
         </div>
       </div>
 
-      {product.detailImages.length > 0 && (
-        <section aria-label="상품 상세 이미지" className="-mx-4 flex flex-col md:mx-auto md:max-w-3xl">
-          {product.detailImages.map((path, index) => (
-            <ProductImage
-              key={path}
-              src={imageUrl(path)}
-              alt={`${product.name} 상세 이미지 ${index + 1}`}
-              className="h-auto w-full"
-            />
-          ))}
-        </section>
-      )}
-
-      <ProductInfoNotice items={product.infoNotice} />
+      <ProductTabs
+        detail={
+          <div className="flex flex-col gap-10">
+            {product.detailImages.length > 0 && (
+              <div className="-mx-4 flex flex-col md:mx-auto md:w-full md:max-w-3xl">
+                {product.detailImages.map((path, index) => (
+                  <ProductImage
+                    key={path}
+                    src={imageUrl(path)}
+                    alt={`${product.name} 상세 이미지 ${index + 1}`}
+                    className="h-auto w-full"
+                  />
+                ))}
+              </div>
+            )}
+            <ProductInfoNotice items={product.infoNotice} />
+          </div>
+        }
+      />
     </div>
   );
 }
