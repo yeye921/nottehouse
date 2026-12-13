@@ -19,12 +19,27 @@ import { ReturnHistory } from "./ReturnHistory";
 import { ReturnRequestForm } from "./ReturnRequestForm";
 import { orderStatusTone } from "./orderStatusTone";
 
-function Section({ title, children }: { title?: string; children: ReactNode }) {
+/** 좁은 화면에서는 띠로 나뉜 칸, 넓은 칸(@3xl)에서는 제목 줄이 있는 카드입니다. */
+function Section({ title, aside, children }: { title?: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 py-6">
-      {title && <h2 className="text-base font-semibold text-ink">{title}</h2>}
-      {children}
+    <section className="flex flex-col gap-4 py-6 @3xl:gap-0 @3xl:overflow-hidden @3xl:rounded-lg @3xl:border @3xl:border-line @3xl:py-0">
+      {title && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 @3xl:border-b @3xl:border-line @3xl:bg-paper @3xl:px-6 @3xl:py-3.5">
+          <h2 className="text-base font-semibold text-ink">{title}</h2>
+          {aside}
+        </div>
+      )}
+      <div className="flex flex-col gap-4 @3xl:p-6">{children}</div>
     </section>
+  );
+}
+
+/** 좁은 화면의 칸 사이 띠. 넓은 칸에서는 카드 사이 간격이 대신합니다. */
+function Band() {
+  return (
+    <div className="@3xl:hidden">
+      <SectionBand />
+    </div>
   );
 }
 
@@ -94,21 +109,19 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
         </p>
       )}
 
-      {/* 넓은 칸(마이페이지 주문 상세)에서는 왼쪽에 주문 내용, 오른쪽에 결제 정보와 신청 버튼을 둡니다. */}
+      {/* 넓은 칸(마이페이지 주문 상세)에서는 왼쪽에 주문 내용 카드, 오른쪽에 결제 정보와 신청 버튼을 둡니다. */}
       <div className="@container">
-        <div className="flex flex-col @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start @3xl:gap-12">
-          <div className="flex min-w-0 flex-col">
-            <div className="flex flex-col gap-1.5 pb-6">
-              <p className="text-base font-semibold text-ink">{formatDateTime(order.orderedAt)} 주문</p>
-              <div className="flex items-center gap-2 text-sm text-sub">
-                <span className="break-all">주문번호 {order.orderNumber}</span>
-                <CopyButton value={order.orderNumber} label="주문번호" />
-              </div>
-            </div>
-
-            <SectionBand />
-
-            <Section>
+        <div className="flex flex-col @3xl:grid @3xl:grid-cols-[minmax(0,1fr)_20rem] @3xl:items-start @3xl:gap-8">
+          <div className="flex min-w-0 flex-col @3xl:gap-5">
+            <Section
+              title={`${formatDateTime(order.orderedAt)} 주문`}
+              aside={
+                <div className="flex items-center gap-2 text-sm text-sub">
+                  <span className="break-all">주문번호 {order.orderNumber}</span>
+                  <CopyButton value={order.orderNumber} label="주문번호" />
+                </div>
+              }
+            >
               <div className="flex flex-col gap-1">
                 <p className={cn("text-lg font-semibold", orderStatusTone[order.status])}>
                   {customerStatusLabel[order.status]}
@@ -142,10 +155,14 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
               )}
 
               {order.returns.length > 0 && <ReturnHistory returns={order.returns} />}
+            </Section>
 
-              <ul className="flex flex-col divide-y divide-line border-t border-line">
+            <Band />
+
+            <Section title="주문 상품">
+              <ul className="flex flex-col divide-y divide-line">
                 {order.items.map((item, index) => (
-                  <li key={index} className="flex gap-3 py-4 last:pb-0">
+                  <li key={index} className="flex gap-3 py-4 first:pt-0 last:pb-0">
                     <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
                       {item.thumbnailUrl && (
                         <ProductImage
@@ -167,7 +184,7 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
               </ul>
             </Section>
 
-            <SectionBand />
+            <Band />
 
             <Section title="배송지">
               <dl className="flex flex-col gap-2">
@@ -181,10 +198,8 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
             </Section>
           </div>
 
-          <div className="flex flex-col @3xl:sticky @3xl:top-24 @3xl:rounded-lg @3xl:border @3xl:border-line @3xl:px-6">
-            <div className="@3xl:hidden">
-              <SectionBand />
-            </div>
+          <div className="flex flex-col @3xl:sticky @3xl:top-24 @3xl:gap-4">
+            <Band />
 
             <Section title="결제 정보">
               <dl className="flex flex-col gap-2.5">
@@ -206,23 +221,21 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
             {(order.status === "SHIPPED" || footer || action) && (
               // 버튼만 있으면 모바일에서는 아래 고정 줄이 대신하므로 이 칸을 숨깁니다.
               <div className={cn(order.status !== "SHIPPED" && !footer && "hidden md:block")}>
-                <div className="@3xl:hidden">
-                  <SectionBand />
-                </div>
-                <div className="flex flex-col gap-5 py-6 @3xl:border-t @3xl:border-line @3xl:pt-5">
+                <Band />
+                <div className="flex flex-col gap-5 py-6 @3xl:gap-4 @3xl:py-0">
+                  {/* 모바일은 아래 고정 줄에 두고, 넓은 화면에서는 본문 끝에 둡니다. */}
+                  {action && (
+                    <div className="hidden justify-center md:flex">
+                      <Button size="lg" className="w-60 @3xl:w-full" onClick={action.onClick}>
+                        {action.label}
+                      </Button>
+                    </div>
+                  )}
                   {order.status === "SHIPPED" && (
                     <p className="text-xs text-sub">
                       이미 발송된 주문은 취소할 수 없습니다. 상품을 받은 날부터 7일 안에 반품·교환을 신청할 수 있고,
                       불량이나 잘못 온 상품은 3개월 안에 신청할 수 있습니다.
                     </p>
-                  )}
-                  {/* 모바일은 아래 고정 줄에 두고, 넓은 화면에서는 본문 끝에 둡니다. */}
-                  {action && (
-                    <div className="hidden justify-center md:flex">
-                      <Button variant="secondary" size="lg" className="w-60 @3xl:w-full" onClick={action.onClick}>
-                        {action.label}
-                      </Button>
-                    </div>
                   )}
                   {footer && <div className="flex justify-center">{footer}</div>}
                 </div>

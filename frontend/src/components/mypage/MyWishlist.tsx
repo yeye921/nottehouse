@@ -31,7 +31,7 @@ export function MyWishlist() {
 
   return (
     <section className="flex flex-col pt-6">
-      <h2 className="flex items-baseline gap-1.5 text-base font-semibold text-ink">
+      <h2 className="flex items-baseline gap-1.5 text-base font-semibold text-ink lg:text-lg">
         찜한 상품
         {state.status === "ready" && state.products.length > 0 && (
           <span className="text-sm font-normal text-sub">
