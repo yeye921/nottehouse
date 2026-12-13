@@ -74,6 +74,12 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
   const [cancelOpen, setCancelOpen] = useState(false);
   const [returnOpen, setReturnOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // 취소와 반품은 주문 상태상 동시에 열리지 않습니다.
+  const action = order.cancelable
+    ? { label: "주문 취소 신청", onClick: () => setCancelOpen(true) }
+    : order.returnable
+      ? { label: "반품·교환 신청", onClick: () => setReturnOpen(true) }
+      : null;
   const canceled = order.status === "CANCEL_REQUESTED" || order.status === "CANCELED";
 
   return (
@@ -182,8 +188,9 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
         </dl>
       </Section>
 
-      {(order.status === "SHIPPED" || footer) && (
-        <>
+      {(order.status === "SHIPPED" || footer || action) && (
+        // 버튼만 있으면 모바일에서는 아래 고정 줄이 대신하므로 이 칸을 숨깁니다.
+        <div className={cn(order.status !== "SHIPPED" && !footer && "hidden md:block")}>
           <SectionBand />
           <div className="flex flex-col gap-5 py-6">
             {order.status === "SHIPPED" && (
@@ -192,22 +199,23 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
                 불량이나 잘못 온 상품은 3개월 안에 신청할 수 있습니다.
               </p>
             )}
+            {/* 모바일은 아래 고정 줄에 두고, 넓은 화면에서는 본문 끝에 둡니다. */}
+            {action && (
+              <div className="hidden justify-center md:flex">
+                <Button variant="secondary" size="lg" className="w-60" onClick={action.onClick}>
+                  {action.label}
+                </Button>
+              </div>
+            )}
             {footer && <div className="flex justify-center">{footer}</div>}
           </div>
-        </>
+        </div>
       )}
 
-      {order.cancelable && (
-        <FixedBottomBar>
-          <Button variant="secondary" size="lg" fullWidth onClick={() => setCancelOpen(true)}>
-            주문 취소 신청
-          </Button>
-        </FixedBottomBar>
-      )}
-      {order.returnable && (
-        <FixedBottomBar>
-          <Button variant="secondary" size="lg" fullWidth onClick={() => setReturnOpen(true)}>
-            반품·교환 신청
+      {action && (
+        <FixedBottomBar mobileOnly>
+          <Button variant="secondary" size="lg" fullWidth onClick={action.onClick}>
+            {action.label}
           </Button>
         </FixedBottomBar>
       )}
