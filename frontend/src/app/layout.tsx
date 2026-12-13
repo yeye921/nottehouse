@@ -24,12 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return {
     metadataBase: new URL(`${proto}://${host}`),
-    title: site.brandName,
+    title: site.homeTitle,
     description: site.description,
     openGraph: {
       type: "website",
       siteName: site.brandName,
-      title: site.brandName,
+      title: site.homeTitle,
       description: site.description,
       locale: "ko_KR",
       // 지붕과 로고 그림(1200×630). 상품 상세는 그 상품의 대표 사진으로 바꿉니다.
