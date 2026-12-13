@@ -103,6 +103,14 @@ class PopupApiTest {
 	}
 
 	@Test
+	void 이미_저장된_그림은_업로드_주소가_아니어도_그대로_둘_수_있다() throws Exception {
+		jdbc.update("update popup set enabled = true, image_path = '/curation/a.jpg' where id = 1");
+		save("{\"enabled\":false,\"imageUrl\":\"/curation/a.jpg\",\"linkUrl\":null}").andExpect(status().isOk());
+		save("{\"enabled\":false,\"imageUrl\":\"/curation/b.jpg\",\"linkUrl\":null}")
+				.andExpect(status().isBadRequest());
+	}
+
+	@Test
 	void 관리자가_아니면_보거나_바꿀_수_없다() throws Exception {
 		mvc.perform(get("/api/admin/popup")).andExpect(status().isUnauthorized());
 		mvc.perform(put("/api/admin/popup").contentType(MediaType.APPLICATION_JSON)
