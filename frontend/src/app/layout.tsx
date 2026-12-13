@@ -24,12 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return {
     metadataBase: new URL(`${proto}://${host}`),
-    title: site.brandName,
+    title: site.homeTitle,
     description: site.description,
     openGraph: {
       type: "website",
       siteName: site.brandName,
-      title: site.brandName,
+      title: site.homeTitle,
       description: site.description,
       locale: "ko_KR",
       // 지붕과 로고 그림(1200×630). 상품 상세는 그 상품의 대표 사진으로 바꿉니다.
@@ -42,6 +42,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={fraunces.variable}>
       <head>
+        {/* 메타데이터는 요청마다 만들어 본문 뒤에 붙으므로, 탭 아이콘은 처음 받는 head 에 바로 둡니다. */}
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         {/* 본문·제목 글꼴 Pretendard. 화면에 쓰인 글자 묶음만 받아 오도록 나눠진 파일을 씁니다. */}
         <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
         <link
