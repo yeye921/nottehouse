@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 그림 파일이라 색 변수를 못 씁니다. globals.css 의 포인트 색(point)을 바꾸면 여기도 바꿉니다. -->
+  <rect width="64" height="64" rx="14" fill="#c4674a"/>
+  <path d="M14 31 32 15 50 31v19H14z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="28" y="38" width="8" height="12" rx="1" fill="#c4674a"/>
+</svg>
