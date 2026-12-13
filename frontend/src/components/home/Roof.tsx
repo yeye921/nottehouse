@@ -2,7 +2,7 @@ import Link from "next/link";
 import { site } from "@/config/site";
 
 /** 지붕 로고 아래의 짧은 설명 */
-const TAGLINE = { en: "DAILY OBJECTS", ko: "일상 속 기분 전환 소품샵" };
+const TAGLINE = { en: "DAILY OBJECTS", ko: "일상 속 기분전환 소품샵" };
 
 const CLOUD =
   "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a12.5,12.5 0 0 1 -2,25 z";
@@ -118,24 +118,27 @@ function ChimneySmoke() {
 // 지붕 선 위의 y. 꼭대기 (500,4), 양 끝 처마 (0,136)·(1000,136)
 const roofY = (x: number) => 136 - ((x <= 500 ? x : 1000 - x) * 132) / 500;
 
-/** 지붕에 쌓인 눈. 지붕 선을 따라가다 아래쪽 가장자리는 물결 모양으로 처집니다. 굴뚝 덮개에도 얹습니다. */
+/**
+ * 지붕에 쌓인 눈. 지붕 선을 따라가다 아래쪽 가장자리는 물결 모양으로 처집니다. 굴뚝 덮개에도 얹습니다.
+ * 눈 윗변에 선을 또 그리면 지붕 선과 거의 겹쳐 계단처럼 깨져 보이므로, 눈은 면만 칠하고
+ * 물결 가장자리에만 선을 그은 뒤 지붕 선을 맨 위에 한 번 더 긋습니다.
+ */
 function RoofSnow() {
   const start = 110;
   const end = 890;
   const step = 65;
-  let d = `M${start},${roofY(start)} L500,${roofY(500) - 1} L${end},${roofY(end)}`;
+  let wave = "";
   for (let x = end; x > start; x -= step) {
     const next = Math.max(start, x - step);
     const mid = (x + next) / 2;
-    d += ` Q${mid},${roofY(mid) + 24} ${next},${roofY(next) + (next === start ? 0 : 9)}`;
+    wave += ` Q${mid},${roofY(mid) + 24} ${next},${roofY(next) + (next === start ? 0 : 9)}`;
   }
+  const ridge = `${start},${roofY(start)} 500,${roofY(500)} ${end},${roofY(end)}`;
   return (
     <>
-      <path
-        d={`${d} Z`}
-        vectorEffect="non-scaling-stroke"
-        className="fill-white"
-      />
+      <path d={`M${ridge.replaceAll(" ", " L")}${wave} Z`} className="fill-white" stroke="none" />
+      <path d={`M${end},${roofY(end)}${wave}`} vectorEffect="non-scaling-stroke" fill="none" />
+      <polyline points={ridge} vectorEffect="non-scaling-stroke" fill="none" />
       <rect
         x="721"
         y="19"

@@ -24,7 +24,7 @@ export default function HomePage() {
       <TopBar home />
       <main className="mx-auto flex w-full max-w-wide flex-1 flex-col px-4 lg:px-6">
         <Roof snow={season.snow} />
-        <div className="relative mx-[5%] flex flex-1 flex-col border-x border-outline bg-white">
+        <div className="relative mx-[5%] flex flex-1 flex-col border-x border-floorline bg-white">
           {/* 처마 밑 그늘. 지붕이 벽보다 앞에 있는 것처럼 보이게 합니다. */}
           <div
             aria-hidden

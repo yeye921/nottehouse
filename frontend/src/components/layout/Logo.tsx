@@ -7,7 +7,8 @@ export function Logo() {
     <Link
       href="/"
       aria-label={`${site.brandName} 첫 화면`}
-      className="font-display text-lg leading-none tracking-tight text-ink md:text-xl"
+      // 소문자 로고는 글자 몸통이 아래쪽에 몰려 있어, 옆의 메뉴 아이콘과 눈으로 보기에 가운데가 맞도록 조금 올립니다.
+      className="-translate-y-0.5 font-display text-lg leading-none tracking-tight text-ink md:text-xl"
     >
       {site.logoText}
     </Link>

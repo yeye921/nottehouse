@@ -286,7 +286,7 @@ export const privacy: PolicyDocument = {
       heading: "10. 개인정보 보호책임자",
       items: [
         `개인정보 보호책임자: ${site.business.representative} (대표), 연락처 ${site.business.phone}`,
-        `개인정보 보호 담당자: (확정 전: 담당자 이름), 연락처 ${site.business.phone}`,
+        `개인정보 보호 담당자: 김예원, 연락처 ${site.business.phone}`,
       ],
     },
     {
