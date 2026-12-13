@@ -44,7 +44,7 @@ export function MyWishlist() {
       {state.status === "loading" && (
         <div
           role="status"
-          className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4"
+          className="mt-4 grid grid-cols-3 gap-x-2.5 gap-y-5 md:grid-cols-5 md:gap-x-4 lg:grid-cols-6"
         >
           <span className="sr-only">불러오고 있습니다</span>
           {[0, 1, 2, 3].map((key) => (
@@ -83,7 +83,7 @@ export function MyWishlist() {
             </ButtonLink>
           </div>
         ) : (
-          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4">
+          <ul className="mt-4 grid grid-cols-3 gap-x-2.5 gap-y-5 md:grid-cols-5 md:gap-x-4 lg:grid-cols-6">
             {state.products.map((product) => (
               <li key={product.id}>
                 <ProductCard
