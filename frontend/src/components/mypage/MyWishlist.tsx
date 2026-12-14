@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ProductCard } from "@/components/product/ProductCard";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { StateIcon } from "@/components/ui/StateMessage";
 import { getWishlist, type ProductSummary } from "@/lib/api";
 import { imageUrl } from "@/lib/image";
 
@@ -31,7 +32,7 @@ export function MyWishlist() {
 
   return (
     <section className="flex flex-col pt-6">
-      <h2 className="flex items-baseline gap-1.5 text-base font-semibold text-ink">
+      <h2 className="flex items-baseline gap-1.5 text-base font-semibold text-ink lg:text-lg">
         찜한 상품
         {state.status === "ready" && state.products.length > 0 && (
           <span className="text-sm font-normal text-sub">
@@ -43,7 +44,7 @@ export function MyWishlist() {
       {state.status === "loading" && (
         <div
           role="status"
-          className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4"
+          className="mt-4 grid grid-cols-3 gap-x-2.5 gap-y-5 md:grid-cols-5 md:gap-x-4 lg:grid-cols-6"
         >
           <span className="sr-only">불러오고 있습니다</span>
           {[0, 1, 2, 3].map((key) => (
@@ -73,13 +74,16 @@ export function MyWishlist() {
       {state.status === "ready" &&
         (state.products.length === 0 ? (
           <div className="flex flex-col items-center gap-4 py-12 text-center">
-            <p className="text-sm text-sub">아직 찜한 상품이 없습니다.</p>
+            <div className="flex flex-col items-center">
+              <StateIcon name="heart" />
+              <p className="text-sm text-sub">아직 찜한 상품이 없습니다.</p>
+            </div>
             <ButtonLink href="/products" variant="secondary">
               상품 보러 가기
             </ButtonLink>
           </div>
         ) : (
-          <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-4 md:gap-x-4">
+          <ul className="mt-4 grid grid-cols-3 gap-x-2.5 gap-y-5 md:grid-cols-5 md:gap-x-4 lg:grid-cols-6">
             {state.products.map((product) => (
               <li key={product.id}>
                 <ProductCard

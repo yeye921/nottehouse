@@ -6,6 +6,7 @@ import { SectionBand } from "@/components/layout/SectionBand";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { Icon } from "@/components/ui/Icon";
+import { Panel } from "@/components/ui/Panel";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { ApiError, confirmPayment, getMe, type ConfirmPaymentResponse } from "@/lib/api";
 import { checkoutReturnPath, finishPendingOrder } from "@/lib/checkout/session";
@@ -25,9 +26,7 @@ type State =
 export function PaymentResultLoading({ confirming = false }: { confirming?: boolean }) {
   return (
     <div role="status" className="flex flex-1 flex-col items-center justify-center gap-2 py-20">
-      <p className="text-lg text-ink">
-        {confirming ? "결제를 확인하고 있습니다." : "결제를 승인하고 있습니다."}
-      </p>
+      <p className="text-lg text-ink">{confirming ? "결제를 확인하고 있습니다." : "결제를 승인하고 있습니다."}</p>
       <p className="text-sm text-sub">화면을 닫지 말고 잠시만 기다려 주세요.</p>
     </div>
   );
@@ -77,8 +76,7 @@ export function PaymentResult() {
           if (cancelled) return;
           setState({
             status: "error",
-            message:
-              error instanceof ApiError ? error.message : "결제를 승인하지 못했습니다.",
+            message: error instanceof ApiError ? error.message : "결제를 승인하지 못했습니다.",
           });
         });
     };
@@ -136,16 +134,15 @@ export function PaymentResult() {
         </span>
         <h1 className="text-xl font-semibold text-ink">주문이 완료되었습니다</h1>
         <p className="text-sm text-sub">
-          {data.madeToOrder
-            ? "주문 후 제작하는 상품이 있어 2~3일 내에 발송합니다."
-            : "빠르게 준비해 발송하겠습니다."}
+          {data.madeToOrder ? "주문 후 제작하는 상품이 있어 2~3일 내에 발송합니다." : "빠르게 준비해 발송하겠습니다."}
         </p>
       </div>
 
-      <SectionBand />
+      <div className="md:hidden">
+        <SectionBand />
+      </div>
 
-      <section className="flex flex-col gap-4 py-6">
-        <h2 className="text-base font-semibold text-ink">주문 정보</h2>
+      <Panel title="주문 정보">
         <dl className="flex flex-col gap-2.5 text-sm">
           <div className="flex items-center justify-between gap-4">
             <dt className="text-sub">주문번호</dt>
@@ -174,9 +171,9 @@ export function PaymentResult() {
             비회원 주문은 주문번호와 휴대폰 번호로 조회합니다. 주문번호를 적어 두세요.
           </p>
         )}
-      </section>
+      </Panel>
 
-      <div className="flex gap-2 pt-2">
+      <div className="flex gap-2 pt-2 md:pt-6">
         <ButtonLink href={detailHref} variant="secondary" size="lg" fullWidth>
           {isMember ? "주문 상세 보기" : "주문 조회"}
         </ButtonLink>

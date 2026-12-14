@@ -10,7 +10,7 @@ export function OrderLookupHeading() {
   if (me) return <PageHeader title="주문 조회" />;
   return (
     <>
-      <h1 className="sr-only">비회원 주문 조회</h1>
+      <h1 className="mb-6 text-center text-xl font-semibold text-ink md:mb-8 md:text-2xl">주문 조회</h1>
       <AuthTabs active="lookup" />
     </>
   );

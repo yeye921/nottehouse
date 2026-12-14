@@ -209,22 +209,25 @@ export function ReturnRequestForm({ order, phone, onDone }: ReturnRequestFormPro
 
       <fieldset className="flex flex-col gap-2" disabled={submitting}>
         <legend className="mb-2 text-sm font-semibold text-ink">사유</legend>
-        {(Object.keys(returnReasonLabel) as ReturnReason[]).map((value) => (
-          <label key={value} className={choiceClass(reason === value)}>
-            <input
-              type="radio"
-              name="return-reason"
-              value={value}
-              checked={reason === value}
-              onChange={() => {
-                setReason(value);
-                setError(null);
-              }}
-              className="h-4 w-4 accent-point"
-            />
-            {returnReasonLabel[value]}
-          </label>
-        ))}
+        {/* 넓은 창에서는 사유를 한 줄에 둘씩 놓아 창 높이를 줄입니다. */}
+        <div className="grid gap-2 md:grid-cols-2">
+          {(Object.keys(returnReasonLabel) as ReturnReason[]).map((value) => (
+            <label key={value} className={choiceClass(reason === value)}>
+              <input
+                type="radio"
+                name="return-reason"
+                value={value}
+                checked={reason === value}
+                onChange={() => {
+                  setReason(value);
+                  setError(null);
+                }}
+                className="h-4 w-4 accent-point"
+              />
+              {returnReasonLabel[value]}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <Textarea
@@ -311,9 +314,12 @@ export function ReturnRequestForm({ order, phone, onDone }: ReturnRequestFormPro
           {error}
         </p>
       )}
-      <Button size="lg" fullWidth disabled={submitting} onClick={handleSubmit}>
-        {submitting ? "신청하고 있습니다" : "신청하기"}
-      </Button>
+      {/* 창 안이 길어 스크롤돼도 신청 버튼은 창 아래에 붙어 있게 합니다. */}
+      <div className="sticky -bottom-5 -mx-5 -mb-5 bg-white px-5 pb-5 pt-3 md:-bottom-8 md:-mx-8 md:-mb-8 md:px-8 md:pb-8">
+        <Button size="lg" fullWidth disabled={submitting} onClick={handleSubmit}>
+          {submitting ? "신청하고 있습니다" : "신청하기"}
+        </Button>
+      </div>
     </div>
   );
 }

@@ -51,6 +51,7 @@ async function ProductList({ searchParams }: { searchParams: SearchParams }) {
         </Title>
         {products.length === 0 ? (
           <StateMessage
+            icon="search"
             title="검색 결과가 없습니다."
             description="상품 이름의 다른 낱말로 찾아보세요."
             action={
@@ -82,6 +83,7 @@ async function ProductList({ searchParams }: { searchParams: SearchParams }) {
         <StateMessage title="카테고리를 찾을 수 없습니다." />
       ) : products.length === 0 ? (
         <StateMessage
+          icon="bag"
           title={category ? "이 카테고리에는 아직 상품이 없습니다." : "아직 등록된 상품이 없습니다."}
           description="곧 새로운 상품으로 찾아뵙겠습니다."
         />
