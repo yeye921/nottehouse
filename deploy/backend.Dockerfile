@@ -1,4 +1,4 @@
-# notteroom 백엔드 이미지. backend/ 폴더를 기준으로 만듭니다.
+# nottehouse 백엔드 이미지. backend/ 폴더를 기준으로 만듭니다.
 #   docker build -f deploy/backend.Dockerfile backend
 # 어느 서버(개발·운영)의 값을 쓸지는 이미지에 넣지 않고, 실행할 때 환경 변수로 받습니다. (deploy/README.md)
 FROM eclipse-temurin:21.0.13.1_2-jdk-noble AS build
