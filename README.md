@@ -34,7 +34,7 @@ cd frontend
 npm install
 ```
 
-`.env.local`은 저장소에 들어 있어 받으면 바로 쓸 수 있습니다. 필요한 값만 고쳐 씁니다.
+`.env.example`을 `.env.local`로 복사한 뒤 값을 채웁니다. `.env.local`은 저장소에 올리지 않습니다.
 
 | 환경 변수 | 설명 | 예시 |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ Java, Spring Boot, Gradle, Spring Data JPA, PostgreSQL을 씁니다.
 
 ### 처음 한 번
 
-`backend/.env`는 저장소에 들어 있어 받으면 바로 쓸 수 있습니다. 들어 있는 값은 아래와 같습니다.
+`backend/.env.example`을 `backend/.env`로 복사한 뒤 값을 채웁니다. `.env`는 저장소에 올리지 않습니다.
 
 - `DB_PASSWORD`: 개발용 DB를 처음 만들 때 이 값이 비밀번호가 됩니다. 이미 DB를 만든 뒤에 바꾸면 접속이 안 되니 바꾸지 않습니다.
 - `TOSS_SECRET_KEY`: 토스페이먼츠 개발자센터의 결제위젯 연동 키 중 시크릿 키(`test_gsk_`로 시작)를 넣습니다. `frontend/.env.local`의 클라이언트 키와 짝이 맞아야 결제가 승인됩니다.
