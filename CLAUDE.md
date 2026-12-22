@@ -30,7 +30,7 @@ NOTTEHOUSE_SHOP/
 
 - 프론트: Next.js(App Router), TypeScript, Tailwind CSS, npm
 - 백엔드: Java, Spring Boot, Gradle, Spring Data JPA, PostgreSQL
-- 운영: 배포할 곳은 아직 정하지 않았습니다. (`deploy/README.md`)
+- 운영: AWS Lightsail 서버 한 대에 Docker Compose로 올립니다. Caddy(HTTPS) → nginx → Next/Spring, PostgreSQL은 같은 서버, 사진과 DB 백업은 S3에 둡니다. 배포는 GitHub Actions의 Deploy를 손으로 실행합니다. (`deploy/README.md`)
 - 서버에서는 nginx가 `/api/`와 `/images/`로 시작하는 요청은 Spring으로, 나머지는 Next로 보냅니다. PC 개발에서는 Next 개발 서버가 같은 일을 합니다.
 
 ## 공통 규칙

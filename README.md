@@ -47,13 +47,13 @@
 | 백엔드 | Java 21, Spring Boot 4.2, Spring Security, Spring Data JPA, Flyway |
 | DB·저장소 | PostgreSQL 15, S3 호환 저장소 (상품·반품 사진) |
 | 외부 서비스 | 토스페이먼츠 결제위젯, 카카오·네이버 로그인, 카카오 우편번호 |
-| 운영 | Docker, nginx |
+| 운영 | AWS Lightsail·S3, Docker Compose, Caddy (HTTPS), nginx, GitHub Actions (CI·배포) |
 
 ## 구조
 
 ```
 손님 브라우저
-   │
+   │ HTTPS (Caddy)
  nginx ─┬─ /api, /images ──▶ Spring Boot ──▶ PostgreSQL
         │                        │
         │                        ├──▶ S3 (사진)
@@ -228,4 +228,4 @@ DB 이름(`nottehouse_dev`), 계정(`nottehouse`), PostgreSQL 버전(15)은 PC �
 
 ### 서버 배포
 
-배포할 곳은 아직 정하지 않았습니다. 이미지 만드는 법과 서버에 넣을 환경 변수는 [deploy/README.md](deploy/README.md)에 있습니다.
+AWS Lightsail 서버 한 대에 Docker Compose로 올립니다. main에 올리면 GitHub Actions가 검사하고 이미지를 만들며, 배포는 Deploy를 손으로 실행합니다. 서버 준비부터 배포, 백업까지의 순서는 [deploy/README.md](deploy/README.md)에 있습니다.
