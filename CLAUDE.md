@@ -17,7 +17,7 @@
 NOTTEROOM_SHOP/
 ├── CLAUDE.md
 ├── docs/        # 기능명세, API 약속
-├── deploy/      # 이미지 만드는 설정, 쿠버네티스 설정, 자동 배포 스크립트
+├── deploy/      # 이미지 만드는 설정, nginx 설정
 ├── frontend/    # Next.js
 └── backend/     # Spring Boot
 ```
@@ -30,8 +30,8 @@ NOTTEROOM_SHOP/
 
 - 프론트: Next.js(App Router), TypeScript, Tailwind CSS, npm
 - 백엔드: Java, Spring Boot, Gradle, Spring Data JPA, PostgreSQL
-- 운영: 사내 서버의 쿠버네티스에 개발 서버와 운영 서버를 올립니다. 클라우드 서비스는 쓰지 않습니다. (`deploy/README.md`)
-- 서버에서는 프론트 Pod 안의 nginx가 `/api/`와 `/images/`로 시작하는 요청은 Spring으로, 나머지는 Next로 보냅니다. PC 개발에서는 Next 개발 서버가 같은 일을 합니다.
+- 운영: 배포할 곳은 아직 정하지 않았습니다. (`deploy/README.md`)
+- 서버에서는 nginx가 `/api/`와 `/images/`로 시작하는 요청은 Spring으로, 나머지는 Next로 보냅니다. PC 개발에서는 Next 개발 서버가 같은 일을 합니다.
 
 ## 공통 규칙
 
