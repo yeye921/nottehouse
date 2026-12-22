@@ -1,0 +1,104 @@
+# main 에 올리거나 PR 을 열면 검사하고, main 이면 서버용 이미지를 만들어 GHCR 에 올립니다.
+# 서버에 배포하는 일은 하지 않습니다. 배포는 Deploy 를 손으로 실행합니다. (deploy.yml)
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_USE_MOCK: "false"
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      # 테스트는 개발 DB(nottehouse_dev) 안의 test 스키마를 씁니다. (application-test.yml)
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: nottehouse_dev
+          POSTGRES_USER: nottehouse
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nottehouse -d nottehouse_dev"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: ./gradlew --no-daemon test
+        env:
+          DB_PASSWORD: ci-only-password
+      - name: 실패한 테스트 결과 보관
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-report
+          path: backend/build/reports/tests/test
+
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        app: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.app }}
+          file: deploy/${{ matrix.app }}.Dockerfile
+          push: true
+          # 서버 CPU(x86)에 맞춥니다.
+          platforms: linux/amd64
+          tags: |
+            ghcr.io/yeye921/nottehouse-${{ matrix.app }}:${{ github.sha }}
+            ghcr.io/yeye921/nottehouse-${{ matrix.app }}:latest
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
