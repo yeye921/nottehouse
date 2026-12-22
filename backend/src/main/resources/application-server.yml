@@ -1,8 +1,8 @@
-# 사내 서버(개발 서버·운영 서버)에서 덮어쓰는 값. SPRING_PROFILES_ACTIVE=server 로 켭니다.
+# 서버(개발 서버·운영 서버)에서 덮어쓰는 값. SPRING_PROFILES_ACTIVE=server 로 켭니다.
 # 두 서버는 이 설정을 함께 쓰고, 다른 값은 환경 변수로 받습니다. (deploy/README.md)
 server:
-  # 앞단(haproxy → nginx)이 넘겨준 X-Forwarded-For·Proto 로 실제 고객 IP와 HTTPS 여부를 알아냅니다.
-  # 사내망 주소에서 온 헤더만 믿습니다. (docs/api.md 고객 IP)
+  # 앞단(nginx 등)이 넘겨준 X-Forwarded-For·Proto 로 실제 고객 IP와 HTTPS 여부를 알아냅니다.
+  # 내부망(사설 IP) 주소에서 온 헤더만 믿습니다. (docs/api.md 고객 IP)
   forward-headers-strategy: native
   servlet:
     session:

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 서버 상태 확인 (docs/api.md 서버 상태 확인). 회사 서버가 이 응답으로 새 서버를 손님 앞에 내놓을지 정합니다.
+ * 서버 상태 확인 (docs/api.md 서버 상태 확인). 배포할 때 이 응답으로 새 서버가 손님을 받을 준비가 됐는지 확인합니다.
  * DB에 닿지 않으면 주문을 받을 수 없으므로 503 으로 답합니다.
  */
 @RestController

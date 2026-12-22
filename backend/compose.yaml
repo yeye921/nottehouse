@@ -1,5 +1,4 @@
-# 개발용 PostgreSQL. 사내 서버의 개발 DB를 받기 전까지 PC에서 띄워 씁니다.
-# 버전, DB 이름, 계정은 사내 서버와 같게 맞춥니다.
+# PC 개발용 PostgreSQL.
 services:
   db:
     image: postgres:15
