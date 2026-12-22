@@ -4,8 +4,8 @@ services:
   db:
     image: postgres:15
     environment:
-      POSTGRES_DB: notteroom_dev
-      POSTGRES_USER: notteroom
+      POSTGRES_DB: nottehouse_dev
+      POSTGRES_USER: nottehouse
       POSTGRES_PASSWORD: ${DB_PASSWORD:?backend/.env 파일에 DB_PASSWORD를 넣어 주세요}
       TZ: Asia/Seoul
     ports:

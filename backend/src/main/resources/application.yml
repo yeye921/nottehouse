@@ -16,7 +16,7 @@ server:
 
 spring:
   application:
-    name: notteroom
+    name: nottehouse
   servlet:
     multipart:
       # 사진은 장당 5MB까지 (A-03). 한 요청에 한 장입니다.
@@ -25,8 +25,8 @@ spring:
   config:
     import: optional:file:./.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/notteroom_dev
-    username: notteroom
+    url: jdbc:postgresql://localhost:5432/nottehouse_dev
+    username: nottehouse
     password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
@@ -40,7 +40,7 @@ spring:
     resources:
       add-mappings: false
 
-notteroom:
+nottehouse:
   toss:
     base-url: https://api.tosspayments.com
     # 시크릿 키는 환경 변수로만 받습니다. PC에서는 backend/.env 에 둡니다.

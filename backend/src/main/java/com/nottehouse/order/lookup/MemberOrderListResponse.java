@@ -1,0 +1,13 @@
+package com.nottehouse.order.lookup;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import com.nottehouse.order.OrderStatus;
+
+public record MemberOrderListResponse(List<Summary> orders) {
+
+	public record Summary(String orderNumber, OrderStatus status, OffsetDateTime orderedAt, String orderName,
+			int totalAmount, String thumbnailUrl) {
+	}
+}

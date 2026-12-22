@@ -2,7 +2,7 @@
 # 개발 실행이 쓰는 public 스키마와 테스트 상품은 건드리지 않습니다.
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/notteroom_dev?currentSchema=test
+    url: jdbc:postgresql://localhost:5432/nottehouse_dev?currentSchema=test
   flyway:
     schemas: test
     default-schema: test
@@ -12,7 +12,7 @@ spring:
       hibernate:
         default_schema: test
 
-notteroom:
+nottehouse:
   toss:
     # 테스트는 실제 토스를 부르지 않고 가짜(FakeTossPaymentsClient)를 씁니다.
     secret-key: test-only-not-a-real-key
