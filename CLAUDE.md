@@ -1,6 +1,6 @@
-# 노뜨룸 자사몰
+# 노뜨하우스 자사몰
 
-3D 프린터 생활소품 브랜드 "노뜨룸"의 자사 쇼핑몰입니다. 도메인은 notteroom.co.kr 입니다.
+3D 프린터 생활소품 브랜드 "노뜨하우스"의 자사 쇼핑몰입니다. 도메인은 정하는 중입니다(nottehouse.com 후보).
 
 ## 문서
 
@@ -14,7 +14,7 @@
 ## 폴더 구조
 
 ```
-NOTTEROOM_SHOP/
+NOTTEHOUSE_SHOP/
 ├── CLAUDE.md
 ├── docs/        # 기능명세, API 약속
 ├── deploy/      # 이미지 만드는 설정, nginx 설정

@@ -1,6 +1,6 @@
-# 노뜨룸 자사몰
+# 노뜨하우스 자사몰
 
-3D 프린터 생활소품 브랜드 "노뜨룸"의 자사 쇼핑몰입니다.
+3D 프린터 생활소품 브랜드 "노뜨하우스"의 자사 쇼핑몰입니다.
 
 ## 문서
 
@@ -11,7 +11,7 @@
 ## 폴더 구조
 
 ```
-NOTTEROOM_SHOP/
+NOTTEHOUSE_SHOP/
 ├── docs/        # 기능명세, API 약속
 ├── deploy/      # 이미지 만드는 설정, nginx 설정
 ├── frontend/    # Next.js
@@ -128,14 +128,14 @@ docker compose up -d     # 개발용 DB 켜기
 
 | 환경 변수 | 설명 | 쓰는 곳 |
 | --- | --- | --- |
-| `DB_PASSWORD` | DB 계정 `notteroom`의 비밀번호 | 개발(`backend/.env`), 운영 |
+| `DB_PASSWORD` | DB 계정 `nottehouse`의 비밀번호 | 개발(`backend/.env`), 운영 |
 | `TOSS_SECRET_KEY` | 토스페이먼츠 시크릿 키. 결제 승인에 씁니다 | 개발(`backend/.env`), 운영 |
 | `ADMIN_INITIAL_USERNAME`, `ADMIN_INITIAL_PASSWORD` | 첫 관리자 계정. 계정이 생긴 뒤에는 쓰이지 않습니다 | 개발(`backend/.env`), 운영 (처음 한 번) |
 | `SPRING_PROFILES_ACTIVE` | `server`로 두면 서버용 설정을 씁니다. 테스트 상품을 넣지 않고, 사진을 S3에 저장합니다 | 서버 |
 | `DB_URL`, `DB_USERNAME`, `FLYWAY_URL` | DB 주소와 계정. `FLYWAY_URL`은 테이블 변경만 다른 주소로 붙을 때 씁니다 | 서버 |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | 사진 저장소(S3) | 서버 |
 
-DB 이름(`notteroom_dev`), 계정(`notteroom`), PostgreSQL 버전(15)은 PC 개발용 값입니다. 서버에서는 DB 주소와 계정을 위 표의 환경 변수로 받습니다. ([deploy/README.md](deploy/README.md))
+DB 이름(`nottehouse_dev`), 계정(`nottehouse`), PostgreSQL 버전(15)은 PC 개발용 값입니다. 서버에서는 DB 주소와 계정을 위 표의 환경 변수로 받습니다. ([deploy/README.md](deploy/README.md))
 
 ## 서버 배포
 
