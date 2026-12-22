@@ -10,16 +10,19 @@ export const site = {
   homeTitle: "노뜨룸 | 일상 속 기분전환 소품샵",
   description: "3D 프린터 생활소품 브랜드 notteroom",
   business: {
-    companyName: "주식회사 딜리트",
-    representative: "정민우",
-    address: "경기도 과천시 과천대로7길 65, 과천상상자이타워 b-815호 (갈현동)",
-    phone: "02-6958-7808",
+    companyName: "(상호 확정 전)",
+    representative: "(대표자 확정 전)",
+    address: "(사업장 주소 확정 전)",
+    phone: "(유선번호 확정 전)",
     email: "(이메일 확정 전)",
-    registrationNumber: "137-87-02655",
-    mailOrderNumber: "제2026-경기과천-0280호",
-    hostingProvider: "주식회사 딜리트",
-    /** 공정위 사업자 정보 공개 페이지. 사업자등록번호를 하이픈 없이 붙입니다. */
-    businessInfoUrl: "https://www.ftc.go.kr/bizCommPop.do?wrkr_no=1378702655",
+    registrationNumber: "(사업자등록번호 확정 전)",
+    mailOrderNumber: "(통신판매업 신고번호 확정 전)",
+    hostingProvider: "(호스팅 제공자 확정 전)",
+    /**
+     * 공정위 사업자 정보 공개 페이지. 사업자등록번호를 하이픈 없이 붙입니다.
+     * 예: https://www.ftc.go.kr/bizCommPop.do?wrkr_no=1234567890. 비어 있으면 푸터에 표시하지 않습니다.
+     */
+    businessInfoUrl: "",
     /**
      * 구매안전서비스(에스크로) 가입 확인 주소. 토스 계약 후 받아 넣습니다.
      * 비어 있으면 푸터에 표시하지 않습니다.
@@ -27,7 +30,7 @@ export const site = {
     escrowUrl: "",
   },
   /** 발송 후 반품·교환을 받을 문의 채널. 정해지면 이 값만 고칩니다. (PAY-09) */
-  returnInquiry: "고객센터(02-6958-7808)",
+  returnInquiry: "고객센터",
   policyLinks: [
     { href: "/terms", label: "이용약관" },
     { href: "/privacy", label: "개인정보처리방침" },
