@@ -7,7 +7,7 @@ import { getPopup, type Popup } from "@/lib/api";
 import { imageUrl } from "@/lib/image";
 
 // "오늘 하루 열지 않음"을 누른 날짜를 이 브라우저에만 적어 둡니다. (P-13)
-const HIDDEN_DATE_KEY = "notteroom.popup.hiddenDate";
+const HIDDEN_DATE_KEY = "nottehouse.popup.hiddenDate";
 
 /** 이 브라우저 시간으로 오늘 날짜(YYYY-MM-DD) */
 function today(): string {
@@ -61,7 +61,7 @@ export function HomePopup() {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={imageUrl(popup.imageUrl)}
-      alt="노뜨룸 안내"
+      alt="노뜨하우스 안내"
       className="block max-h-[calc(100dvh-6rem)] w-full bg-surface object-contain"
     />
   );

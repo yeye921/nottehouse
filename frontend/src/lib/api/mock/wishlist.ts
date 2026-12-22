@@ -7,7 +7,7 @@ import { mockGetProducts } from "./handlers";
 const MAX_ITEMS = 100;
 
 function key() {
-  return `notteroom.mock.wishlist.${mockSessionKey()}`;
+  return `nottehouse.mock.wishlist.${mockSessionKey()}`;
 }
 
 function load(storageKey: string): number[] {

@@ -14,8 +14,8 @@ export type PendingOrder = {
   items: CartItem[];
 };
 
-const BUY_NOW_KEY = "notteroom.buyNow";
-const PENDING_ORDER_KEY = "notteroom.pendingOrder";
+const BUY_NOW_KEY = "nottehouse.buyNow";
+const PENDING_ORDER_KEY = "nottehouse.pendingOrder";
 
 function read(key: string): string | null {
   try {

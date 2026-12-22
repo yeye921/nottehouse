@@ -3,12 +3,12 @@
  * 상호·대표자·주소는 사업자등록증과 똑같이 적어야 합니다. (spec 12)
  */
 export const site = {
-  /** 한글 이름. 탭 제목(화면 이름 | 노뜨룸), 링크 미리보기, 화면 읽기 프로그램에 씁니다. */
-  brandName: "노뜨룸",
-  logoText: "notteroom",
+  /** 한글 이름. 탭 제목(화면 이름 | 노뜨하우스), 링크 미리보기, 화면 읽기 프로그램에 씁니다. */
+  brandName: "노뜨하우스",
+  logoText: "nottehouse",
   /** 첫 화면 탭 제목. 검색 결과 제목으로도 쓰입니다. */
-  homeTitle: "노뜨룸 | 일상 속 기분전환 소품샵",
-  description: "3D 프린터 생활소품 브랜드 notteroom",
+  homeTitle: "노뜨하우스 | 일상 속 기분전환 소품샵",
+  description: "3D 프린터 생활소품 브랜드 nottehouse",
   business: {
     companyName: "(상호 확정 전)",
     representative: "(대표자 확정 전)",

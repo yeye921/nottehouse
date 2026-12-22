@@ -14,7 +14,7 @@ export type CartItem = {
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 10;
 
-const STORAGE_KEY = "notteroom.cart";
+const STORAGE_KEY = "nottehouse.cart";
 const EMPTY: CartItem[] = [];
 
 let cache: CartItem[] | null = null;

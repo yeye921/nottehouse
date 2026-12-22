@@ -25,11 +25,11 @@ const infoNotice = (name: string) => [
   { label: "품명 및 모델명", value: name },
   { label: "재질", value: "PLA(본체), 기계식 키보드 스위치" },
   { label: "크기", value: "가로 40mm × 세로 40mm × 높이 25mm" },
-  { label: "제조자(수입자)", value: "노뜨룸" },
+  { label: "제조자(수입자)", value: "노뜨하우스" },
   { label: "제조국", value: "대한민국" },
   { label: "취급 시 주의사항", value: "뜨거운 곳에 두면 변형될 수 있습니다." },
   { label: "품질보증기준", value: "관련 법 및 소비자분쟁해결기준에 따름" },
-  { label: "A/S 책임자와 전화번호", value: "노뜨룸 고객센터" },
+  { label: "A/S 책임자와 전화번호", value: "노뜨하우스 고객센터" },
 ];
 
 export const mockProducts: ProductDetail[] = [

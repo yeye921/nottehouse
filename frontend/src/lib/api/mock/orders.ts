@@ -38,7 +38,7 @@ type MockOrder = CreateOrderResponse & {
   returns?: CustomerReturn[];
 };
 
-const STORAGE_KEY = "notteroom.mock.orders";
+const STORAGE_KEY = "nottehouse.mock.orders";
 
 function loadOrders(): MockOrder[] {
   try {

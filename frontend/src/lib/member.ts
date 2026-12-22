@@ -13,7 +13,7 @@ export function memberDisplayName(me: MemberMe & { provider: MemberProvider }): 
 }
 
 // 최근 로그인한 방법은 이 브라우저에만 저장합니다. (M-11)
-const LAST_LOGIN_KEY = "notteroom.lastLogin";
+const LAST_LOGIN_KEY = "nottehouse.lastLogin";
 
 export function saveLastLogin(provider: MemberProvider) {
   try {

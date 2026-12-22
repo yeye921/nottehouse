@@ -1,5 +1,5 @@
 // 로그인·로그아웃이 일어나면 헤더처럼 로그인 상태를 보여주는 곳이 다시 확인하도록 알립니다.
-const EVENT = "notteroom:auth-change";
+const EVENT = "nottehouse:auth-change";
 
 export function notifyAuthChange() {
   window.dispatchEvent(new Event(EVENT));

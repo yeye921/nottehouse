@@ -7,13 +7,13 @@ import type { Agreements, CheckIdResponse, FindIdResponse, MemberMe, MemberProfi
 type MockMember = { loginId: string; name: string; password: string; email: string; phone: string };
 
 // 소셜 가입을 흉내 낸 회원. 가짜 데이터에서는 한 명만 둡니다.
-const SOCIAL_KEY = "notteroom.mock.social";
+const SOCIAL_KEY = "nottehouse.mock.social";
 const SOCIAL_SESSION = "@kakao";
 
-const MEMBERS_KEY = "notteroom.mock.members";
-const SESSION_KEY = "notteroom.mock.session";
+const MEMBERS_KEY = "nottehouse.mock.members";
+const SESSION_KEY = "nottehouse.mock.session";
 const LOGIN_ID = /^[a-z][a-z0-9]{3,15}$/;
-const RESERVED_PARTS = ["admin", "notteroom"];
+const RESERVED_PARTS = ["admin", "nottehouse"];
 const RESERVED_IDS = ["root", "manager", "master", "system", "operator", "support", "help", "staff", "official", "webmaster"];
 
 // 가짜 데이터로 바로 로그인해 볼 수 있는 회원
@@ -115,7 +115,7 @@ export function mockSessionKey(): string {
 export async function mockWithdraw(password?: string): Promise<void> {
   const loginId = window.localStorage.getItem(SESSION_KEY);
   // 탈퇴하면 찜 목록도 지웁니다. (M-13, M-14)
-  if (loginId) window.localStorage.removeItem(`notteroom.mock.wishlist.${loginId}`);
+  if (loginId) window.localStorage.removeItem(`nottehouse.mock.wishlist.${loginId}`);
   if (loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY)) {
     window.localStorage.removeItem(SOCIAL_KEY);
     window.localStorage.removeItem(SESSION_KEY);
