@@ -1,6 +1,6 @@
 # notteroom 백엔드 이미지. backend/ 폴더를 기준으로 만듭니다.
 #   docker build -f deploy/backend.Dockerfile backend
-# 어느 서버(개발·운영)의 값을 쓸지는 이미지에 넣지 않고, 실행할 때 환경 변수로 받습니다. (deploy/k8s/*.yaml)
+# 어느 서버(개발·운영)의 값을 쓸지는 이미지에 넣지 않고, 실행할 때 환경 변수로 받습니다. (deploy/README.md)
 FROM eclipse-temurin:21.0.13.1_2-jdk-noble AS build
 WORKDIR /src
 COPY gradlew settings.gradle build.gradle ./
@@ -17,5 +17,5 @@ COPY --from=build /app.jar /app/app.jar
 ENV TZ=Asia/Seoul
 USER 10001:10001
 EXPOSE 8080
-# 메모리 한도(deploy/k8s 의 limits)의 75%까지 힙으로 씁니다.
+# 컨테이너 메모리 한도의 75%까지 힙으로 씁니다.
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]
