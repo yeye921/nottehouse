@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Input } from "@/components/shadcn/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { Icon } from "@/components/ui/Icon";
 import {
   ApiError,
@@ -13,7 +15,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { AdminPageHead, adminButton, adminInput } from "./ui";
+import { AdminPageHead, adminButton } from "./ui";
 import { listedStatuses, orderStatusLabel, returnStatusLabel, returnTypeLabel } from "./orderLabels";
 
 type State =
@@ -142,17 +144,18 @@ export function AdminOrderList() {
   const openReturns = data?.openReturnCount;
   const confirming = counts?.CONFIRMING ?? 0;
 
-  const tabs: { key: string; label: string; count?: number; selected: boolean; onClick: () => void }[] = [
-    { key: "all", label: "전체", selected: !returnsOpen && !status, onClick: () => go({ q }) },
-    ...listedStatuses.map((tab) => ({
-      key: tab,
-      label: orderStatusLabel[tab],
-      count: counts?.[tab],
-      selected: !returnsOpen && status === tab,
-      onClick: () => go({ status: tab, q }),
+  const filters: { key: string; label: string; count?: number; selected: boolean; onSelect: () => void }[] = [
+    { key: "all", label: "전체 주문", selected: !returnsOpen && !status, onSelect: () => go({ q }) },
+    ...listedStatuses.map((item) => ({
+      key: item,
+      label: orderStatusLabel[item],
+      count: counts?.[item],
+      selected: !returnsOpen && status === item,
+      onSelect: () => go({ status: item, q }),
     })),
-    { key: "returns", label: "반품·교환", count: openReturns, selected: returnsOpen, onClick: () => go({ returns: true, q }) },
+    { key: "returns", label: "반품·교환", count: openReturns, selected: returnsOpen, onSelect: () => go({ returns: true, q }) },
   ];
+  const selectedFilter = filters.find((filter) => filter.selected) ?? filters[0];
 
   return (
     <>
@@ -188,35 +191,33 @@ export function AdminOrderList() {
       )}
 
       <section className="overflow-hidden rounded-lg border border-line bg-white">
-        <div className="flex flex-col gap-3 border-b border-line p-3 sm:p-4 xl:flex-row xl:items-center xl:justify-between">
-          <div role="tablist" aria-label="주문 상태" className="-mx-1 flex gap-1 overflow-x-auto px-1">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                aria-selected={tab.selected}
-                onClick={tab.onClick}
-                className={cn(
-                  "h-8 shrink-0 whitespace-nowrap rounded-md px-3 text-sm",
-                  tab.selected ? "bg-surface font-semibold text-ink" : "text-sub hover:text-ink",
-                )}
-              >
-                {tab.label}
-                {tab.count !== undefined && <span className="ml-1 text-xs text-sub">{tab.count}</span>}
-              </button>
-            ))}
-          </div>
+        <div className="flex gap-2 border-b border-line p-3 sm:p-4">
+          <Select
+            value={selectedFilter.key}
+            onValueChange={(key) => filters.find((filter) => filter.key === key)?.onSelect()}
+          >
+            <SelectTrigger aria-label="주문 상태" className="w-36 shrink-0 bg-white sm:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {filters.map((filter) => (
+                <SelectItem key={filter.key} value={filter.key}>
+                  {filter.label}
+                  {filter.count !== undefined && <span className="text-xs text-muted-foreground">{filter.count}</span>}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <form
             role="search"
-            className="relative xl:w-60"
+            className="relative min-w-0 flex-1 sm:max-w-64"
             onSubmit={(event) => {
               event.preventDefault();
               go({ status, returns: returnsOpen, q: search.trim() });
             }}
           >
             <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
-            <input
+            <Input
               type="search"
               aria-label="주문번호 검색"
               placeholder="주문번호 검색"
@@ -225,7 +226,7 @@ export function AdminOrderList() {
                 setSearch(event.target.value);
                 if (event.target.value === "" && q) go({ status, returns: returnsOpen });
               }}
-              className={cn(adminInput, "border-line pl-9 [&::-webkit-search-cancel-button]:appearance-none")}
+              className="bg-white pl-9 [&::-webkit-search-cancel-button]:appearance-none"
             />
           </form>
         </div>
