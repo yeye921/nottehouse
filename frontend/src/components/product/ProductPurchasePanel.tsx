@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
+import { Icon } from "@/components/ui/Icon";
 import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { Select } from "@/components/ui/Select";
 import { showToast } from "@/components/ui/Toast";
@@ -67,7 +68,7 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
 
   // 모바일은 아래 고정 줄에 하트가 있어서, 아래에서 올라오는 창에는 하트를 다시 두지 않습니다.
   const renderChooser = (withWish: boolean) => (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col">
       <Select
         label="스위치 옵션"
         value={selectedId ?? ""}
@@ -75,6 +76,7 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
         error={optionError ?? undefined}
         onChange={(event) => {
           setSelectedId(event.target.value ? Number(event.target.value) : null);
+          setQuantity(MIN_QUANTITY);
           setOptionError(null);
         }}
       >
@@ -89,24 +91,50 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
         ))}
       </Select>
 
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-ink">수량</span>
-        <QuantityStepper
-          label="수량"
-          value={quantity}
-          min={MIN_QUANTITY}
-          max={MAX_QUANTITY}
-          disabled={productSoldOut}
-          onChange={setQuantity}
-        />
-      </div>
+      {/* 옵션을 고르면 고른 옵션과 수량, 그 줄의 금액을 한 상자에 보여 줍니다. */}
+      {selected && (
+        <div className="mt-3 rounded-lg bg-paper py-3.5 pl-4 pr-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-sm text-ink">
+              {selected.name}
+              {selected.extraPrice !== 0 && (
+                <span className="ml-1 text-sub">(+{formatPrice(selected.extraPrice)})</span>
+              )}
+            </p>
+            <button
+              type="button"
+              aria-label="고른 옵션 지우기"
+              onClick={() => {
+                setSelectedId(null);
+                setQuantity(MIN_QUANTITY);
+              }}
+              className="-m-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-mute hover:bg-line hover:text-ink"
+            >
+              <Icon name="close" className="size-3.5" />
+            </button>
+          </div>
+          <div className="mt-3 flex items-center justify-between">
+            <QuantityStepper
+              label={`${selected.name} 수량`}
+              value={quantity}
+              min={MIN_QUANTITY}
+              max={MAX_QUANTITY}
+              onChange={setQuantity}
+            />
+            <span className="text-sm font-semibold text-ink">{formatPrice(displayPrice)}</span>
+          </div>
+        </div>
+      )}
 
-      <div className="flex items-baseline justify-between border-t border-line pt-4">
+      <div className="mt-5 flex items-baseline justify-between border-t border-line pt-4">
         <span className="text-sm text-sub">총 상품 금액</span>
-        <span className="text-xl font-semibold text-ink">{formatPrice(displayPrice)}</span>
+        <span className="text-xl font-semibold text-ink">
+          {selected && <span className="mr-2 text-sm font-normal text-sub">수량 {quantity}개</span>}
+          {formatPrice(selected ? displayPrice : 0)}
+        </span>
       </div>
 
-      <div className="flex gap-2">
+      <div className="mt-4 flex gap-2">
         {withWish && wish}
         <Button variant="secondary" size="lg" fullWidth onClick={handleAddToCart}>
           장바구니 담기
@@ -133,7 +161,7 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
         )}
       </div>
 
-      <FixedBottomBar mobileOnly>
+      <FixedBottomBar mobileOnly spacer={false}>
         <div className="flex gap-2">
           {wish}
           {productSoldOut ? (

@@ -31,19 +31,23 @@ export function ShippingSummary({ madeToOrder }: { madeToOrder: boolean }) {
   }, []);
 
   return (
-    <dl className="flex flex-col gap-2 border-y border-line py-4 text-sm">
+    <dl className="flex flex-col gap-2 border-t border-line pt-4 text-sm">
       <Row label="배송비">
         {setting === null ? (
           <span aria-hidden className="inline-block h-4 w-44 animate-pulse rounded-sm bg-surface align-middle" />
         ) : setting.shippingFee === 0 ? (
           "무료"
         ) : (
-          `${formatPrice(setting.shippingFee)} · ${formatPrice(setting.freeShippingThreshold)} 이상 구매 시 무료`
+          <>
+            {formatPrice(setting.shippingFee)}
+            <span className="text-sub"> · {formatPrice(setting.freeShippingThreshold)} 이상 구매 시 무료</span>
+          </>
         )}
       </Row>
       {madeToOrder && (
         <Row label="발송">
-          <span className="text-point-strong">주문 후 제작, 2~3일 내 발송</span>
+          <span className="text-point-strong">주문 후 제작</span>
+          <span className="text-sub"> · 2~3일 내 발송</span>
         </Row>
       )}
     </dl>

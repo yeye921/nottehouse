@@ -43,7 +43,8 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
 
 export default function ProductPage({ params }: PageProps<"/products/[id]">) {
   return (
-    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-10 md:py-10">
+    // 폰에서는 아래 고정 구매 줄이 내용을 가리지 않게 그만큼 아래 여백을 둡니다.
+    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 pb-28 md:px-8 md:py-10 lg:px-12">
       <Suspense fallback={<ProductDetailSkeleton />}>
         <ProductDetailSection params={params} />
       </Suspense>
@@ -68,35 +69,39 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
   const product = await loadProduct(id);
 
   return (
-    <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-6 md:grid md:grid-cols-2 md:gap-10">
+    <div className="flex flex-col gap-10 md:gap-16">
+      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:items-start md:gap-10 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-14">
         <div className="-mx-4 md:mx-0">
           <ProductGallery images={product.mainImages.map(imageUrl)} productName={product.name} />
         </div>
 
-        <div className="flex flex-col gap-6">
-          <div className="flex flex-col gap-2">
-            <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink md:text-2xl">{product.name}</h1>
-            <PriceLine
-              size="detail"
-              price={product.price}
-              listPrice={product.listPrice}
-              discountRate={product.discountRate}
-              className="text-ink"
-            />
+        {/* 넓은 화면에서는 사진을 내려 보는 동안 구매 영역이 옆에 따라옵니다. */}
+        <div className="flex flex-col md:sticky md:top-20">
+          <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink md:text-2xl">{product.name}</h1>
+          {product.description && (
+            <p className="mt-2 whitespace-pre-line text-sm text-sub">{product.description}</p>
+          )}
+          <PriceLine
+            size="detail"
+            price={product.price}
+            listPrice={product.listPrice}
+            discountRate={product.discountRate}
+            className="mt-4 text-ink md:text-xl"
+          />
+
+          <div className="mt-5">
+            <ShippingSummary madeToOrder={product.madeToOrder} />
           </div>
 
-          <p className="whitespace-pre-line text-sm text-sub">{product.description}</p>
-
-          <ShippingSummary madeToOrder={product.madeToOrder} />
-
-          <ProductPurchasePanel
-            productId={product.id}
-            name={product.name}
-            price={product.price}
-            status={product.status}
-            options={product.options}
-          />
+          <div className="mt-6">
+            <ProductPurchasePanel
+              productId={product.id}
+              name={product.name}
+              price={product.price}
+              status={product.status}
+              options={product.options}
+            />
+          </div>
         </div>
       </div>
 
