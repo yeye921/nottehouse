@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import {
   ApiError,
   collectReturn,
@@ -13,6 +11,7 @@ import {
 } from "@/lib/api";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { returnReasonLabel, returnStatusLabel, returnTypeLabel } from "./orderLabels";
+import { AdminCard, AdminField, adminButton, adminInput } from "./ui";
 
 type AdminReturnPanelProps = {
   order: AdminOrderDetail;
@@ -23,16 +22,15 @@ type AdminReturnPanelProps = {
 export function AdminReturnPanel({ order, onChange }: AdminReturnPanelProps) {
   const sorted = [...order.returns].reverse();
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
-      <h2 className="text-base font-semibold text-ink">반품·교환</h2>
-      <ul className="flex flex-col gap-4">
+    <AdminCard title="반품·교환">
+      <ul className="flex flex-col gap-3">
         {sorted.map((request) => (
           <li key={request.id}>
             <ReturnCard orderNumber={order.orderNumber} request={request} onChange={onChange} />
           </li>
         ))}
       </ul>
-    </section>
+    </AdminCard>
   );
 }
 
@@ -84,7 +82,7 @@ function ReturnCard({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-md bg-surface p-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-line bg-paper p-3 sm:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-ink">
           {returnTypeLabel[request.type]} · {returnStatusLabel[request.status]}
@@ -109,7 +107,7 @@ function ReturnCard({
               href={photo}
               target="_blank"
               rel="noreferrer"
-              className="block h-24 w-24 overflow-hidden rounded-md border border-line bg-white"
+              className="block size-20 overflow-hidden rounded-lg border border-line bg-white"
             >
               {/* 관리자만 열 수 있는 주소라 next/image 최적화를 거치지 않습니다. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -147,65 +145,77 @@ function ReturnCard({
             )}
           </ol>
           {mode === "complete" && request.type === "RETURN" && (
-            <Input
-              label="토스에서 환불한 금액(원)"
-              inputMode="numeric"
-              value={refundAmount}
-              disabled={saving}
-              onChange={(event) => setRefundAmount(event.target.value)}
-            />
+            <AdminField label="토스에서 환불한 금액(원)" htmlFor={`refund-${request.id}`}>
+              <input
+                id={`refund-${request.id}`}
+                inputMode="numeric"
+                value={refundAmount}
+                disabled={saving}
+                onChange={(event) => setRefundAmount(event.target.value)}
+                className={`${adminInput} border-line sm:w-48`}
+              />
+            </AdminField>
           )}
           {mode === "reject" && (
-            <Input
+            <AdminField
               label="거절 사유 (고객 화면에 보입니다)"
-              maxLength={200}
-              value={rejectReason}
-              disabled={saving}
-              hint={`${rejectReason.length} / 200자`}
-              onChange={(event) => setRejectReason(event.target.value)}
-            />
+              htmlFor={`reject-${request.id}`}
+              note={`${rejectReason.length} / 200자`}
+            >
+              <input
+                id={`reject-${request.id}`}
+                maxLength={200}
+                value={rejectReason}
+                disabled={saving}
+                onChange={(event) => setRejectReason(event.target.value)}
+                className={`${adminInput} border-line`}
+              />
+            </AdminField>
           )}
           <div className="flex flex-wrap gap-2">
             {mode === "idle" && (
               <>
                 {request.status === "REQUESTED" && (
-                  <Button disabled={saving} onClick={() => void run(() => collectReturn(orderNumber, request.id))}>
+                  <button type="button" className={adminButton.primary} disabled={saving} onClick={() => void run(() => collectReturn(orderNumber, request.id))}>
                     회수 접수
-                  </Button>
+                  </button>
                 )}
-                <Button
-                  variant={request.status === "REQUESTED" ? "secondary" : "primary"}
+                <button
+                  type="button"
+                  className={request.status === "REQUESTED" ? adminButton.secondary : adminButton.primary}
                   disabled={saving}
                   onClick={() => (request.type === "RETURN" ? setMode("complete") : handleComplete())}
                 >
                   완료
-                </Button>
-                <Button variant="secondary" disabled={saving} onClick={() => setMode("reject")}>
+                </button>
+                <button type="button" className={adminButton.secondary} disabled={saving} onClick={() => setMode("reject")}>
                   거절
-                </Button>
+                </button>
               </>
             )}
             {mode === "complete" && (
               <>
-                <Button disabled={saving} onClick={handleComplete}>
+                <button type="button" className={adminButton.primary} disabled={saving} onClick={handleComplete}>
                   환불 금액 저장하고 완료
-                </Button>
-                <Button variant="secondary" disabled={saving} onClick={() => setMode("idle")}>
+                </button>
+                <button type="button" className={adminButton.secondary} disabled={saving} onClick={() => setMode("idle")}>
                   취소
-                </Button>
+                </button>
               </>
             )}
             {mode === "reject" && (
               <>
-                <Button
+                <button
+                  type="button"
+                  className={adminButton.primary}
                   disabled={saving || !rejectReason.trim()}
                   onClick={() => void run(() => rejectReturn(orderNumber, request.id, rejectReason.trim()))}
                 >
                   거절하기
-                </Button>
-                <Button variant="secondary" disabled={saving} onClick={() => setMode("idle")}>
+                </button>
+                <button type="button" className={adminButton.secondary} disabled={saving} onClick={() => setMode("idle")}>
                   취소
-                </Button>
+                </button>
               </>
             )}
           </div>

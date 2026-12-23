@@ -1,3 +1,4 @@
+import { AdminPage } from "@/components/admin/ui";
 import { Suspense } from "react";
 import { AdminOrderList } from "@/components/admin/AdminOrderList";
 
@@ -6,10 +7,10 @@ export const instant = false;
 
 export default function AdminOrdersPage() {
   return (
-    <main className="mx-auto flex w-full max-w-page flex-1 flex-col px-4 py-6">
+    <AdminPage wide>
       <Suspense fallback={null}>
         <AdminOrderList />
       </Suspense>
-    </main>
+    </AdminPage>
   );
 }

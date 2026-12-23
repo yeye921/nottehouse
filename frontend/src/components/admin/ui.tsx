@@ -414,3 +414,41 @@ export function AdminPage({
     </main>
   );
 }
+
+/** 주문번호·결제 키·배송지처럼 옮겨 적을 값을 복사하는 작은 버튼 */
+export function CopyValueButton({ value, label }: { value: string; label: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      aria-label={`${label} 복사`}
+      onClick={() => {
+        navigator.clipboard?.writeText(value).then(
+          () => setCopied(true),
+          () => undefined,
+        );
+      }}
+      className={cn(
+        "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border bg-white px-2 text-xs",
+        copied ? "border-point text-point-strong" : "border-line text-sub hover:border-ink hover:text-ink",
+      )}
+    >
+      <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
+        {copied ? (
+          <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
+        ) : (
+          <>
+            <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.25" />
+            <path d="M10.5 3.5V3.25A1.25 1.25 0 009.25 2h-6A1.25 1.25 0 002 3.25v6a1.25 1.25 0 001.25 1.25h.25" />
+          </>
+        )}
+      </svg>
+      {copied ? "복사됨" : "복사"}
+    </button>
+  );
+}

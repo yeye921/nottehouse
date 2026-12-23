@@ -3,10 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { Select } from "@/components/ui/Select";
-import { StateMessage } from "@/components/ui/StateMessage";
+import { showToast } from "@/components/ui/Toast";
 import {
   ApiError,
   approveCancel,
@@ -17,9 +14,13 @@ import {
   type AdminOrderUpdateRequest,
   type Courier,
 } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
+import { Icon } from "@/components/ui/Icon";
 import { AdminReturnPanel } from "./AdminReturnPanel";
+import { OrderStatusChip } from "./AdminOrderList";
 import { cancelReasonLabel, courierLabel, orderStatusLabel } from "./orderLabels";
+import { AdminCard, AdminField, AdminPageHead, adminButton, adminInput, CopyValueButton, MoreMenu } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -38,11 +39,42 @@ const trackingEditable: Detail["status"][] = ["PAID", "PREPARING", "SHIPPED"];
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-4 text-sm">
-      <dt className="w-24 shrink-0 text-sub">{label}</dt>
+    <div className="flex gap-3 text-sm">
+      <dt className="w-20 shrink-0 text-sub">{label}</dt>
       <dd className="min-w-0 flex-1 break-words text-ink">{children}</dd>
     </div>
   );
+}
+
+/** 결제 완료 → 제작·배송 준비 중 → 발송 완료 진행 표시 */
+const flow = ["PAID", "PREPARING", "SHIPPED"] as const;
+
+function Progress({ status }: { status: Detail["status"] }) {
+  const at = flow.indexOf(status as (typeof flow)[number]);
+  return (
+    <ol className="flex items-center gap-1.5 text-xs sm:gap-2">
+      {flow.map((step, index) => (
+        <li key={step} className={cn("flex items-center gap-1.5 sm:gap-2", index < flow.length - 1 && "flex-1")}>
+          <span
+            className={cn(
+              "flex size-5 shrink-0 items-center justify-center rounded-full text-xs",
+              index <= at ? "bg-ink text-white" : "border border-line text-mute",
+            )}
+          >
+            {index < at || (index === at && status === "SHIPPED") ? <Icon name="check" className="size-3" /> : index + 1}
+          </span>
+          <span className={cn("whitespace-nowrap", index <= at ? "font-semibold text-ink" : "text-mute")}>
+            {orderStatusLabel[step]}
+          </span>
+          {index < flow.length - 1 && <span className={cn("h-px min-w-2 flex-1", index < at ? "bg-ink" : "bg-line")} />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Centered({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col items-center gap-3 py-20 text-center">{children}</div>;
 }
 
 function formatPhone(digits: string): string {
@@ -62,7 +94,6 @@ export function AdminOrderDetail() {
   const [trackingNumber, setTrackingNumber] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const show = (order: Detail) => {
     setState({ status: "done", order });
@@ -88,33 +119,37 @@ export function AdminOrderDetail() {
 
   if (state.status === "loading") {
     return (
-      <p role="status" className="py-16 text-center text-sm text-sub">
-        주문을 불러오고 있습니다.
+      <p role="status" className="py-20 text-center text-sm text-sub">
+        불러오고 있습니다.
       </p>
     );
   }
   if (state.status === "notFound") {
     return (
-      <StateMessage title="주문을 찾을 수 없습니다." action={<ButtonLink href="/admin/orders">주문 목록으로</ButtonLink>} />
+      <Centered>
+        <p className="text-sm text-ink">주문을 찾을 수 없습니다.</p>
+        <Link href="/admin/orders" className={adminButton.secondary}>
+          주문 목록으로
+        </Link>
+      </Centered>
     );
   }
   if (state.status === "error") {
     return (
-      <StateMessage
-        title="주문을 불러오지 못했습니다."
-        description={state.message}
-        action={
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setState({ status: "loading" });
-              setAttempt((value) => value + 1);
-            }}
-          >
-            다시 시도
-          </Button>
-        }
-      />
+      <Centered>
+        <p className="text-sm text-ink">주문을 불러오지 못했습니다.</p>
+        <p className="text-xs text-sub">{state.message}</p>
+        <button
+          type="button"
+          className={adminButton.secondary}
+          onClick={() => {
+            setState({ status: "loading" });
+            setAttempt((value) => value + 1);
+          }}
+        >
+          다시 시도
+        </button>
+      </Centered>
     );
   }
 
@@ -125,10 +160,9 @@ export function AdminOrderDetail() {
   const save = async (body: AdminOrderUpdateRequest, doneMessage: string) => {
     setSaving(true);
     setError(null);
-    setNotice(null);
     try {
       show(await updateAdminOrder(order.orderNumber, body));
-      setNotice(doneMessage);
+      showToast(doneMessage);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "저장하지 못했습니다. 다시 시도해 주세요.");
     } finally {
@@ -166,10 +200,9 @@ export function AdminOrderDetail() {
   const runCancelAction = async (action: () => Promise<Detail>, doneMessage: string) => {
     setSaving(true);
     setError(null);
-    setNotice(null);
     try {
       show(await action());
-      setNotice(doneMessage);
+      showToast(doneMessage);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "처리하지 못했습니다. 다시 시도해 주세요.");
     } finally {
@@ -200,28 +233,17 @@ export function AdminOrderDetail() {
     void save({ status: step.back }, `${orderStatusLabel[step.back]}(으)로 되돌렸습니다.`);
   };
 
-  return (
-    <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <Link href="/admin/orders" className="text-xs text-sub hover:text-point">
-          ← 주문 목록
-        </Link>
-        <h1 className="text-lg font-semibold text-ink">{order.orderNumber}</h1>
-        <p className="text-sm text-sub">
-          {formatDateTime(order.orderedAt)} 주문 · {orderStatusLabel[order.status]}
-          {order.madeToOrder && " · 주문 후 제작 상품 포함"}
-        </p>
-      </div>
+  const inFlow = flow.includes(order.status as (typeof flow)[number]);
+  const address = `(${order.shipping.postalCode}) ${order.shipping.address1} ${order.shipping.address2}`.trim();
 
-      <section className="flex flex-col gap-3 rounded-lg border border-line p-4">
-        <h2 className="text-base font-semibold text-ink">상태</h2>
-        <p className="text-sm text-ink">
-          지금 상태: <strong className="font-semibold">{orderStatusLabel[order.status]}</strong>
-          {order.shippedAt && <span className="text-sub"> ({formatDateTime(order.shippedAt)} 발송)</span>}
-        </p>
+  const deliveryCard = (
+    <AdminCard title="배송" className="order-1">
+      <div className="flex flex-col gap-4">
+        {inFlow && <Progress status={order.status} />}
+
         {order.status === "CANCEL_REQUESTED" && (
-          <div className="flex flex-col gap-3 rounded-md bg-surface p-3">
-            <p className="text-sm text-danger">고객이 취소를 요청한 주문입니다. 발송하지 마세요.</p>
+          <div className="flex flex-col gap-3 rounded-lg bg-point-soft p-3 sm:p-4">
+            <p className="text-sm font-semibold text-danger">고객이 취소를 요청했습니다. 발송하지 마세요.</p>
             <dl className="flex flex-col gap-1.5">
               <Row label="취소 사유">
                 {order.cancelReason ? cancelReasonLabel[order.cancelReason] : "-"}
@@ -229,20 +251,18 @@ export function AdminOrderDetail() {
               </Row>
               <Row label="신청 시각">{order.cancelRequestedAt ? formatDateTime(order.cancelRequestedAt) : "-"}</Row>
             </dl>
-            <ol className="list-decimal pl-5 text-xs text-sub">
-              <li>토스 상점관리자에서 아래 결제 키로 결제를 찾아 환불합니다.</li>
-              <li>환불이 끝나면 &quot;취소 승인&quot;을 누릅니다.</li>
-            </ol>
+            <p className="text-xs text-sub">토스 상점관리자에서 결제 키로 환불을 먼저 한 뒤 승인합니다.</p>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={handleApproveCancel} disabled={saving}>
-                취소 승인
-              </Button>
-              <Button variant="secondary" onClick={handleRejectCancel} disabled={saving}>
+              <button type="button" className={adminButton.primary} onClick={handleApproveCancel} disabled={saving}>
+                환불했고, 취소 승인
+              </button>
+              <button type="button" className={adminButton.secondary} onClick={handleRejectCancel} disabled={saving}>
                 취소 거절
-              </Button>
+              </button>
             </div>
           </div>
         )}
+
         {order.status === "CANCELED" && (
           <p className="text-sm text-sub">
             {order.canceledAt && `${formatDateTime(order.canceledAt)} 취소 승인`}
@@ -250,129 +270,171 @@ export function AdminOrderDetail() {
             {order.cancelReasonDetail && ` (${order.cancelReasonDetail})`}
           </p>
         )}
-        {(step.next || step.back) && (
-          <div className="flex flex-wrap gap-2">
-            {step.next && (
-              <Button onClick={handleNext} disabled={saving}>
-                {orderStatusLabel[step.next]}(으)로 변경
-              </Button>
-            )}
+
+        {trackingEditable.includes(order.status) && (
+          <form noValidate onSubmit={handleTracking} className="flex flex-col gap-3">
+            <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-end">
+              <AdminField label="택배사" htmlFor="order-courier">
+                <select
+                  id="order-courier"
+                  value={courier}
+                  disabled={saving}
+                  onChange={(event) => setCourier(event.target.value as Courier | "")}
+                  className={cn(adminInput, "border-line")}
+                >
+                  <option value="">고르기</option>
+                  {(Object.keys(courierLabel) as Courier[]).map((value) => (
+                    <option key={value} value={value}>
+                      {courierLabel[value]}
+                    </option>
+                  ))}
+                </select>
+              </AdminField>
+              <AdminField label="송장번호" htmlFor="order-tracking">
+                <input
+                  id="order-tracking"
+                  value={trackingNumber}
+                  maxLength={30}
+                  inputMode="numeric"
+                  disabled={saving}
+                  placeholder="숫자만"
+                  onChange={(event) => setTrackingNumber(event.target.value)}
+                  className={cn(adminInput, "border-line")}
+                />
+              </AdminField>
+              {/* 발송 완료로 바꿀 때 함께 저장되므로, 따로 저장은 송장만 고칠 때 씁니다. */}
+              {trackingChanged && step.next !== "SHIPPED" && (
+                <button type="submit" className={cn(adminButton.secondary, "col-span-2 sm:col-span-1")} disabled={saving}>
+                  송장 저장
+                </button>
+              )}
+            </div>
+            {order.shippedAt && <p className="text-xs text-sub">{formatDateTime(order.shippedAt)} 발송</p>}
+          </form>
+        )}
+
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+
+        {step.next && (
+          <button type="button" className={cn(adminButton.primary, "h-10 w-full sm:w-auto sm:self-start")} onClick={handleNext} disabled={saving}>
+            {step.next === "SHIPPED" ? "송장 저장하고 발송 완료" : `${orderStatusLabel[step.next]}(으)로 변경`}
+          </button>
+        )}
+      </div>
+    </AdminCard>
+  );
+
+  return (
+    <>
+      <AdminPageHead
+        backHref="/admin/orders"
+        backLabel="주문 목록"
+        title={order.orderNumber}
+        badge={<OrderStatusChip status={order.status} />}
+        actions={
+          <>
+            <CopyValueButton value={order.orderNumber} label="주문번호" />
             {step.back && (
-              <Button variant="secondary" onClick={handleBack} disabled={saving}>
-                한 단계 되돌리기
-              </Button>
+              <MoreMenu
+                items={[{ label: `${orderStatusLabel[step.back]}(으)로 되돌리기`, onSelect: handleBack }]}
+              />
             )}
-          </div>
-        )}
-        {step.next === "SHIPPED" && (
-          <p className="text-xs text-sub">발송 완료로 바꾸려면 아래에 송장을 먼저 입력해 주세요.</p>
-        )}
-      </section>
+          </>
+        }
+      />
+      <p className="-mt-3 mb-4 text-sm text-sub sm:-mt-4 sm:mb-5">
+        {formatDateTime(order.orderedAt)} 주문{order.madeToOrder && " · 주문 후 제작 상품 포함"}
+      </p>
 
-      {order.returns.length > 0 && <AdminReturnPanel order={order} onChange={show} />}
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-4">
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          {deliveryCard}
 
-      {trackingEditable.includes(order.status) && (
-        <form noValidate onSubmit={handleTracking} className="flex flex-col gap-3">
-          <h2 className="text-base font-semibold text-ink">송장</h2>
-          <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
-            <Select
-              label="택배사"
-              value={courier}
-              disabled={saving}
-              onChange={(event) => setCourier(event.target.value as Courier | "")}
-            >
-              <option value="">택배사를 골라 주세요</option>
-              {(Object.keys(courierLabel) as Courier[]).map((value) => (
-                <option key={value} value={value}>
-                  {courierLabel[value]}
-                </option>
+          {order.returns.length > 0 && (
+            <div className="order-2">
+              <AdminReturnPanel order={order} onChange={show} />
+            </div>
+          )}
+
+          <AdminCard title="주문 상품" aside={`${order.items.reduce((sum, item) => sum + item.quantity, 0)}개`} className="order-3">
+            <ul className="flex flex-col">
+              {order.items.map((item) => (
+                <li key={item.orderItemId} className="flex items-start justify-between gap-3 border-b border-line py-2.5 first:pt-0 text-sm">
+                  <div className="min-w-0">
+                    <Link href={`/admin/products/${item.productId}`} className="text-ink hover:underline">
+                      {item.productName}
+                    </Link>
+                    <p className="text-xs text-sub">
+                      {item.optionName} · {formatPrice(item.unitPrice)} × {item.quantity}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-ink">{formatPrice(item.lineAmount)}</span>
+                </li>
               ))}
-            </Select>
-            <Input
-              label="송장번호"
-              value={trackingNumber}
-              maxLength={30}
-              disabled={saving}
-              onChange={(event) => setTrackingNumber(event.target.value)}
-            />
-          </div>
-          <div>
-            <Button type="submit" variant="secondary" disabled={saving || !trackingChanged}>
-              송장 저장
-            </Button>
-          </div>
-        </form>
-      )}
+            </ul>
+            <dl className="mt-3 flex flex-col gap-1.5">
+              <div className="flex justify-between text-sm">
+                <dt className="text-sub">상품 금액</dt>
+                <dd className="text-ink">{formatPrice(order.itemsAmount)}</dd>
+              </div>
+              {order.couponDiscount > 0 && (
+                <div className="flex justify-between text-sm">
+                  <dt className="text-sub">쿠폰 할인</dt>
+                  <dd className="text-ink">−{formatPrice(order.couponDiscount)}</dd>
+                </div>
+              )}
+              <div className="flex justify-between text-sm">
+                <dt className="text-sub">배송비</dt>
+                <dd className="text-ink">{order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)}</dd>
+              </div>
+              <div className="mt-1 flex justify-between border-t border-line pt-2.5 text-base font-semibold">
+                <dt className="text-ink">결제 금액</dt>
+                <dd className="text-ink">{formatPrice(order.totalAmount)}</dd>
+              </div>
+            </dl>
+          </AdminCard>
+        </div>
 
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm text-point-strong">
-          {notice}
-        </p>
-      )}
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          <AdminCard title="배송지" aside={<CopyValueButton value={`${address} ${order.shipping.recipientName} ${formatPhone(order.shipping.recipientPhone)}`} label="배송지" />} className="order-4">
+            <dl className="flex flex-col gap-1.5">
+              <Row label="받는 사람">{order.shipping.recipientName}</Row>
+              <Row label="휴대폰">{formatPhone(order.shipping.recipientPhone)}</Row>
+              <Row label="주소">{address}</Row>
+              <Row label="배송 메모">{order.shipping.memo || <span className="text-mute">없음</span>}</Row>
+            </dl>
+          </AdminCard>
 
-      <section className="flex flex-col gap-3 border-t border-line pt-6">
-        <h2 className="text-base font-semibold text-ink">주문 상품</h2>
-        <ul className="flex flex-col gap-2">
-          {order.items.map((item, index) => (
-            <li key={index} className="flex justify-between gap-3 text-sm">
-              <span className="text-ink">
-                {item.productName} · {item.optionName} · {item.quantity}개
-              </span>
-              <span className="shrink-0 text-ink">{formatPrice(item.lineAmount)}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="flex flex-col gap-1.5 border-t border-line pt-3">
-          <Row label="상품 금액">{formatPrice(order.itemsAmount)}</Row>
-          {order.couponDiscount > 0 && <Row label="쿠폰 할인">−{formatPrice(order.couponDiscount)}</Row>}
-          <Row label="배송비">{order.shippingFee === 0 ? "무료" : formatPrice(order.shippingFee)}</Row>
-          <Row label="결제 금액">
-            <strong className="font-semibold">{formatPrice(order.totalAmount)}</strong>
-          </Row>
-        </dl>
-      </section>
+          <AdminCard title="주문자" className="order-5">
+            <dl className="flex flex-col gap-1.5">
+              <Row label="이름">{order.orderer.name}</Row>
+              <Row label="휴대폰">{formatPhone(order.orderer.phone)}</Row>
+              <Row label="이메일">{order.orderer.email}</Row>
+            </dl>
+          </AdminCard>
 
-      <section className="flex flex-col gap-3 border-t border-line pt-6">
-        <h2 className="text-base font-semibold text-ink">배송지</h2>
-        <dl className="flex flex-col gap-1.5">
-          <Row label="받는 사람">{order.shipping.recipientName}</Row>
-          <Row label="휴대폰">{formatPhone(order.shipping.recipientPhone)}</Row>
-          <Row label="주소">
-            ({order.shipping.postalCode}) {order.shipping.address1} {order.shipping.address2}
-          </Row>
-          <Row label="배송 메모">{order.shipping.memo || "없음"}</Row>
-        </dl>
-      </section>
-
-      <section className="flex flex-col gap-3 border-t border-line pt-6">
-        <h2 className="text-base font-semibold text-ink">주문자</h2>
-        <dl className="flex flex-col gap-1.5">
-          <Row label="이름">{order.orderer.name}</Row>
-          <Row label="휴대폰">{formatPhone(order.orderer.phone)}</Row>
-          <Row label="이메일">{order.orderer.email}</Row>
-        </dl>
-      </section>
-
-      <section className="flex flex-col gap-3 border-t border-line pt-6">
-        <h2 className="text-base font-semibold text-ink">결제</h2>
-        {order.payment ? (
-          <dl className="flex flex-col gap-1.5">
-            <Row label="결제 수단">{order.payment.method ?? "-"}</Row>
-            <Row label="승인 시각">{order.payment.approvedAt ? formatDateTime(order.payment.approvedAt) : "-"}</Row>
-            <Row label="결제 키">
-              <span className="text-xs">{order.payment.paymentKey}</span>
-            </Row>
-          </dl>
-        ) : (
-          <p className="text-sm text-sub">승인된 결제가 없습니다.</p>
-        )}
-        <p className="text-xs text-sub">환불은 토스 상점관리자에서 결제 키로 결제를 찾아 처리합니다.</p>
-      </section>
-    </div>
+          <AdminCard title="결제" className="order-6">
+            {order.payment ? (
+              <dl className="flex flex-col gap-1.5">
+                <Row label="결제 수단">{order.payment.method ?? "-"}</Row>
+                <Row label="승인 시각">{order.payment.approvedAt ? formatDateTime(order.payment.approvedAt) : "-"}</Row>
+                <Row label="결제 키">
+                  <span className="flex items-start gap-1.5">
+                    <span className="min-w-0 break-all text-xs text-sub">{order.payment.paymentKey}</span>
+                    <CopyValueButton value={order.payment.paymentKey} label="결제 키" />
+                  </span>
+                </Row>
+              </dl>
+            ) : (
+              <p className="text-sm text-sub">승인된 결제가 없습니다.</p>
+            )}
+          </AdminCard>
+        </div>
+      </div>
+    </>
   );
 }
