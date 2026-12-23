@@ -1,33 +1,31 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
-import { StateMessage } from "@/components/ui/StateMessage";
+import { showToast } from "@/components/ui/Toast";
 import { ApiError, getAdminSettings, updateAdminSettings } from "@/lib/api";
 import { formatPrice } from "@/lib/format";
+import { AdminCard, AdminField, AdminPageHead, adminButton, PriceInput, SaveBar } from "./ui";
 
 type State = { status: "loading" } | { status: "ready" } | { status: "error"; message: string };
-
-const digitsOnly = (value: string) => value.replace(/\D/g, "");
+type Form = { shippingFee: string; threshold: string };
 
 /** 배송비 설정 (A-12) */
 export function AdminSettingsForm() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [shippingFee, setShippingFee] = useState("");
-  const [threshold, setThreshold] = useState("");
+  const [form, setForm] = useState<Form>({ shippingFee: "", threshold: "" });
+  const [baseline, setBaseline] = useState<Form>({ shippingFee: "", threshold: "" });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     getAdminSettings()
       .then((setting) => {
         if (cancelled) return;
-        setShippingFee(String(setting.shippingFee));
-        setThreshold(String(setting.freeShippingThreshold));
+        const loaded = { shippingFee: String(setting.shippingFee), threshold: String(setting.freeShippingThreshold) };
+        setForm(loaded);
+        setBaseline(loaded);
         setState({ status: "ready" });
       })
       .catch((caught: unknown) => {
@@ -40,51 +38,58 @@ export function AdminSettingsForm() {
     };
   }, [attempt]);
 
-  if (state.status === "loading") {
+  if (state.status !== "ready") {
     return (
-      <p role="status" className="py-16 text-center text-sm text-sub">
-        설정을 불러오고 있습니다.
-      </p>
+      <>
+        <AdminPageHead title="설정" />
+        {state.status === "loading" ? (
+          <p role="status" className="py-16 text-center text-sm text-sub">
+            불러오고 있습니다.
+          </p>
+        ) : (
+          <div className="flex flex-col items-center gap-3 py-16 text-center">
+            <p className="text-sm text-ink">설정을 불러오지 못했습니다.</p>
+            <p className="text-xs text-sub">{state.message}</p>
+            <button
+              type="button"
+              className={adminButton.secondary}
+              onClick={() => {
+                setState({ status: "loading" });
+                setAttempt((value) => value + 1);
+              }}
+            >
+              다시 시도
+            </button>
+          </div>
+        )}
+      </>
     );
   }
-  if (state.status === "error") {
-    return (
-      <StateMessage
-        title="설정을 불러오지 못했습니다."
-        description={state.message}
-        action={
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setState({ status: "loading" });
-              setAttempt((value) => value + 1);
-            }}
-          >
-            다시 시도
-          </Button>
-        }
-      />
-    );
-  }
+
+  const dirty = form.shippingFee !== baseline.shippingFee || form.threshold !== baseline.threshold;
+  const set = (key: keyof Form, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+    setError(null);
+  };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (saving) return;
-    if (shippingFee === "" || threshold === "") {
+    if (form.shippingFee === "" || form.threshold === "") {
       setError("두 칸을 모두 입력해 주세요.");
       return;
     }
     setSaving(true);
     setError(null);
-    setNotice(null);
     try {
       const saved = await updateAdminSettings({
-        shippingFee: Number(shippingFee),
-        freeShippingThreshold: Number(threshold),
+        shippingFee: Number(form.shippingFee),
+        freeShippingThreshold: Number(form.threshold),
       });
-      setShippingFee(String(saved.shippingFee));
-      setThreshold(String(saved.freeShippingThreshold));
-      setNotice("저장했습니다. 장바구니와 새 주문에 바로 반영됩니다.");
+      const next = { shippingFee: String(saved.shippingFee), threshold: String(saved.freeShippingThreshold) };
+      setForm(next);
+      setBaseline(next);
+      showToast("저장했습니다. 장바구니와 새 주문에 바로 반영됩니다.");
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "저장하지 못했습니다. 다시 시도해 주세요.");
     } finally {
@@ -93,49 +98,44 @@ export function AdminSettingsForm() {
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
-      <h1 className="text-lg font-semibold text-ink">설정</h1>
-      <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-ink">배송비</h2>
-        <Input
-          label="기본 배송비 (원)"
-          inputMode="numeric"
-          value={shippingFee}
-          disabled={saving}
-          hint={shippingFee ? formatPrice(Number(shippingFee)) : undefined}
-          onChange={(event) => {
-            setShippingFee(digitsOnly(event.target.value));
-            setNotice(null);
-          }}
-        />
-        <Input
-          label="무료배송 기준 금액 (원)"
-          inputMode="numeric"
-          value={threshold}
-          disabled={saving}
-          hint={threshold ? `상품 금액이 ${formatPrice(Number(threshold))} 이상이면 배송비 0원` : undefined}
-          onChange={(event) => {
-            setThreshold(digitsOnly(event.target.value));
-            setNotice(null);
-          }}
-        />
-        <p className="text-xs text-sub">이미 들어온 주문의 배송비는 바뀌지 않습니다.</p>
-      </section>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p role="status" className="text-sm text-point-strong">
-          {notice}
-        </p>
-      )}
-      <div>
-        <Button type="submit" disabled={saving}>
-          {saving ? "저장하고 있습니다" : "저장"}
-        </Button>
-      </div>
+    <form noValidate onSubmit={handleSubmit}>
+      <SaveBar
+        visible={dirty}
+        message={error ?? "저장하지 않은 변경 사항이 있습니다."}
+        tone={error ? "error" : "default"}
+        saving={saving}
+        onCancel={() => {
+          setForm(baseline);
+          setError(null);
+        }}
+      />
+      <AdminPageHead title="설정" />
+      <AdminCard title="배송비" aside={<span className="text-xs text-sub">이미 들어온 주문은 바뀌지 않습니다</span>}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <AdminField label="기본 배송비" htmlFor="shipping-fee">
+            <PriceInput
+              id="shipping-fee"
+              value={form.shippingFee}
+              disabled={saving}
+              invalid={error !== null && form.shippingFee === ""}
+              onChange={(value) => set("shippingFee", value)}
+            />
+          </AdminField>
+          <AdminField
+            label="무료배송 기준"
+            htmlFor="free-threshold"
+            note={form.threshold ? `상품 금액 ${formatPrice(Number(form.threshold))} 이상이면 0원` : undefined}
+          >
+            <PriceInput
+              id="free-threshold"
+              value={form.threshold}
+              disabled={saving}
+              invalid={error !== null && form.threshold === ""}
+              onChange={(value) => set("threshold", value)}
+            />
+          </AdminField>
+        </div>
+      </AdminCard>
     </form>
   );
 }

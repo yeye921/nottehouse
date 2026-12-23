@@ -16,8 +16,6 @@ type ImageListEditorProps = {
   id?: string;
   /** 화면 읽기 프로그램이 읽을 이름 */
   label: string;
-  /** 주면 위에 이름과 함께 보여줍니다. 카드 제목이 없는 곳(팝업 설정)에서 씁니다. */
-  hint?: string;
   paths: string[];
   max: number;
   /** 첫 번째 사진에 순번 대신 붙일 말 */
@@ -50,7 +48,6 @@ const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).incl
 export function ImageListEditor({
   id,
   label,
-  hint,
   paths,
   max,
   firstBadge,
@@ -123,12 +120,6 @@ export function ImageListEditor({
 
   return (
     <div id={id} className="flex scroll-mt-24 flex-col gap-2.5">
-      {hint && (
-        <div className="flex flex-col gap-1">
-          <p className="text-sm text-ink">{label}</p>
-          <p className="text-xs text-sub">{hint}</p>
-        </div>
-      )}
       <div
         aria-label={`${label}. 사진을 끌어다 놓거나, 이곳을 누르고 붙여 넣을 수 있습니다.`}
         tabIndex={-1}
@@ -254,7 +245,7 @@ export function ImageListEditor({
         </ul>
       )}
       <p className="text-xs text-sub">
-        {paths.length} / {max}장 · 끌어서 순서 변경 · 붙여넣기 가능 · 5MB가 넘으면 줄여서 올립니다
+        {max > 1 ? `${paths.length} / ${max}장 · 끌어서 순서 변경 · ` : ""}붙여넣기 가능 · 5MB가 넘으면 줄여서 올립니다
       </p>
     </div>
   );

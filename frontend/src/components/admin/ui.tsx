@@ -452,3 +452,37 @@ export function CopyValueButton({ value, label }: { value: string; label: string
     </button>
   );
 }
+
+const withCommas = (digits: string) => (digits === "" ? "" : Number(digits).toLocaleString("ko-KR"));
+
+/** 원 단위 금액 입력칸. 세 자리마다 쉼표를 찍어 보여 줍니다. */
+export function PriceInput({
+  id,
+  value,
+  disabled,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  onChange: (digits: string) => void;
+}) {
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        inputMode="numeric"
+        value={withCommas(value)}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, 8))}
+        className={cn(adminInput, "pr-8 text-right", invalid ? "border-danger" : "border-line")}
+      />
+      <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-sub">
+        원
+      </span>
+    </div>
+  );
+}

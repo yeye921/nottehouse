@@ -24,6 +24,7 @@ import {
 import { newOptionRow, OptionListEditor, type OptionRow } from "./OptionListEditor";
 import { statusLabel } from "./status";
 import {
+  PriceInput,
   AdminCard,
   AdminField,
   AdminLinkButton,
@@ -146,7 +147,6 @@ function validate(form: FormState): Errors {
 }
 
 const digitsOnly = (value: string) => value.replace(/\D/g, "");
-const withCommas = (digits: string) => (digits === "" ? "" : Number(digits).toLocaleString("ko-KR"));
 
 /** 입력 중에 보여줄 할인율. 서버와 같은 방식(소수점 버림)이지만 저장되는 값은 서버가 계산합니다. */
 function discountRateOf(form: FormState): number | null {
@@ -581,37 +581,6 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
         </div>
       </div>
     </form>
-  );
-}
-
-function PriceInput({
-  id,
-  value,
-  disabled,
-  invalid,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  disabled?: boolean;
-  invalid?: boolean;
-  onChange: (digits: string) => void;
-}) {
-  return (
-    <div className="relative">
-      <input
-        id={id}
-        inputMode="numeric"
-        value={withCommas(value)}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        onChange={(event) => onChange(digitsOnly(event.target.value).slice(0, 8))}
-        className={cn(adminInput, "pr-8 text-right", invalid ? "border-danger" : "border-line")}
-      />
-      <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-sub">
-        원
-      </span>
-    </div>
   );
 }
 

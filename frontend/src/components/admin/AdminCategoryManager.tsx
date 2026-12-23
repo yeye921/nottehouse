@@ -1,10 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
-import { Input } from "@/components/ui/Input";
-import { StateMessage } from "@/components/ui/StateMessage";
+import { showToast } from "@/components/ui/Toast";
 import {
   ApiError,
   createAdminCategory,
@@ -14,6 +12,9 @@ import {
   reorderAdminCategories,
   type AdminCategory,
 } from "@/lib/api";
+import { cn } from "@/lib/cn";
+import { DragHandle, moveItem, SortableItem, SortableList } from "./Sortable";
+import { AdminPageHead, adminButton, adminInput, MoreMenu } from "./ui";
 
 type State = { status: "loading" } | { status: "ready" } | { status: "error"; message: string };
 
@@ -51,28 +52,33 @@ export function AdminCategoryManager() {
 
   if (state.status === "loading") {
     return (
-      <p role="status" className="py-16 text-center text-sm text-sub">
-        카테고리를 불러오고 있습니다.
-      </p>
+      <>
+        <AdminPageHead title="카테고리" />
+        <p role="status" className="py-16 text-center text-sm text-sub">
+          불러오고 있습니다.
+        </p>
+      </>
     );
   }
   if (state.status === "error") {
     return (
-      <StateMessage
-        title="카테고리를 불러오지 못했습니다."
-        description={state.message}
-        action={
-          <Button
-            variant="secondary"
+      <>
+        <AdminPageHead title="카테고리" />
+        <div className="flex flex-col items-center gap-3 py-16 text-center">
+          <p className="text-sm text-ink">카테고리를 불러오지 못했습니다.</p>
+          <p className="text-xs text-sub">{state.message}</p>
+          <button
+            type="button"
+            className={adminButton.secondary}
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((value) => value + 1);
             }}
           >
             다시 시도
-          </Button>
-        }
-      />
+          </button>
+        </div>
+      </>
     );
   }
 
@@ -101,6 +107,7 @@ export function AdminCategoryManager() {
       const created = await createAdminCategory(name);
       setCategories((list) => [...list, created]);
       setNewName("");
+      showToast(`"${created.name}" 카테고리를 만들었습니다.`);
     }, "추가하지 못했습니다. 다시 시도해 주세요.");
   };
 
@@ -116,6 +123,7 @@ export function AdminCategoryManager() {
       const saved = await renameAdminCategory(editing.id, name);
       setCategories((list) => list.map((item) => (item.id === saved.id ? saved : item)));
       setEditing(null);
+      showToast("이름을 바꿨습니다.");
     }, "이름을 바꾸지 못했습니다. 다시 시도해 주세요.");
   };
 
@@ -128,154 +136,121 @@ export function AdminCategoryManager() {
     void run(async () => {
       await deleteAdminCategory(category.id);
       setCategories((list) => list.filter((item) => item.id !== category.id));
+      showToast(`"${category.name}" 카테고리를 지웠습니다.`);
     }, "지우지 못했습니다. 다시 시도해 주세요.");
   };
 
-  const handleMove = (index: number, delta: -1 | 1) => {
-    const next = [...categories];
-    [next[index], next[index + delta]] = [next[index + delta], next[index]];
+  const handleMove = (from: number, to: number) => {
+    const previous = categories;
+    const next = moveItem(categories, from, to);
+    // 끌어 놓은 자리에 바로 보이게 하고, 서버가 거절하면 되돌립니다.
+    setCategories(next);
     void run(async () => {
-      const saved = await reorderAdminCategories(next.map((item) => item.id));
-      setCategories(saved.categories);
+      try {
+        const saved = await reorderAdminCategories(next.map((item) => item.id));
+        setCategories(saved.categories);
+      } catch (caught) {
+        setCategories(previous);
+        throw caught;
+      }
     }, "순서를 바꾸지 못했습니다. 화면을 새로고침한 뒤 다시 시도해 주세요.");
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-lg font-semibold text-ink">카테고리</h1>
-        <p className="text-sm text-sub">
-          첫 화면의 층과 전체 상품 화면의 탭이 이 순서대로 나옵니다. 상품에는 상품 수정 화면에서 카테고리를 고릅니다.
-        </p>
-      </div>
+    <>
+      <AdminPageHead title="카테고리" />
 
-      <form noValidate onSubmit={handleCreate} className="flex items-end gap-2">
-        <div className="flex-1">
-          <Input
-            label="새 카테고리"
+      <section className="overflow-hidden rounded-lg border border-line bg-white">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 text-xs text-sub sm:px-5">
+          <span>끌어서 순서 변경 · 첫 화면 층과 상품 탭이 이 순서로 나옵니다</span>
+          <span className="shrink-0">{categories.length}개</span>
+        </div>
+
+        {error && (
+          <p role="alert" className="border-b border-line bg-point-soft px-4 py-2.5 text-sm text-point-strong sm:px-5">
+            {error}
+          </p>
+        )}
+
+        {categories.length === 0 ? (
+          <p className="px-4 py-12 text-center text-sm text-sub">아직 카테고리가 없습니다. 아래에서 만들어 주세요.</p>
+        ) : (
+          <ol>
+            <SortableList ids={categories.map((item) => String(item.id))} layout="list" onMove={handleMove}>
+              {categories.map((category, index) => (
+                <SortableItem
+                  key={category.id}
+                  id={String(category.id)}
+                  disabled={busy || editing !== null}
+                  className="flex min-h-13 items-center gap-2 border-b border-line bg-white pl-2 pr-2 sm:pl-3 sm:pr-3"
+                >
+                  {(handle) =>
+                    editing?.id === category.id ? (
+                      <form noValidate onSubmit={handleRename} className="flex flex-1 items-center gap-1.5 py-2 pl-7">
+                        <input
+                          aria-label="카테고리 이름"
+                          autoFocus
+                          value={editing.name}
+                          maxLength={MAX_NAME_LENGTH}
+                          disabled={busy}
+                          onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
+                          onKeyDown={(event) => event.key === "Escape" && setEditing(null)}
+                          className={cn(adminInput, "flex-1 border-line")}
+                        />
+                        <button type="submit" disabled={busy} className={adminButton.primary}>
+                          저장
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditing(null)}
+                          disabled={busy}
+                          className={adminButton.secondary}
+                        >
+                          취소
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <DragHandle handle={handle} label={`${category.name} 순서 바꾸기`} disabled={busy} />
+                        <span className="w-5 shrink-0 text-xs text-mute">{index + 1}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-ink">{category.name}</span>
+                        <Link
+                          href={`/admin/products?category=${category.id}`}
+                          className="shrink-0 text-xs text-sub hover:text-ink hover:underline"
+                        >
+                          상품 {category.productCount}개
+                        </Link>
+                        <MoreMenu
+                          label={`${category.name} 더 보기`}
+                          items={[
+                            { label: "이름 바꾸기", onSelect: () => setEditing({ id: category.id, name: category.name }) },
+                            { label: "삭제", danger: true, onSelect: () => handleDelete(category) },
+                          ]}
+                        />
+                      </>
+                    )
+                  }
+                </SortableItem>
+              ))}
+            </SortableList>
+          </ol>
+        )}
+
+        <form noValidate onSubmit={handleCreate} className="flex gap-2 p-3 sm:px-5 sm:py-4">
+          <input
+            aria-label="새 카테고리 이름"
             value={newName}
             maxLength={MAX_NAME_LENGTH}
             disabled={busy}
-            placeholder="예: 무드등"
+            placeholder="새 카테고리 이름 (예: 무드등)"
             onChange={(event) => setNewName(event.target.value)}
+            className={cn(adminInput, "flex-1 border-line sm:max-w-80")}
           />
-        </div>
-        <Button type="submit" disabled={busy}>
-          추가
-        </Button>
-      </form>
-
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-
-      {categories.length === 0 ? (
-        <p className="rounded-lg border border-line px-4 py-10 text-center text-sm text-sub">
-          아직 카테고리가 없습니다.
-        </p>
-      ) : (
-        <ol className="flex flex-col divide-y divide-line border-y border-line">
-          {categories.map((category, index) => (
-            <li key={category.id} className="flex items-center gap-3 py-3">
-              <div className="flex flex-col">
-                <MoveButton
-                  label={`${category.name} 위로`}
-                  direction="up"
-                  disabled={busy || index === 0}
-                  onClick={() => handleMove(index, -1)}
-                />
-                <MoveButton
-                  label={`${category.name} 아래로`}
-                  direction="down"
-                  disabled={busy || index === categories.length - 1}
-                  onClick={() => handleMove(index, 1)}
-                />
-              </div>
-              {editing?.id === category.id ? (
-                <form noValidate onSubmit={handleRename} className="flex flex-1 items-center gap-2">
-                  <input
-                    aria-label="카테고리 이름"
-                    autoFocus
-                    value={editing.name}
-                    maxLength={MAX_NAME_LENGTH}
-                    disabled={busy}
-                    onChange={(event) => setEditing({ id: category.id, name: event.target.value })}
-                    className="h-9 min-w-0 flex-1 rounded-sm border border-line px-3 text-sm text-ink focus:border-ink focus:outline-none"
-                  />
-                  <TextButton type="submit" disabled={busy}>
-                    저장
-                  </TextButton>
-                  <TextButton onClick={() => setEditing(null)} disabled={busy}>
-                    취소
-                  </TextButton>
-                </form>
-              ) : (
-                <>
-                  <p className="flex flex-1 items-baseline gap-2 text-sm text-ink">
-                    {category.name}
-                    <span className="text-xs text-sub">상품 {category.productCount}개</span>
-                  </p>
-                  <TextButton onClick={() => setEditing({ id: category.id, name: category.name })} disabled={busy}>
-                    이름 바꾸기
-                  </TextButton>
-                  <TextButton onClick={() => handleDelete(category)} disabled={busy}>
-                    삭제
-                  </TextButton>
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
-function MoveButton({
-  label,
-  direction,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  direction: "up" | "down";
-  disabled: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="flex size-6 items-center justify-center text-sub hover:text-ink disabled:text-line"
-    >
-      <Icon name="chevron-down" className={direction === "up" ? "size-3.5 rotate-180" : "size-3.5"} />
-    </button>
-  );
-}
-
-function TextButton({
-  type = "button",
-  disabled,
-  onClick,
-  children,
-}: {
-  type?: "button" | "submit";
-  disabled?: boolean;
-  onClick?: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      className="shrink-0 text-xs text-sub underline-offset-4 hover:text-ink hover:underline disabled:text-mute"
-    >
-      {children}
-    </button>
+          <button type="submit" disabled={busy || !newName.trim()} className={adminButton.primary}>
+            추가
+          </button>
+        </form>
+      </section>
+    </>
   );
 }
