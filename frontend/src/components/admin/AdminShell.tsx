@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { site } from "@/config/site";
 import { adminLogout, getAdminOrders } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { useAdminScope } from "./ui";
 
 const navItems = [
   { href: "/admin/orders", label: "주문", icon: ReceiptText },
@@ -49,7 +50,7 @@ function Nav({ pathname, todo, onNavigate }: { pathname: string; todo: number; o
             aria-current={current ? "page" : undefined}
             className={cn(
               "flex h-10 items-center gap-2.5 rounded-md px-3 text-sm",
-              current ? "bg-surface font-semibold text-ink" : "text-sub hover:bg-paper hover:text-ink",
+              current ? "bg-hover font-semibold text-ink" : "text-sub hover:bg-surface hover:text-ink",
             )}
           >
             <item.icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
@@ -79,6 +80,7 @@ export function AdminShell({ username, children }: { username: string; children:
   const router = useRouter();
   const pathname = usePathname();
   const todo = useOrderTodo(pathname);
+  useAdminScope();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -113,7 +115,7 @@ export function AdminShell({ username, children }: { username: string; children:
   );
 
   return (
-    <div className="admin-scope flex min-h-dvh flex-1 bg-paper">
+    <div className="flex min-h-dvh flex-1 bg-paper">
       <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line bg-white lg:flex">
         <Link href="/admin/orders" className="flex h-14 items-center px-5">
           <Logo />

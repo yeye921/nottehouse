@@ -8,6 +8,7 @@ import { Input } from "@/components/shadcn/input";
 import { Label } from "@/components/shadcn/label";
 import { ApiError, adminLogin } from "@/lib/api";
 import { site } from "@/config/site";
+import { useAdminScope } from "./ui";
 
 /** 로그인 뒤에 돌아갈 주소. 관리자 화면 안의 주소만 받습니다. */
 function safeNext(value: string | null): string {
@@ -17,6 +18,7 @@ function safeNext(value: string | null): string {
 /** 관리자 로그인 (A-01) */
 export function AdminLoginForm() {
   const router = useRouter();
+  useAdminScope();
   const next = safeNext(useSearchParams().get("next"));
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");

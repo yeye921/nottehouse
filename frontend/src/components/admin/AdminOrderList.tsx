@@ -294,7 +294,7 @@ export function AdminOrderList() {
                   <tr
                     key={order.orderNumber}
                     onClick={() => router.push(`/admin/orders/${order.orderNumber}`)}
-                    className="cursor-pointer border-b border-line last:border-b-0 hover:bg-paper"
+                    className="cursor-pointer border-b border-line last:border-b-0 hover:bg-surface"
                   >
                     <td className="py-3 pl-4 pr-3">
                       <Link

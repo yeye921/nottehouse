@@ -28,7 +28,7 @@ type OptionListEditorProps = {
 export const MAX_OPTIONS = 50;
 
 export const rowRemoveButton =
-  "flex size-8 shrink-0 items-center justify-center rounded-md text-mute hover:bg-paper hover:text-danger " +
+  "flex size-8 shrink-0 items-center justify-center rounded-md text-mute hover:bg-surface hover:text-danger " +
   "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-mute";
 
 export function RemoveIcon() {

@@ -524,3 +524,15 @@ export function AdminLoading({ label = "불러오고 있습니다" }: { label?: 
     </p>
   );
 }
+
+/**
+ * 관리자 화면의 글씨 색·둥글기(globals.css 의 .admin-scope)를 켭니다.
+ * 메뉴·확인 창은 body 바로 아래에 그려져서, 화면 틀이 아니라 html 에 붙여야 같이 바뀝니다.
+ */
+export function useAdminScope() {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("admin-scope");
+    return () => root.classList.remove("admin-scope");
+  }, []);
+}

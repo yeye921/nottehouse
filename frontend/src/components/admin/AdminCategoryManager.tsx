@@ -256,7 +256,7 @@ export function AdminCategoryManager() {
                     key={category.id}
                     id={String(category.id)}
                     disabled={busy}
-                    className="flex h-14 items-center gap-2 border-b border-line bg-card pl-3 pr-3 last:border-b-0 hover:bg-muted sm:pl-4"
+                    className="flex h-14 items-center gap-2 border-b border-line bg-card pl-3 pr-3 last:border-b-0 hover:bg-surface sm:pl-4"
                   >
                     {(handle) => (
                       <>

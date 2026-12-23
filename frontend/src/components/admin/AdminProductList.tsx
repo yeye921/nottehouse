@@ -278,7 +278,7 @@ export function AdminProductList() {
                   <tr
                     key={product.id}
                     onClick={() => router.push(`/admin/products/${product.id}`)}
-                    className="cursor-pointer border-b border-line last:border-b-0 hover:bg-paper"
+                    className="cursor-pointer border-b border-line last:border-b-0 hover:bg-surface"
                   >
                     <td className="py-2.5 pl-4 pr-3">
                       <div className="flex items-center gap-3">
