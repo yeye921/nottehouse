@@ -144,7 +144,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "thumbnailUrl": "/images/products/2/main-1.jpg",
       "status": "SOLD_OUT",
       "madeToOrder": true,
-      "categoryIds": []
+      "categoryIds": [2]
     }
   ]
 }
@@ -157,7 +157,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | discountRate | 할인율(%). (listPrice − price) ÷ listPrice의 소수점을 버린 1~99 정수. 할인하지 않으면 `null` |
 | status | `ON_SALE`(판매 중) 또는 `SOLD_OUT`(품절) |
 | madeToOrder | 주문 후 제작 상품이면 `true` |
-| categoryIds | 상품이 든 카테고리 ID. 카테고리 순서대로. 없으면 빈 배열. 첫 화면은 이 값으로 층을 나눕니다 (P-01) |
+| categoryIds | 상품이 든 카테고리 ID. 카테고리 순서대로. 첫 화면은 이 값으로 층을 나눕니다 (P-01). 저장할 때 1개 이상이어야 하지만, 이 규칙 전에 저장한 상품은 빈 배열일 수 있습니다 |
 
 ## 카테고리 목록
 
@@ -561,7 +561,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | displayOrder | 노출 순서. 작을수록 앞. 같으면 먼저 만든 상품이 앞 |
 | thumbnailUrl | 첫 번째 대표 사진. 없으면 빈 문자열 |
 | optionCount | 지운 옵션을 뺀 옵션 수 |
-| categoryIds | 상품이 든 카테고리 ID. 카테고리 순서대로. 없으면 빈 배열 |
+| categoryIds | 상품이 든 카테고리 ID. 카테고리 순서대로. 이 규칙 전에 저장한 상품은 빈 배열일 수 있습니다 |
 
 ## 관리자 상품 상세
 
@@ -631,7 +631,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | description | 5,000자 이하. 비워도 됩니다(빈 문자열) |
 | status | `ON_SALE`, `SOLD_OUT`, `HIDDEN` |
 | displayOrder | 0~9,999 |
-| categoryIds | 카테고리 ID. 0~20개. 겹치면 안 됩니다. 없는 카테고리 ID면 400. 빠뜨리면(`null`) 빈 배열로 봅니다 (P-11) |
+| categoryIds | 카테고리 ID. 1~20개. 겹치면 안 됩니다. 비었거나 빠뜨렸거나(`null`) 없는 카테고리 ID면 400 (P-11) |
 | mainImages | 사진 업로드가 돌려준 경로. 10장 이하. 숨김이 아니면 1장 이상 |
 | detailImages | 사진 업로드가 돌려준 경로. 20장 이하 |
 | options | 1개 이상 50개 이하. 배열 순서가 화면 순서가 됩니다 |
@@ -687,7 +687,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | `GET /api/admin/categories` | 없음 | 200 `{ "categories": [ … ] }` 순서대로 |
 | `POST /api/admin/categories` | `{ "name": "무드등" }` | 201, 만든 카테고리. 맨 뒤에 붙습니다 |
 | `PUT /api/admin/categories/{id}` | `{ "name": "무드등" }` | 200, 바뀐 카테고리 |
-| `DELETE /api/admin/categories/{id}` | 없음 | 204. 상품은 지우지 않고 이 카테고리에서만 뺍니다 |
+| `DELETE /api/admin/categories/{id}` | 없음 | 204. 상품은 지우지 않고 이 카테고리에서만 뺍니다. 이 카테고리에만 든 상품이 있으면 409 |
 | `PUT /api/admin/categories/order` | `{ "ids": [2, 1, 3] }` | 200 `{ "categories": [ … ] }` 새 순서대로 |
 
 | 칸 | 규칙 |
@@ -701,8 +701,9 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | --- | --- | --- |
 | 400 | `INVALID_REQUEST` | 위 규칙에 맞지 않음. 이름이 겹치면 `message`는 "같은 이름의 카테고리가 있습니다." |
 | 404 | `CATEGORY_NOT_FOUND` | 없는 카테고리 |
+| 409 | `CATEGORY_IN_USE` | 지우면 카테고리가 하나도 없게 되는 상품이 있음. 숨김 상품도 세고, 삭제한 상품은 세지 않습니다. `message`는 "이 카테고리에만 든 상품이 N개 있습니다. 다른 카테고리로 옮긴 뒤 지워 주세요." |
 
-- 프론트는 상품이 든 카테고리를 지우기 전에 상품 수를 보여 주고 확인을 받습니다.
+- 프론트는 상품이 든 카테고리를 지우기 전에 상품 수를 보여 주고 확인을 받습니다. 409를 받으면 `message`를 그대로 보여 줍니다.
 
 ## 사진 업로드
 
@@ -1438,7 +1439,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
       "thumbnailUrl": "/images/products/2/main-1.jpg",
       "status": "SOLD_OUT",
       "madeToOrder": true,
-      "categoryIds": []
+      "categoryIds": [2]
     }
   ]
 }
