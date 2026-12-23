@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -292,26 +292,34 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
 
   return (
     <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-3">
         <Link href="/admin/products" className="text-xs text-sub hover:text-point">
           ← 상품 목록
         </Link>
-        <h1 className="text-lg font-semibold text-ink">{saved ? saved.name : "새 상품 등록"}</h1>
-        {saved && (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-            {saved.status !== "HIDDEN" && (
-              <Link href={`/products/${saved.id}`} target="_blank" className="text-point underline underline-offset-2">
-                고객 화면에서 보기
-              </Link>
-            )}
-            <Link
-              href={`/admin/products/new?copy=${saved.id}`}
-              className="text-point underline underline-offset-2"
-            >
-              복사해서 새 상품 등록
-            </Link>
-          </div>
-        )}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h1 className="text-lg font-semibold text-ink">{saved ? saved.name : "새 상품 등록"}</h1>
+          {saved && (
+            <div className="flex gap-2">
+              {saved.status !== "HIDDEN" && (
+                <ButtonLink
+                  href={`/products/${saved.id}`}
+                  target="_blank"
+                  variant="secondary"
+                  className="flex-1 sm:flex-none"
+                >
+                  고객 화면에서 보기
+                </ButtonLink>
+              )}
+              <ButtonLink
+                href={`/admin/products/new?copy=${saved.id}`}
+                variant="secondary"
+                className="flex-1 sm:flex-none"
+              >
+                복사해서 새로 등록
+              </ButtonLink>
+            </div>
+          )}
+        </div>
         {!saved && copyOf && (
           <p className="text-xs text-sub">
             &quot;{copyOf.name}&quot;의 내용을 복사했습니다. 상품명·사진·옵션을 고친 뒤 등록해 주세요.
