@@ -45,12 +45,19 @@ function StatusChip({ status }: { status: AdminProductStatus }) {
   );
 }
 
-function Price({ product }: { product: AdminProductSummary }) {
+/** 화면 표시용 할인율. 실제 값은 서버가 같은 방식(소수점 버림)으로 계산합니다. (P-10) */
+const discountRate = (product: AdminProductSummary) =>
+  product.listPrice ? Math.floor(((product.listPrice - product.price) * 100) / product.listPrice) : 0;
+
+/** 판매가를 위에, 할인하면 할인율과 할인 전 가격을 아래에 작게 둡니다. */
+function Price({ product, align = "right" }: { product: AdminProductSummary; align?: "left" | "right" }) {
   return (
-    <span className="whitespace-nowrap">
-      {formatPrice(product.price)}
+    <span className={cn("flex flex-col whitespace-nowrap", align === "right" ? "items-end" : "items-start")}>
+      <span className="text-ink">{formatPrice(product.price)}</span>
       {product.listPrice !== null && (
-        <span className="ml-1.5 text-xs text-mute line-through">{formatPrice(product.listPrice)}</span>
+        <span className="text-xs text-sub">
+          <span className="text-point-strong">{discountRate(product)}%</span> 할인 · 정가 {formatPrice(product.listPrice)}
+        </span>
       )}
     </span>
   );
@@ -324,7 +331,10 @@ export function AdminProductList() {
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <p className="truncate text-sm text-ink">{product.name}</p>
                       <p className="text-sm text-ink">
-                        <Price product={product} />
+                        {formatPrice(product.price)}
+                        {product.listPrice !== null && (
+                          <span className="ml-1.5 text-xs text-point-strong">{discountRate(product)}%</span>
+                        )}
                       </p>
                       <p className="truncate text-xs">
                         <CategoryNames ids={product.categoryIds} names={names} />
