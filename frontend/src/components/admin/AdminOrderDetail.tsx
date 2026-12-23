@@ -242,8 +242,8 @@ export function AdminOrderDetail() {
         {inFlow && <Progress status={order.status} />}
 
         {order.status === "CANCEL_REQUESTED" && (
-          <div className="flex flex-col gap-3 rounded-lg bg-point-soft p-3 sm:p-4">
-            <p className="text-sm font-semibold text-danger">고객이 취소를 요청했습니다. 발송하지 마세요.</p>
+          <div className="flex flex-col gap-3 rounded-lg bg-alert-soft p-3 sm:p-4">
+            <p className="text-sm font-semibold text-alert">고객이 취소를 요청했습니다. 발송하지 마세요.</p>
             <dl className="flex flex-col gap-1.5">
               <Row label="취소 사유">
                 {order.cancelReason ? cancelReasonLabel[order.cancelReason] : "-"}

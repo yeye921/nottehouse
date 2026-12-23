@@ -15,7 +15,7 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { AdminPageHead, adminButton } from "./ui";
+import { AdminPageHead, adminButton, adminNotice, StatusBadge, type StatusTone } from "./ui";
 import { listedStatuses, orderStatusLabel, returnStatusLabel, returnTypeLabel } from "./orderLabels";
 
 type State =
@@ -27,28 +27,24 @@ function parseStatus(value: string | null): AdminListedOrderStatus | undefined {
   return listedStatuses.find((status) => status === value);
 }
 
-/** 주문 상태 표시. 손이 가야 하는 상태만 눈에 띄게 칠합니다. */
+const orderTone: Partial<Record<AdminOrderSummary["status"], StatusTone>> = {
+  PAID: "todo",
+  PREPARING: "progress",
+  SHIPPED: "done",
+  CANCEL_REQUESTED: "alert",
+};
+
+/** 주문 상태 표시 */
 export function OrderStatusChip({ status }: { status: AdminOrderSummary["status"] }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-sm px-2 text-xs",
-        status === "PAID" && "bg-point-soft text-point-strong",
-        status === "CANCEL_REQUESTED" && "bg-point-soft font-semibold text-danger",
-        status !== "PAID" && status !== "CANCEL_REQUESTED" && "bg-surface text-sub",
-      )}
-    >
-      {orderStatusLabel[status]}
-    </span>
-  );
+  return <StatusBadge tone={orderTone[status] ?? "neutral"}>{orderStatusLabel[status]}</StatusBadge>;
 }
 
 function ReturnChip({ order }: { order: AdminOrderSummary }) {
   if (!order.openReturn) return null;
   return (
-    <span className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-sm border border-point-soft px-2 text-xs text-point-strong">
+    <StatusBadge tone="alert">
       {returnTypeLabel[order.openReturn.type]} {returnStatusLabel[order.openReturn.status]}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -76,11 +72,17 @@ function TodoCard({
         active ? "border-ink" : "border-line",
       )}
     >
-      <span className="text-xs text-sub">{label}</span>
+      <span className="flex items-center gap-1.5 text-xs text-sub">
+        <span
+          aria-hidden
+          className={cn("size-1.5 rounded-full", !count ? "bg-floorline" : urgent ? "bg-alert" : "bg-todo")}
+        />
+        {label}
+      </span>
       <span
         className={cn(
-          "text-xl font-semibold",
-          count && urgent ? "text-danger" : count ? "text-ink" : "text-mute",
+          "text-xl font-semibold tabular-nums",
+          count && urgent ? "text-alert" : count ? "text-ink" : "text-mute",
         )}
       >
         {count ?? "–"}
@@ -164,7 +166,7 @@ export function AdminOrderList() {
       {/* 처리할 일. 누르면 그 주문만 봅니다. */}
       <div className="mb-3 grid grid-cols-3 gap-2 sm:mb-4 sm:gap-3">
         <TodoCard
-          label="발송 준비할 주문"
+          label="발송 준비"
           count={counts?.PAID}
           active={!returnsOpen && status === "PAID"}
           onClick={() => go({ status: "PAID" })}
@@ -183,7 +185,7 @@ export function AdminOrderList() {
         <button
           type="button"
           onClick={() => go({ status: "CONFIRMING" })}
-          className="mb-3 flex w-full items-center justify-between gap-3 rounded-lg bg-point-soft px-4 py-3 text-left text-sm text-point-strong"
+          className={cn(adminNotice.notice, "mb-3 flex w-full items-center justify-between gap-3 text-left")}
         >
           <span>결제 확인 중인 주문 {confirming}건. 오래 남아 있으면 토스 상점관리자에서 결제를 확인해 주세요.</span>
           <span className="shrink-0 font-semibold underline underline-offset-2">보기</span>
@@ -279,12 +281,12 @@ export function AdminOrderList() {
             {/* 넓은 화면: 표 */}
             <table className="hidden w-full text-sm md:table">
               <thead>
-                <tr className="border-b border-line text-left text-xs text-sub">
-                  <th className="py-2.5 pl-4 pr-3 font-normal">주문</th>
-                  <th className="px-3 py-2.5 font-normal">주문자</th>
-                  <th className="px-3 py-2.5 font-normal">상품</th>
-                  <th className="px-3 py-2.5 text-right font-normal">결제 금액</th>
-                  <th className="py-2.5 pl-3 pr-4 font-normal">상태</th>
+                <tr className="border-b border-line bg-paper text-left text-xs text-sub">
+                  <th className="py-2.5 pl-4 pr-3 font-medium">주문</th>
+                  <th className="px-3 py-2.5 font-medium">주문자</th>
+                  <th className="px-3 py-2.5 font-medium">상품</th>
+                  <th className="px-3 py-2.5 text-right font-medium">결제 금액</th>
+                  <th className="py-2.5 pl-3 pr-4 font-medium">상태</th>
                 </tr>
               </thead>
               <tbody>

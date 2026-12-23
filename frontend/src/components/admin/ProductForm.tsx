@@ -33,6 +33,7 @@ import {
   MoreMenu,
   SaveBar,
   Segmented,
+  StatusBadge,
   Switch,
 } from "./ui";
 
@@ -368,14 +369,11 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
         title={saved ? saved.name : "새 상품"}
         badge={
           savedStatus && (
-            <span
-              className={cn(
-                "shrink-0 rounded-sm px-2 py-0.5 text-xs",
-                savedStatus === "ON_SALE" ? "bg-point-soft text-point-strong" : "bg-surface text-sub",
-              )}
+            <StatusBadge
+              tone={savedStatus === "ON_SALE" ? "done" : savedStatus === "SOLD_OUT" ? "progress" : "neutral"}
             >
               {statusLabel[savedStatus]}
-            </span>
+            </StatusBadge>
           )
         }
         actions={
@@ -398,7 +396,7 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
       />
 
       {serverError && (
-        <p role="alert" className="mb-4 rounded-lg bg-point-soft px-4 py-3 text-sm text-point-strong">
+        <p role="alert" className="mb-4 rounded-lg bg-alert-soft px-4 py-3 text-sm text-alert">
           {serverError}
         </p>
       )}
@@ -500,7 +498,7 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
               </AdminField>
             </div>
             {!errors.listPrice && form.listPrice !== "" && (
-              <p className={cn("mt-2 text-xs", rate !== null && rate >= 1 ? "text-point-strong" : "text-sub")}>
+              <p className={cn("mt-2 text-xs", rate !== null && rate >= 1 ? "text-alert" : "text-sub")}>
                 {rate !== null && rate >= 1
                   ? `${rate}% 할인으로 표시됩니다`
                   : "판매가보다 1% 이상 높아야 할인으로 표시됩니다"}

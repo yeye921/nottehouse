@@ -145,7 +145,7 @@ export function ImageListEditor({
         }}
         className={cn(
           "rounded-lg outline-offset-4 focus:outline-none",
-          dropping && "outline-2 outline-dashed outline-point",
+          dropping && "outline-2 outline-dashed outline-todo",
         )}
       >
         <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5">
@@ -217,7 +217,7 @@ export function ImageListEditor({
                 aria-disabled={blocked}
                 className={cn(
                   "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center text-xs text-sub hover:border-ink hover:text-ink",
-                  "peer-focus-visible:border-point aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                  "peer-focus-visible:border-ink aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
                   paths.length === 0 && pending.length === 0 ? "h-32" : "aspect-square",
                   error ? "border-danger" : "border-floorline",
                 )}

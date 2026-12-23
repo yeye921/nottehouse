@@ -17,7 +17,7 @@ import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format";
 import { adminImageUrl } from "@/lib/image";
 import { statusLabel } from "./status";
-import { AdminPageHead, adminButton, adminInput } from "./ui";
+import { AdminPageHead, adminButton, adminInput, adminNotice, StatusBadge, type StatusTone } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -32,17 +32,10 @@ const NO_CATEGORY = "none";
 const parseStatus = (value: string | null): StatusFilter =>
   statusFilters.includes(value as StatusFilter) ? (value as StatusFilter) : "ALL";
 
+const productTone: Record<AdminProductStatus, StatusTone> = { ON_SALE: "done", SOLD_OUT: "progress", HIDDEN: "neutral" };
+
 function StatusChip({ status }: { status: AdminProductStatus }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex h-6 shrink-0 items-center rounded-sm px-2 text-xs",
-        status === "ON_SALE" ? "bg-point-soft text-point-strong" : "bg-surface text-sub",
-      )}
-    >
-      {statusLabel[status]}
-    </span>
-  );
+  return <StatusBadge tone={productTone[status]}>{statusLabel[status]}</StatusBadge>;
 }
 
 /** 화면 표시용 할인율. 실제 값은 서버가 같은 방식(소수점 버림)으로 계산합니다. (P-10) */
@@ -56,7 +49,7 @@ function Price({ product, align = "right" }: { product: AdminProductSummary; ali
       <span className="text-ink">{formatPrice(product.price)}</span>
       {product.listPrice !== null && (
         <span className="text-xs text-sub">
-          <span className="text-point-strong">{discountRate(product)}%</span> 할인 · 정가 {formatPrice(product.listPrice)}
+          <span className="text-alert">{discountRate(product)}%</span> 할인 · 정가 {formatPrice(product.listPrice)}
         </span>
       )}
     </span>
@@ -67,7 +60,7 @@ function CategoryNames({ ids, names }: { ids: number[]; names: Map<number, strin
   const list = ids.map((id) => names.get(id)).filter(Boolean);
   if (list.length === 0) {
     // 카테고리가 없으면 첫 화면에 나오지 않아 눈에 띄게 둡니다. (P-01)
-    return <span className="text-point-strong">카테고리 없음</span>;
+    return <span className="text-progress">카테고리 없음</span>;
   }
   return <span className="text-sub">{list.join(", ")}</span>;
 }
@@ -152,7 +145,7 @@ export function AdminProductList() {
         <button
           type="button"
           onClick={() => go({ category: NO_CATEGORY, status: "ALL" })}
-          className="mb-3 flex w-full items-center justify-between gap-3 rounded-lg bg-point-soft px-4 py-3 text-left text-sm text-point-strong"
+          className={cn(adminNotice.notice, "mb-3 flex w-full items-center justify-between gap-3 text-left")}
         >
           <span>카테고리가 없는 상품 {uncategorized}개는 첫 화면에 나오지 않습니다.</span>
           <span className="shrink-0 font-semibold underline underline-offset-2">보기</span>
@@ -274,13 +267,13 @@ export function AdminProductList() {
             {/* 넓은 화면: 표 */}
             <table className="hidden w-full text-sm md:table">
               <thead>
-                <tr className="border-b border-line text-left text-xs text-sub">
-                  <th className="py-2.5 pl-4 pr-3 font-normal">상품</th>
-                  <th className="px-3 py-2.5 font-normal">상태</th>
-                  <th className="px-3 py-2.5 text-right font-normal">판매가</th>
-                  <th className="px-3 py-2.5 text-right font-normal">옵션</th>
-                  <th className="px-3 py-2.5 font-normal">카테고리</th>
-                  <th className="py-2.5 pl-3 pr-4 text-right font-normal">순서</th>
+                <tr className="border-b border-line bg-paper text-left text-xs text-sub">
+                  <th className="py-2.5 pl-4 pr-3 font-medium">상품</th>
+                  <th className="px-3 py-2.5 font-medium">상태</th>
+                  <th className="px-3 py-2.5 text-right font-medium">판매가</th>
+                  <th className="px-3 py-2.5 text-right font-medium">옵션</th>
+                  <th className="px-3 py-2.5 font-medium">카테고리</th>
+                  <th className="py-2.5 pl-3 pr-4 text-right font-medium">순서</th>
                 </tr>
               </thead>
               <tbody>
@@ -333,7 +326,7 @@ export function AdminProductList() {
                       <p className="text-sm text-ink">
                         {formatPrice(product.price)}
                         {product.listPrice !== null && (
-                          <span className="ml-1.5 text-xs text-point-strong">{discountRate(product)}%</span>
+                          <span className="ml-1.5 text-xs text-alert">{discountRate(product)}%</span>
                         )}
                       </p>
                       <p className="truncate text-xs">

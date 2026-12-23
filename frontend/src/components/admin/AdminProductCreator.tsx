@@ -49,7 +49,7 @@ export function AdminProductCreator() {
   return (
     <div className="flex flex-col gap-4">
       {state.warning && (
-        <p role="alert" className="rounded-lg bg-point-soft px-4 py-3 text-sm text-point-strong">
+        <p role="alert" className="rounded-lg bg-progress-soft px-4 py-3 text-sm text-progress">
           {state.warning}
         </p>
       )}

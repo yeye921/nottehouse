@@ -84,7 +84,7 @@ export function CategoryPicker({
           {state.message}{" "}
           <button
             type="button"
-            className="text-point underline underline-offset-2"
+            className="text-todo underline underline-offset-2"
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((count) => count + 1);

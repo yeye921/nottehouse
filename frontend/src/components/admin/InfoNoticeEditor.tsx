@@ -77,7 +77,7 @@ export function InfoNoticeEditor({ id, rows, disabled, showErrors, error, onChan
       >
         <span className="flex flex-col gap-0.5">
           <span className="text-base font-semibold text-ink">상품 정보 고시</span>
-          <span className={cn("text-xs", empty > 0 ? "text-point-strong" : "text-sub")}>{summary}</span>
+          <span className={cn("text-xs", empty > 0 ? "text-progress" : "text-sub")}>{summary}</span>
         </span>
         <Icon name="chevron-down" className={cn("size-4 shrink-0 text-sub transition-transform", open && "rotate-180")} />
       </button>

@@ -184,7 +184,7 @@ export function AdminCategoryManager() {
       {error && (
         <div
           role="alert"
-          className="mb-3 flex items-start gap-2 rounded-lg border border-line bg-point-soft px-4 py-3 text-sm text-point-strong"
+          className="mb-3 flex items-start gap-2 rounded-lg bg-alert-soft px-4 py-3 text-sm text-alert"
         >
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
           {error}

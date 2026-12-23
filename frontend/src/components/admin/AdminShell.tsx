@@ -56,7 +56,7 @@ function Nav({ pathname, todo, onNavigate }: { pathname: string; todo: number; o
             <item.icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
             <span className="flex-1">{item.label}</span>
             {item.href === "/admin/orders" && todo > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-point-soft px-1.5 text-xs font-semibold text-point-strong">
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-todo-soft px-1.5 text-xs font-semibold text-todo">
                 {todo}
               </span>
             )}
@@ -106,7 +106,7 @@ export function AdminShell({ username, children }: { username: string; children:
         type="button"
         onClick={handleLogout}
         disabled={leaving}
-        className="shrink-0 text-ink underline underline-offset-2 hover:text-point disabled:text-mute"
+        className="shrink-0 text-ink underline underline-offset-2 hover:text-sub disabled:text-mute"
       >
         로그아웃
       </button>
@@ -114,7 +114,7 @@ export function AdminShell({ username, children }: { username: string; children:
   );
 
   return (
-    <div className="flex min-h-dvh flex-1 bg-paper">
+    <div className="admin-scope flex min-h-dvh flex-1 bg-paper">
       <aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col border-r border-line bg-white lg:flex">
         <Link href="/admin/orders" className="flex h-14 items-center px-5">
           <Logo />
@@ -133,7 +133,7 @@ export function AdminShell({ username, children }: { username: string; children:
             className="relative flex size-11 items-center justify-center text-ink"
           >
             <Icon name="menu" className="size-5" />
-            {todo > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-point" />}
+            {todo > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-todo" />}
           </button>
           <Logo />
           <span className="size-11" />

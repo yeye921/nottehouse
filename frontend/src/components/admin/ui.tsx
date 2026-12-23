@@ -18,12 +18,12 @@ import { cn } from "@/lib/cn";
 
 export const adminInput =
   "h-9.5 w-full min-w-0 rounded-md border bg-white px-3 text-base text-ink placeholder:text-mute sm:text-sm " +
-  "focus:border-point focus:outline-none disabled:bg-surface disabled:text-mute";
+  "focus:border-ink focus:outline-none disabled:bg-surface disabled:text-mute";
 
 /** 표 안의 입력칸. 평소에는 테두리를 숨기고, 올리거나 누를 때만 보입니다. */
 export const adminCellInput =
   "h-9 w-full min-w-0 rounded-md border bg-transparent px-2 text-base text-ink placeholder:text-mute sm:text-sm " +
-  "hover:border-line focus:border-point focus:bg-white focus:outline-none disabled:text-mute";
+  "hover:border-line focus:border-ink focus:bg-white focus:outline-none disabled:text-mute";
 
 const buttonBase =
   "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md text-sm whitespace-nowrap " +
@@ -42,7 +42,38 @@ export const adminButton = {
     buttonBase,
     "w-9 border border-line bg-white text-ink hover:border-ink",
   ),
-  text: cn(buttonBase, "px-1 font-medium text-ink hover:text-point-strong"),
+  text: cn(buttonBase, "px-1 font-medium text-ink hover:underline"),
+};
+
+export type StatusTone = "todo" | "progress" | "done" | "alert" | "neutral";
+
+const toneClass: Record<StatusTone, string> = {
+  todo: "bg-todo-soft text-todo",
+  progress: "bg-progress-soft text-progress",
+  done: "bg-done-soft text-done",
+  alert: "bg-alert-soft text-alert",
+  neutral: "bg-surface text-sub",
+};
+
+/** 상태 표시. 색은 뜻에 따라 고릅니다: 할 일(todo), 진행 중(progress), 끝남(done), 문제(alert), 그 밖(neutral) */
+export function StatusBadge({ tone, children }: { tone: StatusTone; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2 pr-2.5 text-xs font-medium",
+        toneClass[tone],
+      )}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      {children}
+    </span>
+  );
+}
+
+/** 안내 상자. 확인이 필요한 것은 notice, 오류는 error 입니다. */
+export const adminNotice = {
+  notice: "rounded-lg bg-progress-soft px-4 py-3 text-sm text-progress",
+  error: "rounded-lg bg-alert-soft px-4 py-3 text-sm text-alert",
 };
 
 /** 구역 하나를 담는 흰 카드 */
@@ -221,7 +252,7 @@ export function SaveBar({
         <p
           className={cn(
             "min-w-0 truncate text-sm",
-            tone === "error" && "font-semibold text-point-soft",
+            tone === "error" && "font-semibold text-alert-soft",
           )}
         >
           {message}
@@ -435,7 +466,7 @@ export function CopyValueButton({ value, label }: { value: string; label: string
       }}
       className={cn(
         "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border bg-white px-2 text-xs",
-        copied ? "border-point text-point-strong" : "border-line text-sub hover:border-ink hover:text-ink",
+        copied ? "border-done text-done" : "border-line text-sub hover:border-ink hover:text-ink",
       )}
     >
       <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
