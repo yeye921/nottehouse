@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ApiError, createAdminCategory, getAdminCategories, type AdminCategory } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { adminButton, adminInput } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -28,6 +29,7 @@ export function CategoryPicker({
 }) {
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export function CategoryPicker({
       setState({ status: "ready", categories: [...state.categories, created] });
       onChange([...value, created.id]);
       setNewName("");
+      setAdding(false);
     } catch (caught) {
       setCreateError(caught instanceof ApiError ? caught.message : "카테고리를 만들지 못했습니다.");
     } finally {
@@ -74,10 +77,8 @@ export function CategoryPicker({
   };
 
   return (
-    <fieldset id={id} className="flex scroll-mt-20 flex-col gap-2">
-      <legend className="mb-1.5 text-sm text-ink">카테고리</legend>
-
-      {state.status === "loading" && <p className="text-xs text-sub">카테고리를 불러오고 있습니다.</p>}
+    <div id={id} className="flex scroll-mt-24 flex-col gap-2">
+      {state.status === "loading" && <p className="text-xs text-sub">불러오고 있습니다.</p>}
       {state.status === "error" && (
         <p className="text-xs text-danger">
           {state.message}{" "}
@@ -95,62 +96,90 @@ export function CategoryPicker({
       )}
 
       {state.status === "ready" && (
-        <>
-          {categories.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {categories.map((category) => {
-                const selected = value.includes(category.id);
-                return (
-                  <li key={category.id}>
-                    <button
-                      type="button"
-                      aria-pressed={selected}
-                      disabled={disabled}
-                      onClick={() => toggle(category.id)}
-                      className={cn(
-                        "flex h-11 items-center gap-1.5 rounded-md border px-3.5 text-sm disabled:cursor-not-allowed disabled:text-mute",
-                        selected
-                          ? "border-ink bg-ink text-white"
-                          : cn("bg-white text-ink hover:border-ink", error ? "border-danger" : "border-line"),
-                      )}
-                    >
-                      {selected && <Icon name="check" className="size-3.5" />}
-                      {category.name}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+        <ul role="group" aria-label="카테고리" className="flex flex-wrap gap-1.5">
+          {categories.map((category) => {
+            const selected = value.includes(category.id);
+            return (
+              <li key={category.id}>
+                <button
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={disabled}
+                  onClick={() => toggle(category.id)}
+                  className={cn(
+                    "flex h-8 items-center gap-1 rounded-md border px-3 text-sm disabled:cursor-not-allowed disabled:opacity-50",
+                    selected
+                      ? "border-ink bg-ink text-white"
+                      : cn("bg-white text-ink hover:border-ink", error ? "border-danger" : "border-line"),
+                  )}
+                >
+                  {selected && <Icon name="check" className="size-3.5" />}
+                  {category.name}
+                </button>
+              </li>
+            );
+          })}
+          {!adding && (
+            <li>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => setAdding(true)}
+                className="flex h-8 items-center rounded-md border border-dashed border-floorline px-3 text-sm text-sub hover:border-ink hover:text-ink disabled:opacity-50"
+              >
+                + 새로 만들기
+              </button>
+            </li>
           )}
-          <div className="flex gap-2">
-            <input
-              aria-label="새 카테고리 이름"
-              placeholder={categories.length === 0 ? "첫 카테고리 이름 (예: 키링)" : "새 카테고리 이름"}
-              value={newName}
-              maxLength={MAX_NAME_LENGTH}
-              disabled={disabled || creating}
-              onChange={(event) => {
-                setNewName(event.target.value);
-                setCreateError(null);
-              }}
-              onKeyDown={(event) => {
-                // 상품 저장으로 넘어가지 않고 카테고리만 만듭니다.
-                if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                void create();
-              }}
-              className="h-11 w-0 max-w-60 flex-1 rounded-md border border-line bg-white px-3 text-base text-ink placeholder:text-mute focus:border-point focus:outline-none disabled:bg-surface disabled:text-mute"
-            />
-            <button
-              type="button"
-              disabled={disabled || creating || !newName.trim()}
-              onClick={() => void create()}
-              className="h-11 shrink-0 rounded-md border border-line bg-white px-4 text-sm text-ink hover:border-ink disabled:cursor-not-allowed disabled:text-mute disabled:hover:border-line"
-            >
-              {creating ? "만들고 있습니다" : "만들기"}
-            </button>
-          </div>
-        </>
+        </ul>
+      )}
+
+      {state.status === "ready" && adding && (
+        <div className="flex gap-1.5">
+          <input
+            autoFocus
+            aria-label="새 카테고리 이름"
+            placeholder="새 카테고리 이름"
+            value={newName}
+            maxLength={MAX_NAME_LENGTH}
+            disabled={disabled || creating}
+            onChange={(event) => {
+              setNewName(event.target.value);
+              setCreateError(null);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setAdding(false);
+                setNewName("");
+                return;
+              }
+              // 상품 저장으로 넘어가지 않고 카테고리만 만듭니다.
+              if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              void create();
+            }}
+            className={cn(adminInput, "h-8 flex-1 border-line")}
+          />
+          <button
+            type="button"
+            disabled={disabled || creating || !newName.trim()}
+            onClick={() => void create()}
+            className={cn(adminButton.primary, "h-8 px-3")}
+          >
+            {creating ? "만드는 중" : "만들기"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAdding(false);
+              setNewName("");
+              setCreateError(null);
+            }}
+            className={cn(adminButton.secondary, "h-8 px-3")}
+          >
+            취소
+          </button>
+        </div>
       )}
 
       {createError && (
@@ -158,15 +187,11 @@ export function CategoryPicker({
           {createError}
         </p>
       )}
-      {error ? (
+      {error && (
         <p role="alert" className="text-xs text-danger">
           {error}
         </p>
-      ) : (
-        <p className="text-xs text-sub">
-          하나 이상 고릅니다. 여러 개 고르면 첫 화면에서 그 카테고리 층마다 나옵니다.
-        </p>
       )}
-    </fieldset>
+    </div>
   );
 }

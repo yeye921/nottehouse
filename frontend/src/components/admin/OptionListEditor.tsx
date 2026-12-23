@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { cn } from "@/lib/cn";
 import { DragHandle, moveItem, SortableItem, SortableList } from "./Sortable";
+import { adminButton, adminCellInput, Switch } from "./ui";
 
 export type OptionRow = {
   /** 화면에서 줄을 구분하는 값. 서버의 옵션 ID와는 다릅니다. */
@@ -26,18 +27,13 @@ type OptionListEditorProps = {
 
 export const MAX_OPTIONS = 50;
 
-/** 표처럼 한 줄에 놓는 입력칸 */
-export const rowInput =
-  "h-11 min-w-0 rounded-md border bg-white px-3 text-base text-ink placeholder:text-mute " +
-  "focus:border-point focus:outline-none disabled:bg-surface disabled:text-mute";
-
 export const rowRemoveButton =
-  "flex size-11 shrink-0 items-center justify-center rounded-md text-sub hover:text-danger " +
-  "disabled:cursor-not-allowed disabled:text-mute";
+  "flex size-8 shrink-0 items-center justify-center rounded-md text-mute hover:bg-paper hover:text-danger " +
+  "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-mute";
 
 export function RemoveIcon() {
   return (
-    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-4">
+    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
       <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
     </svg>
   );
@@ -84,38 +80,35 @@ export function OptionListEditor({ id, rows, disabled, showErrors, error, onChan
   };
 
   return (
-    <fieldset id={id} className="flex scroll-mt-20 flex-col gap-3">
-      <legend className="mb-1.5 text-base font-semibold text-ink">스위치 옵션</legend>
-      <p className="text-xs text-sub">
-        위에서부터 고객 화면에 보이는 순서입니다. 왼쪽 손잡이를 끌어 순서를 바꾸고, Enter를 누르면 다음 줄로
-        넘어갑니다. 주문된 적 있는 옵션을 지우면 주문 기록은 남고 고객 화면에서만 사라집니다.
-      </p>
-
-      <div className="flex flex-col gap-2">
-        <div aria-hidden className="hidden gap-2 pl-8 pr-13 text-xs text-sub sm:flex">
-          <span className="flex-1">옵션명</span>
-          <span className="w-32">추가금 (원)</span>
-          <span className="w-14 text-center">품절</span>
-        </div>
-        <ol ref={listRef} className="flex flex-col gap-2">
-          <SortableList
-            ids={rows.map((row) => row.key)}
-            layout="list"
-            onMove={(from, to) => onChange(moveItem(rows, from, to))}
-          >
-            {rows.map((row, index) => (
-              <SortableItem key={row.key} id={row.key} disabled={disabled} className="rounded-md bg-white">
+    <div id={id} className="scroll-mt-24">
+      <div aria-hidden className="mb-1 hidden items-center gap-1 pl-7 pr-9 text-xs text-sub sm:flex">
+        <span className="flex-1 px-2">옵션명</span>
+        <span className="w-28 px-2 text-right">추가금</span>
+        <span className="w-10 text-center sm:w-12">품절</span>
+      </div>
+      <ol ref={listRef} className="flex flex-col">
+        <SortableList ids={rows.map((row) => row.key)} layout="list" onMove={(from, to) => onChange(moveItem(rows, from, to))}>
+          {rows.map((row, index) => {
+            const nameMissing = showErrors && !row.name.trim();
+            const priceMissing = showErrors && row.extraPrice === "";
+            return (
+              <SortableItem
+                key={row.key}
+                id={row.key}
+                disabled={disabled}
+                className="flex items-center gap-1 border-t border-line bg-white py-1 first:border-t-0"
+              >
                 {(handle) => (
-                  <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                  <>
                     <DragHandle handle={handle} label={`${index + 1}번째 옵션 순서 바꾸기`} disabled={disabled} />
                     <input
                       data-option-name={row.key}
                       aria-label={`${index + 1}번째 옵션명`}
-                      placeholder="옵션명 (예: 갈축)"
+                      placeholder="옵션명"
                       value={row.name}
                       maxLength={100}
                       disabled={disabled}
-                      aria-invalid={showErrors && !row.name.trim() ? true : undefined}
+                      aria-invalid={nameMissing || undefined}
                       onChange={(event) => update(index, { name: event.target.value })}
                       onKeyDown={(event) => {
                         // 한글을 조합하는 중의 Enter는 글자를 확정하는 것이라 넘기지 않습니다.
@@ -123,29 +116,16 @@ export function OptionListEditor({ id, rows, disabled, showErrors, error, onChan
                         event.preventDefault();
                         handleEnter(index);
                       }}
-                      className={cn(
-                        rowInput,
-                        "w-0 flex-1",
-                        showErrors && !row.name.trim() ? "border-danger" : "border-line",
-                      )}
+                      className={cn(adminCellInput, "flex-1", nameMissing ? "border-danger" : "border-transparent")}
                     />
-                    <button
-                      type="button"
-                      className={cn(rowRemoveButton, "sm:order-last")}
-                      disabled={disabled || rows.length === 1}
-                      aria-label={`${index + 1}번째 옵션 지우기`}
-                      onClick={() => onChange(rows.filter((_, i) => i !== index))}
-                    >
-                      <RemoveIcon />
-                    </button>
-                    <div className="flex w-full items-center gap-2 pl-8 sm:w-auto sm:pl-0">
+                    <div className="relative w-18 shrink-0 sm:w-28">
                       <input
-                        aria-label={`${index + 1}번째 옵션 추가금`}
+                        aria-label={`${index + 1}번째 옵션 추가금 (원)`}
                         inputMode="numeric"
                         placeholder="0"
                         value={withCommas(row.extraPrice)}
                         disabled={disabled}
-                        aria-invalid={showErrors && row.extraPrice === "" ? true : undefined}
+                        aria-invalid={priceMissing || undefined}
                         onChange={(event) =>
                           update(index, { extraPrice: event.target.value.replace(/\D/g, "").slice(0, 7) })
                         }
@@ -155,49 +135,53 @@ export function OptionListEditor({ id, rows, disabled, showErrors, error, onChan
                           handleEnter(index);
                         }}
                         className={cn(
-                          rowInput,
-                          "w-0 flex-1 text-right sm:w-32 sm:flex-none",
-                          showErrors && row.extraPrice === "" ? "border-danger" : "border-line",
+                          adminCellInput,
+                          "pr-6 text-right",
+                          priceMissing ? "border-danger" : "border-transparent",
                         )}
                       />
-                      <label className="flex h-11 w-14 shrink-0 items-center justify-center gap-1.5 text-xs text-sub">
-                        <input
-                          type="checkbox"
-                          checked={row.soldOut}
-                          disabled={disabled}
-                          aria-label={`${index + 1}번째 옵션 품절`}
-                          onChange={(event) => update(index, { soldOut: event.target.checked })}
-                          className="h-4 w-4 accent-point"
-                        />
-                        <span className="sm:hidden">품절</span>
-                      </label>
+                      <span aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-sub">
+                        원
+                      </span>
                     </div>
-                  </div>
+                    <div className="flex w-10 shrink-0 justify-center sm:w-12">
+                      <Switch
+                        checked={row.soldOut}
+                        disabled={disabled}
+                        label={`${index + 1}번째 옵션 품절`}
+                        onChange={(soldOut) => update(index, { soldOut })}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className={rowRemoveButton}
+                      disabled={disabled || rows.length === 1}
+                      aria-label={`${index + 1}번째 옵션 지우기`}
+                      onClick={() => onChange(rows.filter((_, i) => i !== index))}
+                    >
+                      <RemoveIcon />
+                    </button>
+                  </>
                 )}
               </SortableItem>
-            ))}
-          </SortableList>
-        </ol>
-      </div>
+            );
+          })}
+        </SortableList>
+      </ol>
 
       {error && (
-        <p role="alert" className="text-xs text-danger">
+        <p role="alert" className="mt-2 text-xs text-danger">
           {error}
         </p>
       )}
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          className="h-11 rounded-md border border-line bg-white px-4 text-sm text-ink hover:border-ink disabled:text-mute"
-          disabled={disabled || rows.length >= MAX_OPTIONS}
-          onClick={add}
-        >
-          옵션 추가
-        </button>
-        <span className="text-xs text-sub">
-          {rows.length} / {MAX_OPTIONS}개
-        </span>
-      </div>
-    </fieldset>
+      <button
+        type="button"
+        className={cn(adminButton.text, "mt-2")}
+        disabled={disabled || rows.length >= MAX_OPTIONS}
+        onClick={add}
+      >
+        + 옵션 추가
+      </button>
+    </div>
   );
 }

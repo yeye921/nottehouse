@@ -1,16 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { Checkbox } from "@/components/ui/Checkbox";
-import { Input } from "@/components/ui/Input";
-import { Textarea } from "@/components/ui/Textarea";
+import { Icon } from "@/components/ui/Icon";
 import { showToast } from "@/components/ui/Toast";
 import {
   ApiError,
   createAdminProduct,
+  deleteAdminProduct,
   updateAdminProduct,
   type AdminProductDetail,
   type AdminProductStatus,
@@ -26,6 +23,17 @@ import {
 } from "./InfoNoticeEditor";
 import { newOptionRow, OptionListEditor, type OptionRow } from "./OptionListEditor";
 import { statusLabel } from "./status";
+import {
+  AdminCard,
+  AdminField,
+  AdminLinkButton,
+  AdminPageHead,
+  adminInput,
+  MoreMenu,
+  SaveBar,
+  Segmented,
+  Switch,
+} from "./ui";
 
 type FormState = {
   name: string;
@@ -148,16 +156,9 @@ function discountRateOf(form: FormState): number | null {
   return Math.floor(((listPrice - price) * 100) / listPrice);
 }
 
-function listPriceHint(form: FormState): string {
-  if (form.listPrice === "") return "비워 두면 할인하지 않습니다. 실제로 이 가격에 판 적이 있어야 합니다.";
-  const rate = discountRateOf(form);
-  if (rate === null || rate < 1) return "가격보다 1% 이상 높아야 합니다.";
-  return `${rate}% 할인으로 보입니다`;
-}
-
 const statusHint: Record<AdminProductStatus, string> = {
   ON_SALE: "고객 화면에 보이고 주문할 수 있습니다.",
-  SOLD_OUT: "고객 화면에 품절로 보이고 주문할 수 없습니다.",
+  SOLD_OUT: "고객 화면에 품절로 보이고, 주문은 받지 않습니다.",
   HIDDEN: "고객 화면에 보이지 않습니다.",
 };
 
@@ -194,21 +195,29 @@ type ProductFormProps = {
   copyOf?: AdminProductDetail;
 };
 
-/** 상품 등록·수정 (A-02, A-03, A-04, P-09, P-10) */
+const statusOptions = (Object.keys(statusLabel) as AdminProductStatus[]).map((value) => ({
+  value,
+  label: statusLabel[value],
+}));
+
+/** 상품 등록·수정 (A-02, A-03, A-04, A-13, P-09, P-10) */
 export function ProductForm({ product, copyOf }: ProductFormProps) {
   const router = useRouter();
   const [saved, setSaved] = useState<AdminProductDetail | null>(product);
-  const [form, setForm] = useState<FormState>(() =>
+  const [initial] = useState<FormState>(() =>
     product ? fromProduct(product) : copyOf ? fromCopy(copyOf) : emptyForm(),
   );
-  // 저장된 내용과 달라졌는지 견주는 기준입니다.
-  const [baseline, setBaseline] = useState(() => JSON.stringify(form));
+  const [form, setForm] = useState<FormState>(initial);
+  // 마지막으로 저장된 내용. 이것과 달라지면 저장 막대를 띄우고, 취소하면 여기로 돌아갑니다.
+  const [baseline, setBaseline] = useState<FormState>(initial);
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [photoTab, setPhotoTab] = useState<"main" | "detail">("main");
 
-  useLeaveWarning(!leaving && JSON.stringify(form) !== baseline);
+  const dirty = JSON.stringify(form) !== JSON.stringify(baseline);
+  useLeaveWarning(!leaving && dirty);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((previous) => ({ ...previous, [key]: value }));
@@ -218,69 +227,97 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
     }
   };
 
-  const save = async (status: AdminProductStatus) => {
+  const save = async () => {
     if (saving) return;
-    const target = { ...form, status };
-    const problems = validate(target);
+    const problems = validate(form);
     const firstProblem = fields.find((field) => problems[field]);
     setErrors(problems);
     setServerError(null);
     if (firstProblem) {
+      if (firstProblem === "mainImages") setPhotoTab("main");
       const element = document.getElementById(fieldId(firstProblem));
       element?.scrollIntoView({ block: "center", behavior: "smooth" });
-      element?.focus({ preventScroll: true });
+      element?.querySelector<HTMLElement>("input, textarea, button")?.focus({ preventScroll: true });
       return;
     }
-    setForm(target);
     setSaving(true);
     const body = {
-      name: target.name.trim(),
-      price: Number(target.price),
-      listPrice: target.listPrice === "" ? null : Number(target.listPrice),
-      description: target.description,
-      status: target.status,
-      madeToOrder: target.madeToOrder,
-      displayOrder: Number(target.displayOrder),
-      categoryIds: target.categoryIds,
-      mainImages: target.mainImages,
-      detailImages: target.detailImages,
-      options: target.options.map((option) => ({
+      name: form.name.trim(),
+      price: Number(form.price),
+      listPrice: form.listPrice === "" ? null : Number(form.listPrice),
+      description: form.description,
+      status: form.status,
+      madeToOrder: form.madeToOrder,
+      displayOrder: Number(form.displayOrder),
+      categoryIds: form.categoryIds,
+      mainImages: form.mainImages,
+      detailImages: form.detailImages,
+      options: form.options.map((option) => ({
         id: option.id,
         name: option.name.trim(),
         extraPrice: Number(option.extraPrice),
         soldOut: option.soldOut,
       })),
-      infoNotice: target.infoNotice.map((row) => ({ label: row.label.trim(), value: row.value.trim() })),
+      infoNotice: form.infoNotice.map((row) => ({ label: row.label.trim(), value: row.value.trim() })),
     };
     try {
       const result = saved ? await updateAdminProduct(saved.id, body) : await createAdminProduct(body);
       if (!saved) {
         setLeaving(true);
-        router.replace(`/admin/products/${result.id}?saved=1`);
+        showToast("등록했습니다.");
+        router.replace(`/admin/products/${result.id}`);
         return;
       }
       // 새로 만든 옵션에 서버가 붙인 ID를 받아 와야 다음 저장 때 같은 옵션이 또 생기지 않습니다.
       const next = fromProduct(result);
       setSaved(result);
       setForm(next);
-      setBaseline(JSON.stringify(next));
+      setBaseline(next);
       showToast("저장했습니다.");
     } catch (caught) {
       if (caught instanceof ApiError && caught.status === 401) {
-        setServerError(
-          "로그인이 풀렸습니다. 이 화면은 그대로 두고, 새 탭에서 관리자 로그인을 한 뒤 다시 저장해 주세요.",
-        );
+        setServerError("로그인이 풀렸습니다. 이 화면은 그대로 두고, 새 탭에서 관리자 로그인을 한 뒤 다시 저장해 주세요.");
       } else {
         setServerError(caught instanceof ApiError ? caught.message : "저장하지 못했습니다. 다시 시도해 주세요.");
       }
+      window.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setSaving(false);
     }
   };
 
+  const handleDelete = async () => {
+    if (!saved || saving) return;
+    if (!window.confirm(`"${saved.name}" 상품을 삭제할까요?\n삭제하면 되돌릴 수 없습니다. 지난 주문 내역은 남습니다.`)) return;
+    setSaving(true);
+    try {
+      await deleteAdminProduct(saved.id);
+    } catch (caught) {
+      // 다른 창에서 이미 지웠으면 그대로 목록으로 갑니다.
+      if (!(caught instanceof ApiError && caught.status === 404)) {
+        setServerError(caught instanceof ApiError ? caught.message : "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        setSaving(false);
+        return;
+      }
+    }
+    setLeaving(true);
+    showToast("상품을 삭제했습니다.");
+    router.replace("/admin/products");
+  };
+
+  const handleCancel = () => {
+    if (!saved) {
+      router.push("/admin/products");
+      return;
+    }
+    setForm(baseline);
+    setErrors({});
+    setServerError(null);
+  };
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    void save(form.status);
+    void save();
   };
 
   // 입력칸에서 Enter를 눌렀다고 긴 화면이 통째로 저장되지 않게 합니다. 저장은 버튼으로만 합니다.
@@ -289,208 +326,303 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
   };
 
   const errorCount = fields.filter((field) => errors[field]).length;
+  const rate = discountRateOf(form);
+  const savedStatus = saved?.status;
+
+  const statusCard = (
+    <AdminCard title="판매 상태" className="order-1">
+      <Segmented
+        label="판매 상태"
+        value={form.status}
+        options={statusOptions}
+        disabled={saving}
+        onChange={(status) => set("status", status)}
+      />
+      {form.status !== "ON_SALE" && <p className="mt-2 text-xs text-sub">{statusHint[form.status]}</p>}
+    </AdminCard>
+  );
 
   return (
-    <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown} className="flex flex-col gap-8">
-      <div className="flex flex-col gap-3">
-        <Link href="/admin/products" className="text-xs text-sub hover:text-point">
-          ← 상품 목록
-        </Link>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h1 className="text-lg font-semibold text-ink">{saved ? saved.name : "새 상품 등록"}</h1>
-          {saved && (
-            <div className="flex gap-2">
-              {saved.status !== "HIDDEN" && (
-                <ButtonLink
-                  href={`/products/${saved.id}`}
-                  target="_blank"
-                  variant="secondary"
-                  className="flex-1 sm:flex-none"
-                >
-                  고객 화면에서 보기
-                </ButtonLink>
-              )}
-              <ButtonLink
-                href={`/admin/products/new?copy=${saved.id}`}
-                variant="secondary"
-                className="flex-1 sm:flex-none"
-              >
-                복사해서 새로 등록
-              </ButtonLink>
-            </div>
-          )}
-        </div>
-        {!saved && copyOf && (
-          <p className="text-xs text-sub">
-            &quot;{copyOf.name}&quot;의 내용을 복사했습니다. 상품명·사진·옵션을 고친 뒤 등록해 주세요.
-          </p>
-        )}
-      </div>
+    <form noValidate onSubmit={handleSubmit} onKeyDown={handleKeyDown}>
+      <SaveBar
+        visible={!saved || dirty}
+        message={
+          errorCount > 0
+            ? `고칠 곳이 ${errorCount}군데 있습니다`
+            : saved
+              ? "저장하지 않은 변경 사항"
+              : copyOf
+                ? `"${copyOf.name}" 복사본 · 아직 등록 전`
+                : "새 상품 · 아직 등록 전"
+        }
+        tone={errorCount > 0 ? "error" : "default"}
+        saving={saving}
+        saveLabel={saved ? "저장" : "등록"}
+        onCancel={handleCancel}
+        cancelLabel={saved ? "취소" : "나가기"}
+      />
 
-      <fieldset className="flex flex-col gap-2 rounded-lg bg-surface p-4">
-        <legend className="sr-only">판매 상태</legend>
-        <p aria-hidden className="text-sm text-ink">
-          판매 상태
-        </p>
-        <div className="flex gap-2">
-          {(Object.keys(statusLabel) as AdminProductStatus[]).map((status) => (
-            <button
-              key={status}
-              type="button"
-              aria-pressed={form.status === status}
-              disabled={saving}
-              onClick={() => set("status", status)}
+      <AdminPageHead
+        backHref="/admin/products"
+        backLabel="상품 목록"
+        title={saved ? saved.name : "새 상품"}
+        badge={
+          savedStatus && (
+            <span
               className={cn(
-                "h-11 flex-1 rounded-md border text-sm disabled:cursor-not-allowed sm:flex-none sm:px-6",
-                form.status === status
-                  ? "border-ink bg-ink text-white"
-                  : "border-line bg-white text-ink hover:border-ink",
+                "shrink-0 rounded-sm px-2 py-0.5 text-xs",
+                savedStatus === "ON_SALE" ? "bg-point-soft text-point-strong" : "bg-surface text-sub",
               )}
             >
-              {statusLabel[status]}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-sub">{statusHint[form.status]}</p>
-      </fieldset>
+              {statusLabel[savedStatus]}
+            </span>
+          )
+        }
+        actions={
+          saved && (
+            <>
+              {savedStatus !== "HIDDEN" && (
+                <AdminLinkButton href={`/products/${saved.id}`} target="_blank" aria-label="고객 화면에서 보기">
+                  <ExternalIcon />
+                  <span className="hidden sm:inline">고객 화면</span>
+                </AdminLinkButton>
+              )}
+              <AdminLinkButton href={`/admin/products/new?copy=${saved.id}`} aria-label="복사해서 새로 등록">
+                <CopyIcon />
+                <span className="hidden sm:inline">복사</span>
+              </AdminLinkButton>
+              <MoreMenu items={[{ label: "상품 삭제", danger: true, onSelect: () => void handleDelete() }]} />
+            </>
+          )
+        }
+      />
 
-      <section className="flex flex-col gap-4">
-        <h2 className="text-base font-semibold text-ink">기본 정보</h2>
-        <Input
-          id={fieldId("name")}
-          label="상품명"
-          value={form.name}
-          maxLength={MAX_NAME_LENGTH}
-          disabled={saving}
-          error={errors.name}
-          onChange={(event) => set("name", event.target.value)}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Input
-            id={fieldId("price")}
-            label="가격 (원)"
-            inputMode="numeric"
-            value={withCommas(form.price)}
-            disabled={saving}
-            error={errors.price}
-            hint="손님이 내는 가격"
-            onChange={(event) => set("price", digitsOnly(event.target.value).slice(0, 8))}
-          />
-          <Input
-            id={fieldId("listPrice")}
-            label="정가 (원, 할인할 때만)"
-            inputMode="numeric"
-            value={withCommas(form.listPrice)}
-            disabled={saving}
-            error={errors.listPrice}
-            hint={listPriceHint(form)}
-            onChange={(event) => set("listPrice", digitsOnly(event.target.value).slice(0, 8))}
-          />
-          <Input
-            id={fieldId("displayOrder")}
-            label="노출 순서"
-            inputMode="numeric"
-            value={form.displayOrder}
-            disabled={saving}
-            error={errors.displayOrder}
-            hint="작을수록 앞에 보입니다."
-            onChange={(event) => set("displayOrder", digitsOnly(event.target.value).slice(0, 4))}
-          />
-        </div>
-        <CategoryPicker
-          id={fieldId("categoryIds")}
-          value={form.categoryIds}
-          disabled={saving}
-          error={errors.categoryIds}
-          onChange={(ids) => set("categoryIds", ids)}
-        />
-        <Checkbox
-          label="주문 후 제작 상품 (고객 화면에 &quot;주문 후 제작, 2~3일 내 발송&quot;을 표시합니다)"
-          checked={form.madeToOrder}
-          disabled={saving}
-          onChange={(event) => set("madeToOrder", event.target.checked)}
-        />
-        <Textarea
-          label="설명"
-          value={form.description}
-          maxLength={5000}
-          disabled={saving}
-          hint={`${form.description.length.toLocaleString("ko-KR")} / 5,000자`}
-          onChange={(event) => set("description", event.target.value)}
-        />
-      </section>
+      {serverError && (
+        <p role="alert" className="mb-4 rounded-lg bg-point-soft px-4 py-3 text-sm text-point-strong">
+          {serverError}
+        </p>
+      )}
 
-      <section className="flex flex-col gap-6 border-t border-line pt-6">
-        <h2 className="text-base font-semibold text-ink">사진</h2>
-        <ImageListEditor
-          id={fieldId("mainImages")}
-          label="대표 사진"
-          hint="첫 번째 사진이 상품 목록의 사진이 됩니다. 끌어서 순서를 바꿉니다. JPG·PNG·WebP, 5MB가 넘으면 줄여서 올립니다."
-          paths={form.mainImages}
-          max={10}
-          firstBadge="목록 사진"
-          disabled={saving}
-          error={errors.mainImages}
-          onChange={(paths) => set("mainImages", paths)}
-        />
-        <ImageListEditor
-          label="상세 이미지"
-          hint="설명 아래에 원래 비율대로 세로로 이어 붙여 보입니다."
-          paths={form.detailImages}
-          max={20}
-          disabled={saving}
-          onChange={(paths) => set("detailImages", paths)}
-        />
-      </section>
+      {/* 넓은 화면은 두 단, 폰은 한 단. 폰에서는 자주 바꾸는 판매 상태를 맨 위에 둡니다. */}
+      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-4">
+        <div className="contents lg:flex lg:flex-col lg:gap-4">
+          <AdminCard className="order-2">
+            <div className="flex flex-col gap-3.5">
+              <AdminField label="상품명" htmlFor={fieldId("name")} error={errors.name}>
+                <input
+                  id={fieldId("name")}
+                  value={form.name}
+                  maxLength={MAX_NAME_LENGTH}
+                  disabled={saving}
+                  aria-invalid={errors.name ? true : undefined}
+                  onChange={(event) => set("name", event.target.value)}
+                  className={cn(adminInput, errors.name ? "border-danger" : "border-line")}
+                />
+              </AdminField>
+              <AdminField label="설명" htmlFor="product-description">
+                <textarea
+                  id="product-description"
+                  value={form.description}
+                  maxLength={5000}
+                  disabled={saving}
+                  onChange={(event) => set("description", event.target.value)}
+                  className={cn(adminInput, "h-32 resize-y border-line py-2")}
+                />
+              </AdminField>
+            </div>
+          </AdminCard>
 
-      <section className="border-t border-line pt-6">
-        <OptionListEditor
-          id={fieldId("options")}
-          rows={form.options}
-          disabled={saving}
-          showErrors={Boolean(errors.options)}
-          error={errors.options}
-          onChange={(rows) => set("options", rows)}
-        />
-      </section>
+          <AdminCard className="order-3">
+            <div role="tablist" aria-label="사진 종류" className="-mt-1 mb-3.5 flex gap-4 border-b border-line">
+              {(
+                [
+                  ["main", "대표 사진", form.mainImages.length],
+                  ["detail", "상세 이미지", form.detailImages.length],
+                ] as const
+              ).map(([tab, label, count]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  aria-selected={photoTab === tab}
+                  onClick={() => setPhotoTab(tab)}
+                  className={cn(
+                    "-mb-px h-9 border-b-2 text-sm",
+                    photoTab === tab ? "border-ink font-semibold text-ink" : "border-transparent text-sub hover:text-ink",
+                    tab === "main" && errors.mainImages && "text-danger",
+                  )}
+                >
+                  {label} {count > 0 && count}
+                </button>
+              ))}
+            </div>
+            {photoTab === "main" ? (
+              <ImageListEditor
+                id={fieldId("mainImages")}
+                label="대표 사진"
+                paths={form.mainImages}
+                max={10}
+                firstBadge="목록 사진"
+                disabled={saving}
+                error={errors.mainImages}
+                onChange={(paths) => set("mainImages", paths)}
+              />
+            ) : (
+              <ImageListEditor
+                label="상세 이미지"
+                paths={form.detailImages}
+                max={20}
+                disabled={saving}
+                onChange={(paths) => set("detailImages", paths)}
+              />
+            )}
+          </AdminCard>
 
-      <section className="border-t border-line pt-6">
-        <InfoNoticeEditor
-          id={fieldId("infoNotice")}
-          rows={form.infoNotice}
-          disabled={saving}
-          showErrors={Boolean(errors.infoNotice)}
-          error={errors.infoNotice}
-          onChange={(rows) => set("infoNotice", rows)}
-        />
-      </section>
+          <AdminCard title="가격" className="order-4">
+            <div className="grid grid-cols-2 gap-3">
+              <AdminField label="판매가" htmlFor={fieldId("price")} error={errors.price}>
+                <PriceInput
+                  id={fieldId("price")}
+                  value={form.price}
+                  disabled={saving}
+                  invalid={Boolean(errors.price)}
+                  onChange={(value) => set("price", value)}
+                />
+              </AdminField>
+              <AdminField label="할인 전 가격 (선택)" htmlFor={fieldId("listPrice")} error={errors.listPrice}>
+                <PriceInput
+                  id={fieldId("listPrice")}
+                  value={form.listPrice}
+                  disabled={saving}
+                  invalid={Boolean(errors.listPrice)}
+                  onChange={(value) => set("listPrice", value)}
+                />
+              </AdminField>
+            </div>
+            {!errors.listPrice && form.listPrice !== "" && (
+              <p className={cn("mt-2 text-xs", rate !== null && rate >= 1 ? "text-point-strong" : "text-sub")}>
+                {rate !== null && rate >= 1
+                  ? `${rate}% 할인으로 표시됩니다`
+                  : "판매가보다 1% 이상 높아야 할인으로 표시됩니다"}
+              </p>
+            )}
+          </AdminCard>
 
-      <div className="sticky bottom-0 z-20 flex flex-col gap-2 border-t border-line bg-white py-4">
-        {errorCount > 0 && (
-          <p role="alert" className="text-sm text-danger">
-            입력을 확인해 주세요. 고칠 곳이 {errorCount}군데 있습니다.
-          </p>
-        )}
-        {serverError && (
-          <p role="alert" className="text-sm text-danger">
-            {serverError}
-          </p>
-        )}
-        {form.status === "HIDDEN" ? (
-          <div className="flex gap-2">
-            <Button type="submit" variant="secondary" size="lg" disabled={saving} className="flex-1">
-              {saving ? "저장하고 있습니다" : "숨김으로 저장"}
-            </Button>
-            <Button size="lg" disabled={saving} className="flex-1" onClick={() => void save("ON_SALE")}>
-              저장하고 판매 시작
-            </Button>
+          <AdminCard title="옵션" aside={`${form.options.length}개`} className="order-5">
+            <OptionListEditor
+              id={fieldId("options")}
+              rows={form.options}
+              disabled={saving}
+              showErrors={Boolean(errors.options)}
+              error={errors.options}
+              onChange={(rows) => set("options", rows)}
+            />
+          </AdminCard>
+
+          <div className="order-8">
+            <InfoNoticeEditor
+              id={fieldId("infoNotice")}
+              rows={form.infoNotice}
+              disabled={saving}
+              showErrors={Boolean(errors.infoNotice)}
+              error={errors.infoNotice}
+              onChange={(rows) => set("infoNotice", rows)}
+            />
           </div>
-        ) : (
-          <Button type="submit" size="lg" fullWidth disabled={saving}>
-            {saving ? "저장하고 있습니다" : saved ? "저장" : "등록"}
-          </Button>
-        )}
+        </div>
+
+        <div className="contents lg:sticky lg:top-20 lg:flex lg:flex-col lg:gap-4">
+          {statusCard}
+
+          <AdminCard title="카테고리" className="order-6">
+            <CategoryPicker
+              id={fieldId("categoryIds")}
+              value={form.categoryIds}
+              disabled={saving}
+              error={errors.categoryIds}
+              onChange={(ids) => set("categoryIds", ids)}
+            />
+          </AdminCard>
+
+          <AdminCard title="표시" className="order-7">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm text-ink">주문 후 제작</p>
+                  <p className="text-xs text-sub">&quot;2~3일 내 발송&quot;으로 표시</p>
+                </div>
+                <Switch
+                  label="주문 후 제작"
+                  checked={form.madeToOrder}
+                  disabled={saving}
+                  onChange={(checked) => set("madeToOrder", checked)}
+                />
+              </div>
+              <AdminField
+                label="노출 순서"
+                htmlFor={fieldId("displayOrder")}
+                error={errors.displayOrder}
+                note="작을수록 앞"
+              >
+                <div className="w-24">
+                <input
+                  id={fieldId("displayOrder")}
+                  inputMode="numeric"
+                  value={form.displayOrder}
+                  disabled={saving}
+                  aria-invalid={errors.displayOrder ? true : undefined}
+                  onChange={(event) => set("displayOrder", digitsOnly(event.target.value).slice(0, 4))}
+                  className={cn(adminInput, errors.displayOrder ? "border-danger" : "border-line")}
+                />
+                </div>
+              </AdminField>
+            </div>
+          </AdminCard>
+        </div>
       </div>
     </form>
   );
+}
+
+function PriceInput({
+  id,
+  value,
+  disabled,
+  invalid,
+  onChange,
+}: {
+  id: string;
+  value: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  onChange: (digits: string) => void;
+}) {
+  return (
+    <div className="relative">
+      <input
+        id={id}
+        inputMode="numeric"
+        value={withCommas(value)}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        onChange={(event) => onChange(digitsOnly(event.target.value).slice(0, 8))}
+        className={cn(adminInput, "pr-8 text-right", invalid ? "border-danger" : "border-line")}
+      />
+      <span aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-sub">
+        원
+      </span>
+    </div>
+  );
+}
+
+function ExternalIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
+      <path d="M9 2.5h4.5V7M13.5 2.5L7 9M11.5 9.5v3.5h-9v-9H6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function CopyIcon() {
+  return <Icon name="copy" className="size-3.5" />;
 }

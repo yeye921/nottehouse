@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { ApiError, getAdminMe } from "@/lib/api";
-import { AdminHeader } from "./AdminHeader";
+import { AdminShell } from "./AdminShell";
 
 type State = { status: "loading" } | { status: "ready"; username: string } | { status: "error" };
 
@@ -65,9 +65,6 @@ export function AdminGuard({ children }: { children: ReactNode }) {
   }
 
   return (
-    <>
-      <AdminHeader username={state.username} />
-      <div className="flex flex-1 flex-col">{children}</div>
-    </>
+    <AdminShell username={state.username}>{children}</AdminShell>
   );
 }

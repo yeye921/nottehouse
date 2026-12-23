@@ -14,8 +14,10 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 type ImageListEditorProps = {
   /** 오류가 났을 때 이 칸으로 화면을 옮기는 데 씁니다. */
   id?: string;
+  /** 화면 읽기 프로그램이 읽을 이름 */
   label: string;
-  hint: string;
+  /** 주면 위에 이름과 함께 보여줍니다. 카드 제목이 없는 곳(팝업 설정)에서 씁니다. */
+  hint?: string;
   paths: string[];
   max: number;
   /** 첫 번째 사진에 순번 대신 붙일 말 */
@@ -120,13 +122,16 @@ export function ImageListEditor({
   });
 
   return (
-    <fieldset id={id} className="flex scroll-mt-20 flex-col gap-2">
-      <legend className="mb-1.5 text-sm text-ink">{label}</legend>
-      <p className="text-xs text-sub">{hint}</p>
-
+    <div id={id} className="flex scroll-mt-24 flex-col gap-2.5">
+      {hint && (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-ink">{label}</p>
+          <p className="text-xs text-sub">{hint}</p>
+        </div>
+      )}
       <div
-        tabIndex={0}
-        aria-label={`${label} 올리는 곳. 사진을 끌어다 놓거나 붙여 넣을 수 있습니다.`}
+        aria-label={`${label}. 사진을 끌어다 놓거나, 이곳을 누르고 붙여 넣을 수 있습니다.`}
+        tabIndex={-1}
         onDragOver={(event) => {
           if (!hasFiles(event)) return;
           event.preventDefault();
@@ -148,81 +153,92 @@ export function ImageListEditor({
           void handleFiles(files);
         }}
         className={cn(
-          "flex flex-col gap-3 rounded-lg border border-dashed p-3 focus:border-point focus:outline-none",
-          dropping ? "border-point bg-point-soft" : error ? "border-danger" : "border-line",
+          "rounded-lg outline-offset-4 focus:outline-none",
+          dropping && "outline-2 outline-dashed outline-point",
         )}
       >
-        {(paths.length > 0 || pending.length > 0) && (
-          <ol className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
-            <SortableList ids={ids} layout="grid" onMove={(from, to) => commit(moveItem(paths, from, to))}>
-              {paths.map((path, index) => (
-                <SortableItem key={ids[index]} id={ids[index]} disabled={disabled} className="group relative">
-                  {(handle) => (
-                    <>
-                      <div
-                        {...handle}
-                        aria-label={`${label} ${index + 1}번째. 끌어서 순서를 바꿉니다.`}
-                        className="relative aspect-square cursor-grab touch-none overflow-hidden rounded-lg bg-surface active:cursor-grabbing [&_img]:pointer-events-none"
-                      >
-                        <ProductImage src={adminImageUrl(path)} alt="" className="h-full w-full" />
-                        <span className="absolute left-1.5 top-1.5 rounded-sm bg-ink px-1.5 text-xs text-white">
-                          {index === 0 && firstBadge ? firstBadge : index + 1}
+        <ol className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5">
+          <SortableList ids={ids} layout="grid" onMove={(from, to) => commit(moveItem(paths, from, to))}>
+            {paths.map((path, index) => (
+              <SortableItem
+                key={ids[index]}
+                id={ids[index]}
+                disabled={disabled}
+                className={cn("relative", index === 0 && firstBadge && "col-span-2 row-span-2")}
+              >
+                {(handle) => (
+                  <>
+                    <div
+                      {...handle}
+                      aria-label={`${index + 1}번째 사진. 끌어서 순서를 바꿉니다.`}
+                      className="relative aspect-square cursor-grab touch-none overflow-hidden rounded-lg bg-surface active:cursor-grabbing [&_img]:pointer-events-none"
+                    >
+                      <ProductImage src={adminImageUrl(path)} alt="" className="h-full w-full" />
+                      {index === 0 && firstBadge && (
+                        <span className="absolute bottom-1.5 left-1.5 rounded-sm bg-ink/80 px-1.5 text-xs text-white">
+                          {firstBadge}
                         </span>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={disabled}
-                        aria-label={`${index + 1}번째 사진 빼기`}
-                        onClick={() => commit(paths.filter((_, i) => i !== index))}
-                        className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-sm bg-white text-ink shadow-sm hover:text-danger disabled:text-mute"
-                      >
-                        <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
-                          <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
-                        </svg>
-                      </button>
-                    </>
-                  )}
-                </SortableItem>
-              ))}
-            </SortableList>
-            {pending.map((item) => (
-              <li key={item.key} className="relative aspect-square overflow-hidden rounded-lg bg-surface">
-                {/* 아직 서버에 없는 사진이라 브라우저가 들고 있는 파일을 그대로 보여줍니다. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-40" />
-                <span role="status" className="absolute inset-0 flex items-center justify-center text-xs text-ink">
-                  올리는 중
-                </span>
-              </li>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-label={`${index + 1}번째 사진 빼기`}
+                      onClick={() => commit(paths.filter((_, i) => i !== index))}
+                      className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-sm bg-white/90 text-ink shadow-sm hover:text-danger disabled:text-mute"
+                    >
+                      <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
+                        <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+                      </svg>
+                    </button>
+                  </>
+                )}
+              </SortableItem>
             ))}
-          </ol>
-        )}
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <input
-            id={inputId}
-            type="file"
-            accept={ACCEPTED_TYPES.join(",")}
-            multiple
-            className="sr-only"
-            disabled={blocked}
-            onChange={(event) => {
-              const files = Array.from(event.target.files ?? []);
-              event.target.value = "";
-              if (files.length > 0) void handleFiles(files);
-            }}
-          />
-          <label
-            htmlFor={inputId}
-            aria-disabled={blocked}
-            className="inline-flex h-11 cursor-pointer items-center rounded-md border border-line bg-white px-4 text-sm text-ink hover:border-ink aria-disabled:cursor-not-allowed aria-disabled:text-mute aria-disabled:hover:border-line"
-          >
-            {uploading ? "올리고 있습니다" : "사진 고르기"}
-          </label>
-          <span className="text-xs text-sub">
-            {paths.length} / {max}장 · 여기로 끌어다 놓거나, 이 칸을 누르고 붙여 넣어도 됩니다.
-          </span>
-        </div>
+          </SortableList>
+          {pending.map((item) => (
+            <li key={item.key} className="relative aspect-square overflow-hidden rounded-lg bg-surface">
+              {/* 아직 서버에 없는 사진이라 브라우저가 들고 있는 파일을 그대로 보여줍니다. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-40" />
+              <span role="status" className="absolute inset-0 flex items-center justify-center text-xs text-ink">
+                올리는 중
+              </span>
+            </li>
+          ))}
+          {!full && (
+            <li className={cn(paths.length === 0 && pending.length === 0 && "col-span-3 sm:col-span-5")}>
+              <input
+                id={inputId}
+                type="file"
+                accept={ACCEPTED_TYPES.join(",")}
+                multiple
+                className="peer sr-only"
+                disabled={blocked}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  if (files.length > 0) void handleFiles(files);
+                }}
+              />
+              <label
+                htmlFor={inputId}
+                aria-disabled={blocked}
+                className={cn(
+                  "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed text-center text-xs text-sub hover:border-ink hover:text-ink",
+                  "peer-focus-visible:border-point aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
+                  paths.length === 0 && pending.length === 0 ? "h-32" : "aspect-square",
+                  error ? "border-danger" : "border-floorline",
+                )}
+              >
+                <span aria-hidden className="text-xl font-light leading-none text-ink">
+                  +
+                </span>
+                {paths.length === 0 && pending.length === 0 ? "사진 추가 · 끌어다 놓아도 됩니다" : "사진 추가"}
+              </label>
+            </li>
+          )}
+        </ol>
       </div>
 
       {error && (
@@ -237,6 +253,9 @@ export function ImageListEditor({
           ))}
         </ul>
       )}
-    </fieldset>
+      <p className="text-xs text-sub">
+        {paths.length} / {max}장 · 끌어서 순서 변경 · 붙여넣기 가능 · 5MB가 넘으면 줄여서 올립니다
+      </p>
+    </div>
   );
 }

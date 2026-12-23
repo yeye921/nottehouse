@@ -1,11 +1,10 @@
 "use client";
 
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StateMessage } from "@/components/ui/StateMessage";
 import { ApiError, getAdminProduct, type AdminProductDetail } from "@/lib/api";
-import { AdminProductDelete } from "./AdminProductDelete";
 import { ProductForm } from "./ProductForm";
 
 type State =
@@ -17,7 +16,6 @@ type State =
 /** 주소의 상품을 불러와 수정 화면을 보여줍니다. */
 export function AdminProductEditor() {
   const params = useParams<{ id: string }>();
-  const justCreated = useSearchParams().get("saved") === "1";
   const id = Number(params.id);
   const validId = Number.isInteger(id) && id > 0;
   const [state, setState] = useState<State>({ status: "loading" });
@@ -77,16 +75,6 @@ export function AdminProductEditor() {
     );
   }
 
-  return (
-    <div className="flex flex-col gap-4">
-      {justCreated && (
-        <p role="status" className="rounded-md bg-point-soft px-4 py-3 text-sm text-point-strong">
-          등록했습니다. 판매 상태가 &quot;숨김&quot;이면 고객 화면에 보이지 않습니다.
-        </p>
-      )}
-      {/* 상품이 바뀌면 입력 내용을 새로 채웁니다. */}
-      <ProductForm key={state.product.id} product={state.product} />
-      <AdminProductDelete productId={state.product.id} productName={state.product.name} />
-    </div>
-  );
+  // 상품이 바뀌면 입력 내용을 새로 채웁니다.
+  return <ProductForm key={state.product.id} product={state.product} />;
 }

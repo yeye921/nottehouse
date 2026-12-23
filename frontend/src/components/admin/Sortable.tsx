@@ -92,7 +92,7 @@ export function DragHandle({ handle, label, disabled }: { handle: DragHandleProp
       {...handle}
       aria-label={label}
       disabled={disabled}
-      className="flex h-11 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-mute hover:text-ink active:cursor-grabbing disabled:cursor-not-allowed"
+      className="flex h-9 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-mute hover:text-ink active:cursor-grabbing disabled:cursor-not-allowed"
     >
       <svg aria-hidden viewBox="0 0 16 16" fill="currentColor" className="size-4">
         <circle cx="5.5" cy="3.5" r="1.1" />

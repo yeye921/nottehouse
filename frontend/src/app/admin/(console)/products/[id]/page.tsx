@@ -1,3 +1,4 @@
+import { AdminPage } from "@/components/admin/ui";
 import { Suspense } from "react";
 import { AdminProductEditor } from "@/components/admin/AdminProductEditor";
 
@@ -6,10 +7,10 @@ export const instant = false;
 
 export default function AdminEditProductPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-6">
+    <AdminPage wide>
       <Suspense fallback={null}>
         <AdminProductEditor />
       </Suspense>
-    </main>
+    </AdminPage>
   );
 }
