@@ -1,5 +1,6 @@
 "use client";
 
+import { Package, PanelTop, ReceiptText, Settings, Tags } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -9,11 +10,11 @@ import { adminLogout, getAdminOrders } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 const navItems = [
-  { href: "/admin/orders", label: "주문" },
-  { href: "/admin/products", label: "상품" },
-  { href: "/admin/categories", label: "카테고리" },
-  { href: "/admin/popup", label: "팝업" },
-  { href: "/admin/settings", label: "설정" },
+  { href: "/admin/orders", label: "주문", icon: ReceiptText },
+  { href: "/admin/products", label: "상품", icon: Package },
+  { href: "/admin/categories", label: "카테고리", icon: Tags },
+  { href: "/admin/popup", label: "팝업", icon: PanelTop },
+  { href: "/admin/settings", label: "설정", icon: Settings },
 ];
 
 /** 처리할 주문 수: 결제 완료(발송 준비 전), 취소 요청, 처리 중인 반품·교환 */
@@ -48,11 +49,12 @@ function Nav({ pathname, todo, onNavigate }: { pathname: string; todo: number; o
             onClick={onNavigate}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "flex h-10 items-center justify-between rounded-md px-3 text-sm",
+              "flex h-10 items-center gap-2.5 rounded-md px-3 text-sm",
               current ? "bg-surface font-semibold text-ink" : "text-sub hover:bg-paper hover:text-ink",
             )}
           >
-            {item.label}
+            <item.icon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+            <span className="flex-1">{item.label}</span>
             {item.href === "/admin/orders" && todo > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-point-soft px-1.5 text-xs font-semibold text-point-strong">
                 {todo}

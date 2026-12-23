@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* 관리자 화면 부품(shadcn/ui)의 열림·닫힘 움직임 */
+@import "tw-animate-css";
 
 /*
  * 디자인 기준값. 화면에서는 여기 정의한 값만 씁니다.
@@ -75,6 +77,38 @@
   --container-page: 67.5rem;
   /* 집과 머리말의 최대 폭 */
   --container-wide: 80rem;
+}
+
+/*
+ * 관리자 화면 부품(shadcn/ui, components/shadcn)이 쓰는 색 이름.
+ * 새 색을 만들지 않고 위 기준값에 이름만 하나 더 붙입니다. 고객 화면에서는 쓰지 않습니다.
+ */
+@theme inline {
+  --color-background: var(--color-white);
+  --color-foreground: var(--color-ink);
+  --color-card: var(--color-white);
+  --color-card-foreground: var(--color-ink);
+  --color-popover: var(--color-white);
+  --color-popover-foreground: var(--color-ink);
+  --color-primary: var(--color-ink);
+  --color-primary-foreground: var(--color-white);
+  --color-secondary: var(--color-surface);
+  --color-secondary-foreground: var(--color-ink);
+  --color-muted: var(--color-paper);
+  --color-muted-foreground: var(--color-sub);
+  --color-accent: var(--color-surface);
+  --color-accent-foreground: var(--color-ink);
+  --color-destructive: var(--color-danger);
+  --color-border: var(--color-line);
+  --color-input: var(--color-line);
+  --color-ring: var(--color-mute);
+}
+
+/* shadcn/ui 부품은 테두리 색을 따로 적지 않습니다. 그 부품(data-slot)에만 기본 테두리 색을 줍니다. */
+@layer base {
+  [data-slot] {
+    border-color: var(--color-line);
+  }
 }
 
 /* 옆 메뉴가 열려 본문이 밀린 만큼. 화면에 고정된 부품(작은 머리말, 아래 버튼 줄)이 같이 비켜서는 데 씁니다. */
