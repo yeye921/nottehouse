@@ -241,7 +241,7 @@ export function AdminCategoryManager() {
         {ready && categories.length > 0 && (
           <>
             <div
-              className="flex h-10 items-center gap-2 border-b border-line bg-muted pl-3 pr-3 text-xs font-medium text-muted-foreground sm:pl-4"
+              className="flex h-10 items-center gap-2 border-b border-line bg-surface pl-3 pr-3 text-xs font-medium text-muted-foreground sm:pl-4"
             >
               <span className="w-6 shrink-0" />
               <span className="w-8 shrink-0">순서</span>

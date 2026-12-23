@@ -281,7 +281,7 @@ export function AdminOrderList() {
             {/* 넓은 화면: 표 */}
             <table className="hidden w-full text-sm md:table">
               <thead>
-                <tr className="border-b border-line bg-paper text-left text-xs text-sub">
+                <tr className="border-b border-line bg-surface text-left text-xs text-sub">
                   <th className="py-2.5 pl-4 pr-3 font-medium">주문</th>
                   <th className="px-3 py-2.5 font-medium">주문자</th>
                   <th className="px-3 py-2.5 font-medium">상품</th>
