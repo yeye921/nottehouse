@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { AdminGuard } from "@/components/admin/AdminGuard";
+import { Toaster } from "@/components/ui/Toast";
 
 // 로그인 확인은 브라우저에서 하므로, 그동안 보여줄 자리를 둡니다.
 export default function AdminConsoleLayout({ children }: { children: ReactNode }) {
@@ -12,6 +13,7 @@ export default function AdminConsoleLayout({ children }: { children: ReactNode }
       }
     >
       <AdminGuard>{children}</AdminGuard>
+      <Toaster placement="top" />
     </Suspense>
   );
 }

@@ -1,145 +1,235 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type DragEvent } from "react";
 import { ProductImage } from "@/components/product/ProductImage";
 import { ApiError, uploadImage } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { adminImageUrl } from "@/lib/image";
+import { shrinkImage } from "./shrinkImage";
+import { moveItem, SortableItem, SortableList } from "./Sortable";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 type ImageListEditorProps = {
+  /** 오류가 났을 때 이 칸으로 화면을 옮기는 데 씁니다. */
+  id?: string;
   label: string;
   hint: string;
   paths: string[];
   max: number;
+  /** 첫 번째 사진에 순번 대신 붙일 말 */
+  firstBadge?: string;
   disabled?: boolean;
+  error?: string;
   onChange: (paths: string[]) => void;
 };
 
-const smallButton =
-  "rounded-sm border border-line bg-white px-2 py-1 text-xs text-ink hover:border-ink " +
-  "disabled:cursor-not-allowed disabled:text-mute disabled:hover:border-line";
+/** 올리고 있는 사진. 다 올라가면 paths 로 옮겨집니다. */
+type Pending = { key: string; previewUrl: string };
+
+let nextPendingKey = 0;
+
+/** 한 장을 올리고 경로를 돌려줍니다. 실패하면 화면에 보여줄 문구를 담아 던집니다. */
+async function uploadOne(file: File): Promise<string> {
+  // 서버 한도(5MB)를 넘는 사진은 거절하지 않고 줄여서 올립니다.
+  const ready = file.size > MAX_BYTES ? await shrinkImage(file, MAX_BYTES) : file;
+  if (!ready) throw new Error("사진이 너무 커서 줄이지 못했습니다. 5MB 이하로 줄여서 올려 주세요.");
+  try {
+    return (await uploadImage(ready)).path;
+  } catch (caught) {
+    throw new Error(caught instanceof ApiError ? caught.message : "올리지 못했습니다.");
+  }
+}
+
+const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes("Files");
 
 /** 사진 올리기와 순서 바꾸기 (A-03). 올린 사진은 저장 버튼을 눌러야 상품에 반영됩니다. */
-export function ImageListEditor({ label, hint, paths, max, disabled, onChange }: ImageListEditorProps) {
+export function ImageListEditor({
+  id,
+  label,
+  hint,
+  paths,
+  max,
+  firstBadge,
+  disabled,
+  error,
+  onChange,
+}: ImageListEditorProps) {
   const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const [pending, setPending] = useState<Pending[]>([]);
   const [errors, setErrors] = useState<string[]>([]);
+  const [dropping, setDropping] = useState(false);
 
-  const move = (index: number, offset: number) => {
-    const next = [...paths];
-    const [item] = next.splice(index, 1);
-    next.splice(index + offset, 0, item);
+  // 여러 장을 차례로 올리는 동안에도 가장 최근 목록 뒤에 붙이려고 따로 들고 있습니다.
+  const latestPaths = useRef(paths);
+  useEffect(() => {
+    latestPaths.current = paths;
+  }, [paths]);
+
+  const uploading = pending.length > 0;
+  const full = paths.length + pending.length >= max;
+  const blocked = disabled || uploading || full;
+
+  const commit = (next: string[]) => {
+    latestPaths.current = next;
     onChange(next);
   };
 
   const handleFiles = async (files: File[]) => {
-    const problems: string[] = [];
-    const room = max - paths.length;
+    if (disabled || uploading) return;
+    const room = Math.max(max - paths.length, 0);
+    const rejected = files
+      .slice(0, room)
+      .filter((file) => !ACCEPTED_TYPES.includes(file.type))
+      .map((file) => `${file.name}: JPG, PNG, WebP 사진만 올릴 수 있습니다.`);
     if (files.length > room) {
-      problems.push(`최대 ${max}장까지 올릴 수 있어 ${files.length - Math.max(room, 0)}장은 올리지 않았습니다.`);
+      rejected.unshift(`최대 ${max}장까지 올릴 수 있어 ${files.length - room}장은 올리지 않았습니다.`);
     }
-    const added: string[] = [];
-    setUploading(true);
-    // 서버도 다시 확인하지만, 크기와 형식은 올리기 전에 먼저 알려줍니다.
-    for (const file of files.slice(0, Math.max(room, 0))) {
-      if (!ACCEPTED_TYPES.includes(file.type)) {
-        problems.push(`${file.name}: JPG, PNG, WebP 사진만 올릴 수 있습니다.`);
-        continue;
-      }
-      if (file.size > MAX_BYTES) {
-        problems.push(`${file.name}: 사진은 한 장에 5MB까지 올릴 수 있습니다.`);
-        continue;
-      }
-      try {
-        const { path } = await uploadImage(file);
-        added.push(path);
-      } catch (error) {
-        problems.push(`${file.name}: ${error instanceof ApiError ? error.message : "올리지 못했습니다."}`);
-      }
+    const accepted = files
+      .slice(0, room)
+      .filter((file) => ACCEPTED_TYPES.includes(file.type))
+      .map((file) => {
+        nextPendingKey += 1;
+        return { file, key: `pending-${nextPendingKey}`, previewUrl: URL.createObjectURL(file) };
+      });
+    setErrors(rejected);
+    setPending(accepted.map(({ key, previewUrl }) => ({ key, previewUrl })));
+
+    // 고른 순서대로 붙도록 한 장씩 올립니다.
+    for (const { file, key, previewUrl } of accepted) {
+      const problem = await uploadOne(file).then(
+        (path) => {
+          commit([...latestPaths.current, path]);
+          return null;
+        },
+        (caught: unknown) => `${file.name}: ${caught instanceof Error ? caught.message : "올리지 못했습니다."}`,
+      );
+      URL.revokeObjectURL(previewUrl);
+      setPending((previous) => previous.filter((item) => item.key !== key));
+      if (problem) setErrors((previous) => [...previous, problem]);
     }
-    setUploading(false);
-    setErrors(problems);
-    if (added.length > 0) onChange([...paths, ...added]);
   };
 
+  // 같은 사진을 두 번 넣어도 줄을 구분할 수 있게 몇 번째로 나온 것인지 붙입니다.
+  const seen = new Map<string, number>();
+  const ids = paths.map((path) => {
+    const count = seen.get(path) ?? 0;
+    seen.set(path, count + 1);
+    return `${path}#${count}`;
+  });
+
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset id={id} className="flex scroll-mt-20 flex-col gap-2">
       <legend className="mb-1.5 text-sm text-ink">{label}</legend>
       <p className="text-xs text-sub">{hint}</p>
 
-      {paths.length > 0 && (
-        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          {paths.map((path, index) => (
-            <li key={`${path}-${index}`} className="flex flex-col gap-1.5">
-              <div className="relative aspect-square overflow-hidden rounded-md bg-surface">
-                <ProductImage src={adminImageUrl(path)} alt={`${label} ${index + 1}`} className="h-full w-full" />
-                <span className="absolute left-1.5 top-1.5 rounded-sm bg-ink px-1.5 text-xs text-white">
-                  {index + 1}
+      <div
+        tabIndex={0}
+        aria-label={`${label} 올리는 곳. 사진을 끌어다 놓거나 붙여 넣을 수 있습니다.`}
+        onDragOver={(event) => {
+          if (!hasFiles(event)) return;
+          event.preventDefault();
+          setDropping(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(event) => {
+          if (!hasFiles(event)) return;
+          event.preventDefault();
+          setDropping(false);
+          void handleFiles(Array.from(event.dataTransfer.files));
+        }}
+        onPaste={(event) => {
+          const files = Array.from(event.clipboardData.files);
+          if (files.length === 0) return;
+          event.preventDefault();
+          void handleFiles(files);
+        }}
+        className={cn(
+          "flex flex-col gap-3 rounded-lg border border-dashed p-3 focus:border-point focus:outline-none",
+          dropping ? "border-point bg-point-soft" : error ? "border-danger" : "border-line",
+        )}
+      >
+        {(paths.length > 0 || pending.length > 0) && (
+          <ol className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+            <SortableList ids={ids} layout="grid" onMove={(from, to) => commit(moveItem(paths, from, to))}>
+              {paths.map((path, index) => (
+                <SortableItem key={ids[index]} id={ids[index]} disabled={disabled} className="group relative">
+                  {(handle) => (
+                    <>
+                      <div
+                        {...handle}
+                        aria-label={`${label} ${index + 1}번째. 끌어서 순서를 바꿉니다.`}
+                        className="relative aspect-square cursor-grab touch-none overflow-hidden rounded-lg bg-surface active:cursor-grabbing [&_img]:pointer-events-none"
+                      >
+                        <ProductImage src={adminImageUrl(path)} alt="" className="h-full w-full" />
+                        <span className="absolute left-1.5 top-1.5 rounded-sm bg-ink px-1.5 text-xs text-white">
+                          {index === 0 && firstBadge ? firstBadge : index + 1}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        aria-label={`${index + 1}번째 사진 빼기`}
+                        onClick={() => commit(paths.filter((_, i) => i !== index))}
+                        className="absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-sm bg-white text-ink shadow-sm hover:text-danger disabled:text-mute"
+                      >
+                        <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
+                          <path d="M4 4l8 8M12 4l-8 8" strokeLinecap="round" />
+                        </svg>
+                      </button>
+                    </>
+                  )}
+                </SortableItem>
+              ))}
+            </SortableList>
+            {pending.map((item) => (
+              <li key={item.key} className="relative aspect-square overflow-hidden rounded-lg bg-surface">
+                {/* 아직 서버에 없는 사진이라 브라우저가 들고 있는 파일을 그대로 보여줍니다. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.previewUrl} alt="" className="h-full w-full object-cover opacity-40" />
+                <span role="status" className="absolute inset-0 flex items-center justify-center text-xs text-ink">
+                  올리는 중
                 </span>
-              </div>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  className={smallButton}
-                  disabled={disabled || index === 0}
-                  onClick={() => move(index, -1)}
-                  aria-label={`${index + 1}번째 사진을 앞으로`}
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  className={smallButton}
-                  disabled={disabled || index === paths.length - 1}
-                  onClick={() => move(index, 1)}
-                  aria-label={`${index + 1}번째 사진을 뒤로`}
-                >
-                  →
-                </button>
-                <button
-                  type="button"
-                  className={smallButton}
-                  disabled={disabled}
-                  onClick={() => onChange(paths.filter((_, i) => i !== index))}
-                >
-                  빼기
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
-      )}
+              </li>
+            ))}
+          </ol>
+        )}
 
-      <div>
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="file"
-          accept={ACCEPTED_TYPES.join(",")}
-          multiple
-          className="sr-only"
-          disabled={disabled || uploading || paths.length >= max}
-          onChange={(event) => {
-            const files = Array.from(event.target.files ?? []);
-            event.target.value = "";
-            if (files.length > 0) void handleFiles(files);
-          }}
-        />
-        <label
-          htmlFor={inputId}
-          aria-disabled={disabled || uploading || paths.length >= max}
-          className="inline-flex h-11 cursor-pointer items-center rounded-md border border-line bg-white px-4 text-sm text-ink hover:border-ink aria-disabled:cursor-not-allowed aria-disabled:text-mute aria-disabled:hover:border-line"
-        >
-          {uploading ? "올리고 있습니다" : "사진 올리기"}
-        </label>
-        <span className="ml-3 text-xs text-sub">
-          {paths.length} / {max}장
-        </span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <input
+            id={inputId}
+            type="file"
+            accept={ACCEPTED_TYPES.join(",")}
+            multiple
+            className="sr-only"
+            disabled={blocked}
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = "";
+              if (files.length > 0) void handleFiles(files);
+            }}
+          />
+          <label
+            htmlFor={inputId}
+            aria-disabled={blocked}
+            className="inline-flex h-11 cursor-pointer items-center rounded-md border border-line bg-white px-4 text-sm text-ink hover:border-ink aria-disabled:cursor-not-allowed aria-disabled:text-mute aria-disabled:hover:border-line"
+          >
+            {uploading ? "올리고 있습니다" : "사진 고르기"}
+          </label>
+          <span className="text-xs text-sub">
+            {paths.length} / {max}장 · 여기로 끌어다 놓거나, 이 칸을 누르고 붙여 넣어도 됩니다.
+          </span>
+        </div>
       </div>
 
+      {error && (
+        <p role="alert" className="text-xs text-danger">
+          {error}
+        </p>
+      )}
       {errors.length > 0 && (
         <ul role="alert" className="flex flex-col gap-0.5 text-xs text-danger">
           {errors.map((message) => (

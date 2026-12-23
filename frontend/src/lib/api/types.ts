@@ -226,7 +226,7 @@ export type AdminProductRequest = {
   status: AdminProductStatus;
   madeToOrder: boolean;
   displayOrder: number;
-  /** 카테고리 ID. 여러 개 고를 수 있고 비워도 됩니다 (P-11) */
+  /** 카테고리 ID. 하나 이상, 여러 개 고를 수 있습니다 (P-11) */
   categoryIds: number[];
   mainImages: string[];
   detailImages: string[];

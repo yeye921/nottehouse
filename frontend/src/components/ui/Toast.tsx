@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/cn";
 
 type ToastMessage = { id: number; text: string; action?: { label: string; href: string } };
 
@@ -16,8 +17,11 @@ export function showToast(text: string, action?: ToastMessage["action"]) {
 
 const VISIBLE_MS = 2500;
 
-/** 화면 아래에 잠깐 떴다가 사라지는 알림. 아래 고정 버튼 위에 뜹니다. */
-export function Toaster() {
+/**
+ * 화면 아래에 잠깐 떴다가 사라지는 알림. 아래 고정 버튼 위에 뜹니다.
+ * 관리자 화면처럼 아래에 저장 버튼이 붙어 있는 곳은 placement="top"으로 위에 띄웁니다.
+ */
+export function Toaster({ placement = "bottom" }: { placement?: "bottom" | "top" }) {
   const [message, setMessage] = useState<ToastMessage | null>(null);
 
   useEffect(() => {
@@ -37,7 +41,10 @@ export function Toaster() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed left-(--side-offset) right-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-8"
+      className={cn(
+        "pointer-events-none fixed left-(--side-offset) right-0 z-40 flex justify-center px-4",
+        placement === "top" ? "top-18" : "bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-8",
+      )}
     >
       {message && (
         <div
