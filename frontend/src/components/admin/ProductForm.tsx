@@ -1,8 +1,8 @@
 "use client";
 
+import { Copy, ExternalLink, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { showToast } from "@/components/ui/Toast";
 import {
   ApiError,
@@ -35,6 +35,7 @@ import {
   Segmented,
   StatusBadge,
   Switch,
+  useConfirm,
 } from "./ui";
 
 type FormState = {
@@ -204,6 +205,7 @@ const statusOptions = (Object.keys(statusLabel) as AdminProductStatus[]).map((va
 /** 상품 등록·수정 (A-02, A-03, A-04, A-13, P-09, P-10) */
 export function ProductForm({ product, copyOf }: ProductFormProps) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [saved, setSaved] = useState<AdminProductDetail | null>(product);
   const [initial] = useState<FormState>(() =>
     product ? fromProduct(product) : copyOf ? fromCopy(copyOf) : emptyForm(),
@@ -289,7 +291,13 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
 
   const handleDelete = async () => {
     if (!saved || saving) return;
-    if (!window.confirm(`"${saved.name}" 상품을 삭제할까요?\n삭제하면 되돌릴 수 없습니다. 지난 주문 내역은 남습니다.`)) return;
+    const ok = await confirm({
+      title: `"${saved.name}" 상품을 삭제할까요?`,
+      description: "삭제하면 되돌릴 수 없습니다. 지난 주문 내역은 남습니다.",
+      confirmLabel: "삭제",
+      danger: true,
+    });
+    if (!ok || saving) return;
     setSaving(true);
     try {
       await deleteAdminProduct(saved.id);
@@ -381,15 +389,15 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
             <>
               {savedStatus !== "HIDDEN" && (
                 <AdminLinkButton href={`/products/${saved.id}`} target="_blank" aria-label="고객 화면에서 보기">
-                  <ExternalIcon />
+                  <ExternalLink className="size-3.5" />
                   <span className="hidden sm:inline">고객 화면</span>
                 </AdminLinkButton>
               )}
               <AdminLinkButton href={`/admin/products/new?copy=${saved.id}`} aria-label="복사해서 새로 등록">
-                <CopyIcon />
+                <Copy className="size-3.5" />
                 <span className="hidden sm:inline">복사</span>
               </AdminLinkButton>
-              <MoreMenu items={[{ label: "상품 삭제", danger: true, onSelect: () => void handleDelete() }]} />
+              <MoreMenu items={[{ label: "상품 삭제", icon: <Trash2 />, danger: true, onSelect: () => void handleDelete() }]} />
             </>
           )
         }
@@ -498,7 +506,7 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
               </AdminField>
             </div>
             {!errors.listPrice && form.listPrice !== "" && (
-              <p className={cn("mt-2 text-xs", rate !== null && rate >= 1 ? "text-alert" : "text-sub")}>
+              <p className={cn("mt-2 text-xs", rate !== null && rate >= 1 ? "font-medium text-ink" : "text-sub")}>
                 {rate !== null && rate >= 1
                   ? `${rate}% 할인으로 표시됩니다`
                   : "판매가보다 1% 이상 높아야 할인으로 표시됩니다"}
@@ -580,16 +588,4 @@ export function ProductForm({ product, copyOf }: ProductFormProps) {
       </div>
     </form>
   );
-}
-
-function ExternalIcon() {
-  return (
-    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
-      <path d="M9 2.5h4.5V7M13.5 2.5L7 9M11.5 9.5v3.5h-9v-9H6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function CopyIcon() {
-  return <Icon name="copy" className="size-3.5" />;
 }

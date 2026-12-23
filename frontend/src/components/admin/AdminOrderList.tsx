@@ -1,11 +1,11 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Input } from "@/components/shadcn/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
-import { Icon } from "@/components/ui/Icon";
 import {
   ApiError,
   getAdminOrders,
@@ -218,7 +218,7 @@ export function AdminOrderList() {
               go({ status, returns: returnsOpen, q: search.trim() });
             }}
           >
-            <Icon name="search" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute" />
             <Input
               type="search"
               aria-label="주문번호 검색"

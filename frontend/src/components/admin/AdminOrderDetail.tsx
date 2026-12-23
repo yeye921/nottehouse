@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -16,11 +17,11 @@ import {
 } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatPrice } from "@/lib/format";
-import { Icon } from "@/components/ui/Icon";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
 import { AdminReturnPanel } from "./AdminReturnPanel";
 import { OrderStatusChip } from "./AdminOrderList";
 import { cancelReasonLabel, courierLabel, orderStatusLabel } from "./orderLabels";
-import { AdminCard, AdminField, AdminPageHead, adminButton, adminInput, CopyValueButton, MoreMenu } from "./ui";
+import { AdminCard, AdminField, AdminPageHead, adminButton, adminInput, CopyValueButton, MoreMenu, useConfirm } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -61,7 +62,7 @@ function Progress({ status }: { status: Detail["status"] }) {
               index <= at ? "bg-ink text-white" : "border border-line text-mute",
             )}
           >
-            {index < at || (index === at && status === "SHIPPED") ? <Icon name="check" className="size-3" /> : index + 1}
+            {index < at || (index === at && status === "SHIPPED") ? <Check className="size-3" /> : index + 1}
           </span>
           <span className={cn("whitespace-nowrap", index <= at ? "font-semibold text-ink" : "text-mute")}>
             {orderStatusLabel[step]}
@@ -88,6 +89,7 @@ function formatPhone(digits: string): string {
 /** 관리자 주문 상세 (A-05, A-06, A-07), 반품·교환 처리 (A-14) */
 export function AdminOrderDetail() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
+  const confirm = useConfirm();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [courier, setCourier] = useState<Courier | "">("");
@@ -210,26 +212,32 @@ export function AdminOrderDetail() {
     }
   };
 
-  const handleApproveCancel = () => {
+  const handleApproveCancel = async () => {
     // 서버는 토스에 환불을 요청하지 않습니다. 환불을 먼저 하고 승인하는 순서를 지켜야 합니다. (spec 8. 취소 흐름)
-    if (
-      !window.confirm(
-        "토스 상점관리자에서 이 주문의 환불을 먼저 마쳤나요?\n승인하면 \"주문 취소\"가 되고 되돌릴 수 없습니다.",
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: "환불을 마쳤나요?",
+      description: "토스 상점관리자에서 이 주문의 환불을 먼저 마쳐야 합니다. 승인하면 \"주문 취소\"가 되고 되돌릴 수 없습니다.",
+      confirmLabel: "환불했고, 취소 승인",
+      danger: true,
+    });
+    if (!ok) return;
     void runCancelAction(() => approveCancel(order.orderNumber), "취소를 승인했습니다.");
   };
 
-  const handleRejectCancel = () => {
-    if (!window.confirm("취소 요청을 거절하고 신청 전 상태로 돌릴까요?\n고객 화면에도 원래 상태로 보입니다.")) return;
+  const handleRejectCancel = async () => {
+    const ok = await confirm({
+      title: "취소 요청을 거절할까요?",
+      description: "신청 전 상태로 돌아가고, 고객 화면에도 원래 상태로 보입니다.",
+      confirmLabel: "거절",
+    });
+    if (!ok) return;
     void runCancelAction(() => rejectCancel(order.orderNumber), "취소 요청을 거절했습니다.");
   };
 
-  const handleBack = () => {
+  const handleBack = async () => {
     if (!step.back) return;
-    if (!window.confirm(`"${orderStatusLabel[step.back]}"(으)로 되돌릴까요?`)) return;
+    const ok = await confirm({ title: `"${orderStatusLabel[step.back]}"(으)로 되돌릴까요?`, confirmLabel: "되돌리기" });
+    if (!ok) return;
     void save({ status: step.back }, `${orderStatusLabel[step.back]}(으)로 되돌렸습니다.`);
   };
 
@@ -275,20 +283,18 @@ export function AdminOrderDetail() {
           <form noValidate onSubmit={handleTracking} className="flex flex-col gap-3">
             <div className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_auto] sm:items-end">
               <AdminField label="택배사" htmlFor="order-courier">
-                <select
-                  id="order-courier"
-                  value={courier}
-                  disabled={saving}
-                  onChange={(event) => setCourier(event.target.value as Courier | "")}
-                  className={cn(adminInput, "border-line")}
-                >
-                  <option value="">고르기</option>
-                  {(Object.keys(courierLabel) as Courier[]).map((value) => (
-                    <option key={value} value={value}>
-                      {courierLabel[value]}
-                    </option>
-                  ))}
-                </select>
+                <Select value={courier} disabled={saving} onValueChange={(value) => setCourier(value as Courier)}>
+                  <SelectTrigger id="order-courier" className="w-full bg-white">
+                    <SelectValue placeholder="고르기" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(courierLabel) as Courier[]).map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {courierLabel[value]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </AdminField>
               <AdminField label="송장번호" htmlFor="order-tracking">
                 <input
@@ -340,7 +346,7 @@ export function AdminOrderDetail() {
             <CopyValueButton value={order.orderNumber} label="주문번호" />
             {step.back && (
               <MoreMenu
-                items={[{ label: `${orderStatusLabel[step.back]}(으)로 되돌리기`, onSelect: handleBack }]}
+                items={[{ label: `${orderStatusLabel[step.back]}(으)로 되돌리기`, icon: <Undo2 />, onSelect: () => void handleBack() }]}
               />
             )}
           </>

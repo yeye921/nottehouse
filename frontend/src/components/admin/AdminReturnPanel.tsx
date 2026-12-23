@@ -11,7 +11,7 @@ import {
 } from "@/lib/api";
 import { formatDateTime, formatPrice } from "@/lib/format";
 import { returnReasonLabel, returnStatusLabel, returnTypeLabel } from "./orderLabels";
-import { AdminCard, AdminField, adminButton, adminInput } from "./ui";
+import { AdminCard, AdminField, adminButton, adminInput, useConfirm } from "./ui";
 
 type AdminReturnPanelProps = {
   order: AdminOrderDetail;
@@ -43,6 +43,7 @@ function ReturnCard({
   request: AdminReturn;
   onChange: (order: AdminOrderDetail) => void;
 }) {
+  const confirm = useConfirm();
   const [refundAmount, setRefundAmount] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [mode, setMode] = useState<"idle" | "complete" | "reject">("idle");
@@ -63,7 +64,7 @@ function ReturnCard({
     }
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     if (request.type === "RETURN") {
       const amount = Number(refundAmount.replace(/[^\d]/g, ""));
       if (!refundAmount.trim() || !Number.isInteger(amount)) {
@@ -71,13 +72,21 @@ function ReturnCard({
         return;
       }
       // 서버는 토스에 환불을 요청하지 않습니다. 환불을 먼저 하고 완료하는 순서를 지켜야 합니다. (spec 8-1)
-      if (!window.confirm(`토스 상점관리자에서 ${formatPrice(amount)} 환불을 먼저 마쳤나요?\n완료하면 되돌릴 수 없습니다.`)) {
-        return;
-      }
+      const ok = await confirm({
+        title: `${formatPrice(amount)} 환불을 마쳤나요?`,
+        description: "토스 상점관리자에서 환불을 먼저 마쳐야 합니다. 완료하면 되돌릴 수 없습니다.",
+        confirmLabel: "환불했고, 반품 완료",
+      });
+      if (!ok) return;
       void run(() => completeReturn(orderNumber, request.id, amount));
       return;
     }
-    if (!window.confirm("교환 상품을 보냈나요?\n완료하면 되돌릴 수 없습니다.")) return;
+    const ok = await confirm({
+      title: "교환 상품을 보냈나요?",
+      description: "완료하면 되돌릴 수 없습니다.",
+      confirmLabel: "보냈고, 교환 완료",
+    });
+    if (!ok) return;
     void run(() => completeReturn(orderNumber, request.id));
   };
 

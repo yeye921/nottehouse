@@ -1,7 +1,7 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { site } from "@/config/site";
 import { cn } from "@/lib/cn";
 import { RemoveIcon, rowRemoveButton } from "./OptionListEditor";
@@ -79,7 +79,7 @@ export function InfoNoticeEditor({ id, rows, disabled, showErrors, error, onChan
           <span className="text-base font-semibold text-ink">상품 정보 고시</span>
           <span className={cn("text-xs", empty > 0 ? "text-progress" : "text-sub")}>{summary}</span>
         </span>
-        <Icon name="chevron-down" className={cn("size-4 shrink-0 text-sub transition-transform", open && "rotate-180")} />
+        <ChevronDown className={cn("size-4 shrink-0 text-sub transition-transform", open && "rotate-180")} />
       </button>
 
       {open && (

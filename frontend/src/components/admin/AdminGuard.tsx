@@ -2,10 +2,11 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/Button";
-import { StateMessage } from "@/components/ui/StateMessage";
+import { ServerCrash } from "lucide-react";
+import { Button } from "@/components/shadcn/button";
 import { ApiError, getAdminMe } from "@/lib/api";
 import { AdminShell } from "./AdminShell";
+import { AdminLoading, AdminState } from "./ui";
 
 type State = { status: "loading" } | { status: "ready"; username: string } | { status: "error" };
 
@@ -38,12 +39,13 @@ export function AdminGuard({ children }: { children: ReactNode }) {
 
   if (state.status === "error") {
     return (
-      <StateMessage
-        title="관리자 화면을 불러오지 못했습니다."
+      <AdminState
+        icon={<ServerCrash />}
+        title="관리자 화면을 불러오지 못했습니다"
         description="서버가 켜져 있는지 확인한 뒤 다시 시도해 주세요."
         action={
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((value) => value + 1);
@@ -58,9 +60,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
 
   if (state.status === "loading") {
     return (
-      <p role="status" className="py-20 text-center text-sm text-sub">
-        확인하고 있습니다.
-      </p>
+      <AdminLoading label="확인하고 있습니다" />
     );
   }
 

@@ -1,7 +1,7 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { ApiError, createAdminCategory, getAdminCategories, type AdminCategory } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { adminButton, adminInput } from "./ui";
@@ -113,7 +113,7 @@ export function CategoryPicker({
                       : cn("bg-white text-ink hover:border-ink", error ? "border-danger" : "border-line"),
                   )}
                 >
-                  {selected && <Icon name="check" className="size-3.5" />}
+                  {selected && <Check className="size-3.5" />}
                   {category.name}
                 </button>
               </li>

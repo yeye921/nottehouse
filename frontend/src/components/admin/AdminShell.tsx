@@ -1,10 +1,9 @@
 "use client";
 
-import { Package, PanelTop, ReceiptText, Settings, Tags } from "lucide-react";
+import { Menu, Package, PanelTop, ReceiptText, Settings, Tags, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { site } from "@/config/site";
 import { adminLogout, getAdminOrders } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -132,7 +131,7 @@ export function AdminShell({ username, children }: { username: string; children:
             onClick={() => setOpen(true)}
             className="relative flex size-11 items-center justify-center text-ink"
           >
-            <Icon name="menu" className="size-5" />
+            <Menu className="size-5" />
             {todo > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-todo" />}
           </button>
           <Logo />
@@ -159,7 +158,7 @@ export function AdminShell({ username, children }: { username: string; children:
                 onClick={() => setOpen(false)}
                 className="flex size-11 items-center justify-center text-sub"
               >
-                <Icon name="close" className="size-4" />
+                <X className="size-4" />
               </button>
             </div>
             <Nav pathname={pathname} todo={todo} onNavigate={() => setOpen(false)} />

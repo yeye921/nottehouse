@@ -1,10 +1,12 @@
 "use client";
 
+import { Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ProductImage } from "@/components/product/ProductImage";
-import { Icon } from "@/components/ui/Icon";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/shadcn/select";
+import { Tabs, TabsList, TabsTrigger } from "@/components/shadcn/tabs";
 import {
   ApiError,
   getAdminCategories,
@@ -28,6 +30,8 @@ type StatusFilter = AdminProductStatus | "ALL";
 const statusFilters: StatusFilter[] = ["ALL", "ON_SALE", "SOLD_OUT", "HIDDEN"];
 /** 카테고리 고르기의 "카테고리 없음" */
 const NO_CATEGORY = "none";
+/** 셀렉트 부품은 빈 값을 항목으로 둘 수 없어서, "모든 카테고리"에 따로 이름을 붙입니다. */
+const ALL_CATEGORIES = "all";
 
 const parseStatus = (value: string | null): StatusFilter =>
   statusFilters.includes(value as StatusFilter) ? (value as StatusFilter) : "ALL";
@@ -154,24 +158,18 @@ export function AdminProductList() {
 
       <section className="overflow-hidden rounded-lg border border-line bg-white">
         <div className="flex flex-col gap-3 border-b border-line p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-          <div role="tablist" aria-label="판매 상태" className="-mb-px flex gap-1 overflow-x-auto">
-            {statusFilters.map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={status === value}
-                onClick={() => go({ status: value })}
-                className={cn(
-                  "h-8 shrink-0 rounded-md px-3 text-sm",
-                  status === value ? "bg-surface font-semibold text-ink" : "text-sub hover:text-ink",
-                )}
-              >
-                {value === "ALL" ? "전체" : statusLabel[value]}
-                {state.status === "done" && <span className="ml-1 text-xs text-sub">{countOf(value)}</span>}
-              </button>
-            ))}
-          </div>
+          <Tabs value={status} onValueChange={(value) => go({ status: value as StatusFilter })}>
+            <TabsList aria-label="판매 상태" className="w-full sm:w-fit">
+              {statusFilters.map((value) => (
+                <TabsTrigger key={value} value={value} className="px-3">
+                  {value === "ALL" ? "전체" : statusLabel[value]}
+                  {state.status === "done" && (
+                    <span className="text-xs font-normal tabular-nums text-muted-foreground">{countOf(value)}</span>
+                  )}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <div className="flex gap-2">
             <form
               role="search"
@@ -181,9 +179,7 @@ export function AdminProductList() {
                 go({ q: search.trim() });
               }}
             >
-              <Icon
-                name="search"
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute"
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-mute"
               />
               <input
                 type="search"
@@ -198,22 +194,23 @@ export function AdminProductList() {
                 className={cn(adminInput, "border-line pl-9 [&::-webkit-search-cancel-button]:appearance-none")}
               />
             </form>
-            <div className="w-36 shrink-0 sm:w-40">
-            <select
-              aria-label="카테고리"
-              value={category}
-              onChange={(event) => go({ category: event.target.value })}
-              className={cn(adminInput, "border-line pr-8")}
+            <Select
+              value={category || ALL_CATEGORIES}
+              onValueChange={(value) => go({ category: value === ALL_CATEGORIES ? "" : value })}
             >
-              <option value="">모든 카테고리</option>
-              {categories.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-              <option value={NO_CATEGORY}>카테고리 없음</option>
-            </select>
-            </div>
+              <SelectTrigger aria-label="카테고리" className="w-36 shrink-0 bg-white sm:w-40">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value={ALL_CATEGORIES}>모든 카테고리</SelectItem>
+                {categories.map((item) => (
+                  <SelectItem key={item.id} value={String(item.id)}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+                <SelectItem value={NO_CATEGORY}>카테고리 없음</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

@@ -2,10 +2,12 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { StateMessage } from "@/components/ui/StateMessage";
+import { PackageX, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/shadcn/button";
 import { ApiError, getAdminProduct, type AdminProductDetail } from "@/lib/api";
 import { ProductForm } from "./ProductForm";
+import { AdminLoading, AdminState } from "./ui";
 
 type State =
   | { status: "loading" }
@@ -40,29 +42,34 @@ export function AdminProductEditor() {
 
   if (!validId || state.status === "notFound") {
     return (
-      <StateMessage
-        title="상품을 찾을 수 없습니다."
-        action={<ButtonLink href="/admin/products">상품 목록으로</ButtonLink>}
+      <AdminState
+        icon={<PackageX />}
+        title="상품을 찾을 수 없습니다"
+        description="이미 삭제했거나 주소가 잘못되었습니다."
+        action={
+          <Button asChild variant="outline">
+            <Link href="/admin/products">상품 목록으로</Link>
+          </Button>
+        }
       />
     );
   }
 
   if (state.status === "loading") {
     return (
-      <p role="status" className="py-16 text-center text-sm text-sub">
-        상품을 불러오고 있습니다.
-      </p>
+      <AdminLoading label="상품을 불러오고 있습니다" />
     );
   }
 
   if (state.status === "error") {
     return (
-      <StateMessage
-        title="상품을 불러오지 못했습니다."
+      <AdminState
+        icon={<TriangleAlert />}
+        title="상품을 불러오지 못했습니다"
         description={state.message}
         action={
           <Button
-            variant="secondary"
+            variant="outline"
             onClick={() => {
               setState({ status: "loading" });
               setAttempt((value) => value + 1);

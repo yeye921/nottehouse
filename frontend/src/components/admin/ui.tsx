@@ -1,48 +1,52 @@
 "use client";
 
+import { Check, ChevronLeft, Copy, LoaderCircle, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { cn } from "cn";
 import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
-import { cn } from "@/lib/cn";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/shadcn/alert-dialog";
+import { Button, buttonVariants } from "@/components/shadcn/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/shadcn/dropdown-menu";
+import { Label } from "@/components/shadcn/label";
+import { Switch as ShadcnSwitch } from "@/components/shadcn/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/shadcn/toggle-group";
 
 /*
- * 관리자 화면 공통 부품. 고객 화면보다 촘촘하게(글씨 14px, 칸 높이 38px) 씁니다.
+ * 관리자 화면 공통 부품. shadcn/ui 부품(components/shadcn) 위에 관리자 화면에서 쓰는 모양을 정해 둡니다.
  * 폰에서는 입력칸 글씨를 16px로 둡니다. 그보다 작으면 아이폰이 입력할 때 화면을 확대합니다.
  */
 
+/** 입력칸 모양. 테두리 색(border-line, 오류면 border-danger)은 쓰는 곳에서 붙입니다. */
 export const adminInput =
-  "h-9.5 w-full min-w-0 rounded-md border bg-white px-3 text-base text-ink placeholder:text-mute sm:text-sm " +
-  "focus:border-ink focus:outline-none disabled:bg-surface disabled:text-mute";
+  "h-9 w-full min-w-0 rounded-md border bg-white px-3 text-base text-ink shadow-xs outline-none transition-[color,box-shadow] " +
+  "placeholder:text-mute sm:text-sm focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 " +
+  "disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 /** 표 안의 입력칸. 평소에는 테두리를 숨기고, 올리거나 누를 때만 보입니다. */
 export const adminCellInput =
-  "h-9 w-full min-w-0 rounded-md border bg-transparent px-2 text-base text-ink placeholder:text-mute sm:text-sm " +
-  "hover:border-line focus:border-ink focus:bg-white focus:outline-none disabled:text-mute";
-
-const buttonBase =
-  "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md text-sm whitespace-nowrap " +
-  "disabled:cursor-not-allowed disabled:opacity-50";
+  "h-9 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 text-base text-ink outline-none placeholder:text-mute sm:text-sm " +
+  "hover:border-line focus-visible:border-ring focus-visible:bg-white focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:text-mute";
 
 export const adminButton = {
-  primary: cn(
-    buttonBase,
-    "bg-ink px-4 font-medium text-white hover:bg-ink-soft",
-  ),
-  secondary: cn(
-    buttonBase,
-    "border border-line bg-white px-3.5 text-ink hover:border-ink",
-  ),
-  icon: cn(
-    buttonBase,
-    "w-9 border border-line bg-white text-ink hover:border-ink",
-  ),
-  text: cn(buttonBase, "px-1 font-medium text-ink hover:underline"),
+  primary: buttonVariants(),
+  secondary: buttonVariants({ variant: "outline" }),
+  icon: buttonVariants({ variant: "outline", size: "icon" }),
+  text: buttonVariants({ variant: "link", className: "h-auto px-0 has-[>svg]:px-0" }),
 };
 
 export type StatusTone = "todo" | "progress" | "done" | "alert" | "neutral";
@@ -95,14 +99,14 @@ export function AdminCard({
     <section
       id={id}
       className={cn(
-        "scroll-mt-20 rounded-lg border border-line bg-white p-4 sm:p-5",
+        "scroll-mt-20 rounded-lg border border-line bg-white p-4 shadow-xs sm:p-5",
         className,
       )}
     >
       {(title || aside) && (
         <div className="mb-3.5 flex items-center justify-between gap-3">
           {title && (
-            <h2 className="text-base font-semibold text-ink">{title}</h2>
+            <h2 className="text-sm font-semibold text-ink">{title}</h2>
           )}
           {aside && <div className="text-xs text-sub">{aside}</div>}
         </div>
@@ -131,9 +135,9 @@ export function AdminField({
 }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={htmlFor} className="text-sm text-sub">
+      <Label htmlFor={htmlFor} className="font-normal text-sub">
         {label}
-      </label>
+      </Label>
       {children}
       {error ? (
         <p role="alert" className="text-xs text-danger">
@@ -159,27 +163,7 @@ export function Switch({
   label: string;
   disabled?: boolean;
 }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative inline-flex h-5 w-8.5 shrink-0 items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        checked ? "bg-ink" : "bg-floorline",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute size-4 rounded-full bg-white shadow-sm transition-[left]",
-          checked ? "left-4" : "left-0.5",
-        )}
-      />
-    </button>
-  );
+  return <ShadcnSwitch checked={checked} onCheckedChange={onChange} aria-label={label} disabled={disabled} />;
 }
 
 /** 여러 값 중 하나를 고르는 붙은 버튼 */
@@ -197,30 +181,25 @@ export function Segmented<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <div
-      role="radiogroup"
+    <ToggleGroup
+      type="single"
+      value={value}
+      // 고른 것을 다시 누르면 빈 값이 오는데, 하나는 늘 골라져 있어야 해서 무시합니다.
+      onValueChange={(next) => next && onChange(next as T)}
       aria-label={label}
-      className="grid auto-cols-fr grid-flow-col gap-1 rounded-md border border-line bg-paper p-1"
+      disabled={disabled}
+      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-lg bg-surface p-1"
     >
       {options.map((option) => (
-        <button
+        <ToggleGroupItem
           key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          className={cn(
-            "h-8 rounded-md text-sm disabled:cursor-not-allowed",
-            value === option.value
-              ? "bg-white font-semibold text-ink shadow-sm"
-              : "text-sub hover:text-ink",
-          )}
+          value={option.value}
+          className="h-8 rounded-md text-sm font-medium text-sub hover:bg-transparent hover:text-ink data-[state=on]:bg-white data-[state=on]:text-ink data-[state=on]:shadow-sm"
         >
           {option.label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 
@@ -258,22 +237,19 @@ export function SaveBar({
           {message}
         </p>
         <div className="flex shrink-0 gap-2">
-          <button
+          <Button
             type="button"
+            variant="ghost"
             onClick={onCancel}
             disabled={saving}
-            className="h-9 rounded-md border border-ink-soft px-3.5 text-sm text-white hover:border-white disabled:opacity-50"
+            className="text-white hover:bg-ink-soft hover:text-white"
           >
             {cancelLabel}
-          </button>
+          </Button>
           {/* 폼의 저장(submit) 버튼입니다. 막대는 폼 안에 그려야 합니다. */}
-          <button
-            type="submit"
-            disabled={saving}
-            className="h-9 rounded-md bg-white px-4 text-sm font-semibold text-ink hover:bg-surface disabled:opacity-60"
-          >
+          <Button type="submit" disabled={saving} className="bg-white text-ink hover:bg-surface">
             {saving ? "저장 중" : saveLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </>
@@ -282,12 +258,13 @@ export function SaveBar({
 
 type MenuItem = {
   label: string;
+  icon?: ReactNode;
   onSelect: () => void;
   danger?: boolean;
   disabled?: boolean;
 };
 
-/** ⋯ 버튼을 누르면 펼쳐지는 메뉴 */
+/** ⋯ 버튼을 누르면 펼쳐지는 메뉴. 위험한 항목(danger)은 구분선 아래에 모입니다. */
 export function MoreMenu({
   items,
   label = "더 보기",
@@ -295,78 +272,31 @@ export function MoreMenu({
   items: MenuItem[];
   label?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent | KeyboardEvent) => {
-      if (
-        event instanceof KeyboardEvent
-          ? event.key === "Escape"
-          : !ref.current?.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
+  const safe = items.filter((item) => !item.danger);
+  const danger = items.filter((item) => item.danger);
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
-        className={adminButton.icon}
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 16 16"
-          fill="currentColor"
-          className="size-4"
-        >
-          <circle cx="3.5" cy="8" r="1.2" />
-          <circle cx="8" cy="8" r="1.2" />
-          <circle cx="12.5" cy="8" r="1.2" />
-        </svg>
-      </button>
-      {open && (
-        <div
-          id={menuId}
-          role="menu"
-          className="absolute right-0 top-11 z-20 w-44 rounded-lg border border-line bg-white p-1.5 shadow-lg"
-        >
-          {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              disabled={item.disabled}
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className={cn(
-                "flex h-9 w-full items-center rounded-md px-2.5 text-left text-sm hover:bg-paper disabled:text-mute",
-                item.danger ? "text-danger" : "text-ink",
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="outline" size="icon" aria-label={label}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        {safe.map((item) => (
+          <DropdownMenuItem key={item.label} disabled={item.disabled} onSelect={item.onSelect}>
+            {item.icon}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+        {safe.length > 0 && danger.length > 0 && <DropdownMenuSeparator />}
+        {danger.map((item) => (
+          <DropdownMenuItem key={item.label} variant="destructive" disabled={item.disabled} onSelect={item.onSelect}>
+            {item.icon}
+            {item.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -393,20 +323,7 @@ export function AdminPageHead({
             aria-label={backLabel}
             className="-ml-1.5 flex size-9 shrink-0 items-center justify-center rounded-md text-sub hover:bg-surface hover:text-ink"
           >
-            <svg
-              aria-hidden
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              className="size-4"
-            >
-              <path
-                d="M10 3.5L5.5 8l4.5 4.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <ChevronLeft className="size-5" />
           </Link>
         )}
         <h1 className="truncate text-lg font-semibold text-ink sm:text-xl">
@@ -455,8 +372,10 @@ export function CopyValueButton({ value, label }: { value: string; label: string
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <button
+    <Button
       type="button"
+      variant="outline"
+      size="xs"
       aria-label={`${label} 복사`}
       onClick={() => {
         navigator.clipboard?.writeText(value).then(
@@ -464,23 +383,11 @@ export function CopyValueButton({ value, label }: { value: string; label: string
           () => undefined,
         );
       }}
-      className={cn(
-        "inline-flex h-7 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border bg-white px-2 text-xs",
-        copied ? "border-done text-done" : "border-line text-sub hover:border-ink hover:text-ink",
-      )}
+      className={cn("font-normal", copied ? "border-done text-done hover:text-done" : "text-sub")}
     >
-      <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-3.5">
-        {copied ? (
-          <path d="M3.5 8.5l3 3 6-7" strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <>
-            <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.25" />
-            <path d="M10.5 3.5V3.25A1.25 1.25 0 009.25 2h-6A1.25 1.25 0 002 3.25v6a1.25 1.25 0 001.25 1.25h.25" />
-          </>
-        )}
-      </svg>
+      {copied ? <Check /> : <Copy />}
       {copied ? "복사됨" : "복사"}
-    </button>
+    </Button>
   );
 }
 
@@ -515,5 +422,105 @@ export function PriceInput({
         원
       </span>
     </div>
+  );
+}
+
+type ConfirmOptions = {
+  title: string;
+  description?: ReactNode;
+  confirmLabel?: string;
+  /** 지우기처럼 되돌릴 수 없는 일이면 빨간 버튼으로 */
+  danger?: boolean;
+};
+
+type ConfirmRequest = ConfirmOptions & { resolve: (ok: boolean) => void };
+
+const ConfirmContext = createContext<((options: ConfirmOptions) => Promise<boolean>) | null>(null);
+
+/** 확인 창을 띄우고, 누른 버튼에 따라 true/false 를 돌려줍니다. AdminConfirmProvider 안에서만 씁니다. */
+export function useConfirm() {
+  const confirm = useContext(ConfirmContext);
+  if (!confirm) throw new Error("useConfirm 은 AdminConfirmProvider 안에서만 씁니다.");
+  return confirm;
+}
+
+export function AdminConfirmProvider({ children }: { children: ReactNode }) {
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const [open, setOpen] = useState(false);
+  const resolved = useRef(false);
+
+  const confirm = useCallback(
+    (options: ConfirmOptions) =>
+      new Promise<boolean>((resolve) => {
+        resolved.current = false;
+        setRequest({ ...options, resolve });
+        setOpen(true);
+      }),
+    [],
+  );
+
+  const finish = (ok: boolean) => {
+    if (!resolved.current) {
+      resolved.current = true;
+      request?.resolve(ok);
+    }
+    setOpen(false);
+  };
+
+  return (
+    <ConfirmContext.Provider value={confirm}>
+      {children}
+      <AlertDialog open={open} onOpenChange={(next) => !next && finish(false)}>
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{request?.title}</AlertDialogTitle>
+            {request?.description && (
+              <AlertDialogDescription className="whitespace-pre-line">{request.description}</AlertDialogDescription>
+            )}
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => finish(false)}>취소</AlertDialogCancel>
+            <AlertDialogAction variant={request?.danger ? "destructive" : "default"} onClick={() => finish(true)}>
+              {request?.confirmLabel ?? "확인"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </ConfirmContext.Provider>
+  );
+}
+
+/** 불러오는 중·오류·결과 없음 안내 */
+export function AdminState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon?: ReactNode;
+  title: string;
+  description?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1 px-6 py-14 text-center">
+      {icon && (
+        <span className="mb-2 flex size-10 items-center justify-center rounded-full bg-surface text-sub [&_svg]:size-5">
+          {icon}
+        </span>
+      )}
+      <p className="text-sm font-medium text-ink">{title}</p>
+      {description && <p className="text-sm text-sub">{description}</p>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+export function AdminLoading({ label = "불러오고 있습니다" }: { label?: string }) {
+  return (
+    <p role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-sub">
+      <LoaderCircle aria-hidden className="size-4 animate-spin" />
+      {label}
+    </p>
   );
 }
