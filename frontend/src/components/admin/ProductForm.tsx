@@ -55,13 +55,13 @@ type FormState = {
 };
 
 function emptyForm(): FormState {
-  // 새 상품은 실수로 바로 공개되지 않게 숨김으로 시작합니다.
+  // 새 상품은 등록하면 바로 팔리게 판매 중으로 시작합니다. 사진 없이 임시로 저장하려면 숨김을 고릅니다.
   return {
     name: "",
     price: "",
     listPrice: "",
     description: "",
-    status: "HIDDEN",
+    status: "ON_SALE",
     madeToOrder: false,
     displayOrder: "0",
     categoryIds: [],
