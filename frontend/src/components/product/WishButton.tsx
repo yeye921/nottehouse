@@ -10,8 +10,8 @@ import { toggleWishlist, useWishlistIds } from "@/lib/useWishlist";
 type WishButtonProps = {
   productId: number;
   productName: string;
-  /** card: 상품명 옆의 작은 하트, panel: 장바구니 버튼 옆의 네모 버튼 */
-  variant: "card" | "panel";
+  /** card: 상품명 옆의 작은 하트, overlay: 사진 위 흰 동그라미, panel: 장바구니 버튼 옆의 네모 버튼 */
+  variant: "card" | "overlay" | "panel";
   className?: string;
 };
 
@@ -59,18 +59,25 @@ export function WishButton({
       aria-label={wished ? `${productName} 찜 해제` : `${productName} 찜하기`}
       className={cn(
         "grid shrink-0 place-items-center transition-colors",
-        wished ? "text-ink" : "text-mute hover:text-sub",
-        variant === "card"
-          ? // 하트는 글씨 크기로 작게 두고, 누르는 자리만 손가락 크기로 넓힙니다.
-            "-m-2 size-9 -translate-y-px"
-          : "size-13 rounded-md border border-line bg-white hover:border-mute",
+        variant === "overlay"
+          ? cn(
+              "size-8 rounded-full bg-white/95 shadow-xs md:size-8.5",
+              wished ? "text-point" : "text-ink hover:text-ink-soft",
+            )
+          : wished
+            ? "text-ink"
+            : "text-mute hover:text-sub",
+        variant === "card" &&
+          // 하트는 글씨 크기로 작게 두고, 누르는 자리만 손가락 크기로 넓힙니다.
+          "-m-2 size-9 -translate-y-px",
+        variant === "panel" && "size-13 rounded-md border border-line bg-white hover:border-mute",
         className,
       )}
     >
       <Icon
         name="heart"
         className={cn(
-          variant === "card" ? "size-4.25" : "size-5",
+          variant === "card" ? "size-4.25" : variant === "overlay" ? "size-4 md:size-4.5" : "size-5",
           wished && "fill-current",
         )}
       />

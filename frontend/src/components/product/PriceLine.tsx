@@ -7,8 +7,10 @@ type PriceLineProps = {
   listPrice?: number | null;
   discountRate?: number | null;
   soldOut?: boolean;
-  /** card: 상품 카드, detail: 상품 상세 */
-  size: "card" | "detail";
+  /** card: 첫 화면 상품 카드, list: 전체 상품 목록 카드, detail: 상품 상세 */
+  size: "card" | "list" | "detail";
+  /** 품절을 사진 위에 따로 알릴 때 가격 옆 "품절"을 빼기 */
+  hideSoldOutLabel?: boolean;
   className?: string;
 };
 
@@ -19,6 +21,7 @@ export function PriceLine({
   discountRate,
   soldOut,
   size,
+  hideSoldOutLabel,
   className,
 }: PriceLineProps) {
   const discounted = listPrice != null && discountRate != null;
@@ -26,30 +29,30 @@ export function PriceLine({
     <p
       className={cn(
         "flex flex-wrap items-baseline gap-x-1.5",
-        size === "card" ? "text-sm" : "text-lg",
+        size === "card" ? "text-sm" : size === "list" ? "text-sm md:text-base" : "text-lg",
         className,
       )}
     >
       {discounted && (
         <span
           className={cn(
-            "font-semibold",
+            size === "list" ? "font-bold" : "font-semibold",
             soldOut ? "text-inherit" : "text-point",
           )}
         >
           {discountRate}%
         </span>
       )}
-      <span className={soldOut ? "font-medium" : "font-semibold"}>
+      <span className={soldOut ? "font-medium" : size === "list" ? "font-bold" : "font-semibold"}>
         {formatPrice(price)}
       </span>
       {discounted && (
-        <s className={cn("text-mute", size === "card" ? "text-xs" : "text-sm")}>
+        <s className={cn("text-mute", size === "detail" ? "text-sm" : "text-xs")}>
           <span className="sr-only">정가 </span>
           {formatPrice(listPrice)}
         </s>
       )}
-      {soldOut && <span className="text-xs font-medium text-sub">품절</span>}
+      {soldOut && !hideSoldOutLabel && <span className="text-xs font-medium text-sub">품절</span>}
     </p>
   );
 }
