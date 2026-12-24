@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Icon } from "@/components/ui/Icon";
 import { getPopup, type Popup } from "@/lib/api";
 import { imageUrl } from "@/lib/image";
 
@@ -25,7 +24,8 @@ function hiddenToday(): boolean {
 }
 
 /**
- * 첫 화면 왼쪽 위에 뜨는 팝업 (P-13). 폰에서는 화면을 많이 가려서 띄우지 않고, 서버에 묻지도 않습니다.
+ * 첫 화면 가운데에 뜨는 팝업 (P-13). 뒤를 어둡게 덮고, 바깥을 누르거나 Esc를 누르면 닫힙니다.
+ * 폰에서는 화면을 많이 가려서 띄우지 않고, 서버에 묻지도 않습니다.
  */
 export function HomePopup() {
   const [popup, setPopup] = useState<Popup | null>(null);
@@ -43,6 +43,15 @@ export function HomePopup() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!popup) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPopup(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [popup]);
 
   if (!popup) return null;
 
@@ -62,39 +71,38 @@ export function HomePopup() {
     <img
       src={imageUrl(popup.imageUrl)}
       alt="노뜨하우스 안내"
-      className="block max-h-[calc(100dvh-6rem)] w-full bg-surface object-contain"
+      className="block max-h-[calc(100dvh-10rem)] w-full bg-surface object-contain"
     />
   );
 
   return (
-    <div
-      role="dialog"
-      aria-label="안내 팝업"
-      className="popup-in fixed left-14 top-3 z-40 hidden w-110 overflow-hidden rounded-lg border border-line bg-white shadow-lg md:block"
-    >
-      {popup.linkUrl === null ? (
-        image
-      ) : popup.linkUrl.startsWith("/") ? (
-        <Link href={popup.linkUrl} onClick={close}>
-          {image}
-        </Link>
-      ) : (
-        <a href={popup.linkUrl} target="_blank" rel="noopener noreferrer">
-          {image}
-        </a>
-      )}
-      <div className="flex items-center justify-between bg-ink px-4 text-sm text-white">
-        <button type="button" onClick={hideToday} className="py-2.5 transition-colors hover:text-mute">
-          오늘 하루 열지 않음
-        </button>
-        <button
-          type="button"
-          onClick={close}
-          className="flex items-center gap-1 py-2.5 transition-colors hover:text-mute"
-        >
-          닫기
-          <Icon name="close" className="size-3.5" />
-        </button>
+    <div className="fixed inset-0 z-40 hidden items-center justify-center md:flex">
+      <div aria-hidden onClick={close} className="absolute inset-0 bg-ink/40" />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="안내 팝업"
+        className="popup-in relative w-110 overflow-hidden rounded-lg bg-white shadow-lg"
+      >
+        {popup.linkUrl === null ? (
+          image
+        ) : popup.linkUrl.startsWith("/") ? (
+          <Link href={popup.linkUrl} onClick={close}>
+            {image}
+          </Link>
+        ) : (
+          <a href={popup.linkUrl} target="_blank" rel="noopener noreferrer">
+            {image}
+          </a>
+        )}
+        <div className="flex items-center justify-between border-t border-line px-5 text-sm text-sub">
+          <button type="button" onClick={hideToday} className="py-3.5 transition-colors hover:text-ink">
+            오늘 하루 열지 않음
+          </button>
+          <button type="button" onClick={close} className="py-3.5 transition-colors hover:text-ink">
+            닫기
+          </button>
+        </div>
       </div>
     </div>
   );
