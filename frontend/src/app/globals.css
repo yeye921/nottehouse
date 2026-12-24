@@ -30,7 +30,9 @@
   --color-point: #c4674a; /* 테라코타 */
   --color-point-strong: #a5543b; /* 굴뚝, 눌렀을 때·올렸을 때, 옅은 배경 위 글씨 */
   --color-point-soft: #f8eeea; /* 옅은 강조 배경 */
-  /* 첫 화면 굴뚝 연기 */
+  /* 첫 화면 겨울 장식. 지붕 위 옅은 하늘, 굴뚝 연기 */
+  --color-sky: #dde9f3;
+  --color-sky-soft: #eaf1f6;
   --color-smoke: #d9d9d9;
   /* 첫 화면 눈송이. 옅은 바탕에서도 흰 눈이 보이도록 살짝 그림자를 둡니다. */
   --shadow-snow: 0 0 0 1px rgb(168 168 168 / 0.35), 0 1px 3px rgb(0 0 0 / 0.18);
