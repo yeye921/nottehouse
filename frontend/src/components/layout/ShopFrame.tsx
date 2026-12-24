@@ -59,7 +59,7 @@ export function ShopFrame({ children, floorLinks }: ShopFrameProps) {
         )}
       >
         <div className="-mr-1.5 flex h-12 shrink-0 items-center justify-between md:h-14">
-          <Link href="/" onClick={closeOnNarrow} className="font-display text-xl tracking-tight">
+          <Link href="/" onClick={closeOnNarrow} className="font-display text-xl font-semibold tracking-tight">
             {site.logoText}
           </Link>
           <button

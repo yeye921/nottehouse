@@ -54,7 +54,7 @@ export function Roof({ snow = false }: { snow?: boolean }) {
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
-        className="absolute inset-x-0 top-[52%] -translate-y-1/2 text-center font-display text-[1.25rem] md:top-[47%] leading-none tracking-tight text-white md:text-logo"
+        className="absolute inset-x-0 top-[52%] -translate-y-1/2 text-center font-display font-semibold text-[1.25rem] md:top-[47%] leading-none tracking-tight text-white md:text-logo"
       >
         {/* 로고 자리는 그대로 두고, 짧은 설명만 아래에 덧붙입니다. 폰은 지붕이 좁아 조금 작고 낮게 둡니다. */}
         <span className="relative inline-block">

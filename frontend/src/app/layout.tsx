@@ -8,7 +8,7 @@ import "./globals.css";
 
 // 영문 로고용
 const fredoka = Fredoka({
-  weight: "600",
+  weight: ["500", "600"],
   subsets: ["latin"],
   display: "swap",
   variable: "--font-fredoka",
