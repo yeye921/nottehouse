@@ -167,6 +167,7 @@ export function SignupForm() {
             </div>
             <Button
               variant="secondary"
+              size="field"
               className="shrink-0"
               disabled={submitting || checkingId}
               onClick={handleCheckId}

@@ -3,8 +3,11 @@ import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 type Variant = "primary" | "secondary";
-/** lg: 화면의 주요 동작(주문하기, 장바구니 담기) · md: 기본 · sm: 목록 안의 작은 동작 (docs/design.md) */
-type Size = "sm" | "md" | "lg";
+/**
+ * lg: 화면의 주요 동작(주문하기, 장바구니 담기) · md: 기본 · sm: 목록 안의 작은 동작
+ * field: 입력칸 옆에 나란히 두는 버튼(중복 확인, 주소 검색). 입력칸과 같은 44px입니다. (docs/design.md)
+ */
+type Size = "sm" | "md" | "lg" | "field";
 
 type StyleProps = {
   variant?: Variant;
@@ -26,6 +29,7 @@ const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-note font-medium",
   md: "h-10 px-4 text-sm font-medium",
   lg: "h-11 px-5 text-sm font-semibold",
+  field: "h-11 px-4 text-sm font-medium",
 };
 
 function buttonClass({ variant = "primary", size = "md", fullWidth }: StyleProps) {

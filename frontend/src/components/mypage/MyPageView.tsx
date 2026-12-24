@@ -109,20 +109,16 @@ export function MyPageView() {
   return (
     <div className="flex flex-col">
       <div className="flex flex-col lg:flex-row lg:items-stretch lg:overflow-hidden lg:rounded-lg lg:border lg:border-line">
-        <section className="flex items-center justify-between gap-4 pb-5 lg:w-72 lg:shrink-0 lg:border-r lg:border-line lg:bg-paper lg:px-7 lg:py-6">
+        <section className="flex items-center justify-between gap-4 pb-5 lg:w-72 lg:shrink-0 lg:border-r lg:border-line lg:px-7 lg:py-6">
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="truncate text-lg font-semibold text-ink lg:text-xl">{memberDisplayName(state.me)}님</p>
             <p className="truncate text-xs text-sub">
               {state.me.loginId ?? `${providerLabel[state.me.provider]} 로그인`}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="h-8 shrink-0 rounded-full border border-line bg-white px-3 text-xs text-sub hover:border-mute hover:text-ink"
-          >
+          <Button variant="secondary" size="sm" className="shrink-0" onClick={handleLogout}>
             로그아웃
-          </button>
+          </Button>
         </section>
 
         <dl className="mb-6 grid grid-cols-4 divide-x divide-line rounded-lg border border-line bg-white py-4 lg:mb-0 lg:flex-1 lg:divide-x-0 lg:rounded-none lg:border-0 lg:px-6 lg:py-6">

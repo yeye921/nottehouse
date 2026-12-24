@@ -433,6 +433,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
             <Button
               id="checkout-address-search"
               variant="secondary"
+              size="field"
               className="mt-7 shrink-0"
               disabled={submitting}
               onClick={handleSearchAddress}
@@ -479,7 +480,11 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
           <div className="flex flex-col gap-3 border-t border-line pt-4">
             <Checkbox
               id={fieldId("orderConfirm")}
-              label="주문 내용을 확인했으며 결제에 동의합니다. (필수)"
+              label={
+                <>
+                  주문 내용을 확인했으며 결제에 동의합니다. <span className="whitespace-nowrap">(필수)</span>
+                </>
+              }
               checked={orderConfirm}
               disabled={submitting}
               error={errors.orderConfirm}
