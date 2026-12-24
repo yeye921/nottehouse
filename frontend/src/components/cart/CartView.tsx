@@ -110,19 +110,17 @@ export function CartView() {
     );
 
   return (
-    <div className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-8">
+    <div className="flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-10 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-16">
       <Panel
-        className="pt-0 md:col-span-2"
+        className="pt-0"
         title={
           <>
             담은 상품 <span className="font-normal text-sub">{data.items.length}</span>
           </>
         }
       >
-        {/* 목록 시작은 좁은 화면에서만 진한 선 하나로 잡습니다. 품절 안내는 각 상품 줄에만 둡니다. */}
-        <ul
-          className={cn("divide-y divide-line border-t border-ink md:-my-4 md:border-t-0", refreshing && "opacity-50")}
-        >
+        {/* 제목 아래 진한 선에 첫 상품을 붙여 둡니다. 품절 안내는 각 상품 줄에만 둡니다. */}
+        <ul className={cn("-mt-4 divide-y divide-line border-b border-line", refreshing && "opacity-50")}>
           {data.items.map((item) => (
             <CartItemRow
               key={`${item.productId}-${item.optionId}`}
@@ -138,8 +136,8 @@ export function CartView() {
         <SectionBand />
       </div>
 
-      <div className="flex flex-col md:sticky md:top-20 md:gap-4">
-        <Panel title="결제 예정 금액" aria-label="결제 예정 금액" className={cn(refreshing && "opacity-50")}>
+      <div className="flex flex-col md:sticky md:top-20">
+        <Panel variant="summary" title="결제 예정 금액" aria-label="결제 예정 금액" className={cn(refreshing && "opacity-50")}>
           <dl className="flex flex-col gap-2.5 text-sm">
             <div className="flex justify-between">
               <dt className="text-sub">상품 금액</dt>
@@ -157,8 +155,8 @@ export function CartView() {
             </div>
           </dl>
           <p className="text-xs text-sub">최종 결제 금액은 주문서에서 다시 계산됩니다.</p>
+          <div className="hidden md:block">{orderButton}</div>
         </Panel>
-        <div className="hidden md:block">{orderButton}</div>
       </div>
 
       <FixedBottomBar mobileOnly>{orderButton}</FixedBottomBar>

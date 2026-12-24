@@ -24,10 +24,10 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
   const reason = item.unavailableReason;
 
   return (
-    <li className="flex gap-3 py-5">
+    <li className="flex gap-3 py-5 md:gap-4.5 md:py-6">
       <Link
         href={`/products/${item.productId}`}
-        className="h-25 w-20 shrink-0 overflow-hidden rounded-md bg-surface"
+        className="h-25 w-20 shrink-0 overflow-hidden rounded-md bg-surface md:h-30 md:w-24"
       >
         {item.thumbnailUrl && (
           <ProductImage
@@ -41,7 +41,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className={cn("text-sm", item.available ? "text-ink" : "text-mute")}>{name}</p>
+            <p className={cn("text-sm md:text-base", item.available ? "text-ink" : "text-mute")}>{name}</p>
             {item.optionName && <p className="mt-0.5 text-note text-sub">{item.optionName}</p>}
           </div>
           <button

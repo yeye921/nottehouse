@@ -345,8 +345,8 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
   );
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col md:grid md:grid-cols-3 md:items-start md:gap-8">
-      <div className="flex flex-col md:col-span-2 md:gap-5">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_20rem] md:items-start md:gap-10 lg:grid-cols-[minmax(0,1fr)_23.75rem] lg:gap-16">
+      <div className="flex flex-col md:gap-14">
         <Panel
           className="pt-0"
           title={
@@ -362,7 +362,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
             )
           }
         >
-          <ul className="divide-y divide-line border-t border-ink md:-my-4 md:border-t-0">
+          <ul className="-mt-4 divide-y divide-line border-b border-line">
             {orderItems.map((item) => (
               <li key={`${item.productId}-${item.optionId}`} className="flex gap-3 py-4">
                 <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
@@ -377,22 +377,25 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
                   </p>
                   {item.madeToOrder && <p className="text-xs text-sub">주문 후 제작, 2~3일 내 발송</p>}
                 </div>
-                <p className="shrink-0 text-sm font-semibold text-ink">{formatPrice(item.lineAmount)}</p>
+                <p className="shrink-0 text-sm font-bold text-ink">{formatPrice(item.lineAmount)}</p>
               </li>
             ))}
           </ul>
         </Panel>
 
         <Section title="주문자 정보">
-          <Input label="이름" autoComplete="name" {...inputProps("ordererName")} />
-          <Input
-            label="휴대폰 번호"
-            type="tel"
-            inputMode="numeric"
-            autoComplete="tel"
-            placeholder="01012345678"
-            {...inputProps("ordererPhone")}
-          />
+          {/* 넓은 화면에서는 짧은 칸 두 개를 나란히 둡니다. */}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Input label="이름" autoComplete="name" {...inputProps("ordererName")} />
+            <Input
+              label="휴대폰 번호"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="01012345678"
+              {...inputProps("ordererPhone")}
+            />
+          </div>
           <Input
             label="이메일"
             type="email"
@@ -410,31 +413,33 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
             disabled={submitting}
             onChange={(event) => handleSameAsOrderer(event.target.checked)}
           />
-          <Input
-            label="받는 사람"
-            readOnly={sameAsOrderer}
-            className={sameAsOrderer ? "bg-surface" : undefined}
-            {...inputProps("recipientName")}
-          />
-          <Input
-            label="휴대폰 번호"
-            type="tel"
-            inputMode="numeric"
-            placeholder="01012345678"
-            readOnly={sameAsOrderer}
-            className={sameAsOrderer ? "bg-surface" : undefined}
-            {...inputProps("recipientPhone")}
-          />
+          <div className="grid gap-4 md:grid-cols-2">
+            <Input
+              label="받는 사람"
+              readOnly={sameAsOrderer}
+              className={sameAsOrderer ? "bg-surface" : undefined}
+              {...inputProps("recipientName")}
+            />
+            <Input
+              label="휴대폰 번호"
+              type="tel"
+              inputMode="numeric"
+              placeholder="01012345678"
+              readOnly={sameAsOrderer}
+              className={sameAsOrderer ? "bg-surface" : undefined}
+              {...inputProps("recipientPhone")}
+            />
+          </div>
           <div className="flex items-start gap-2">
-            <div className="flex-1">
+            <div className="flex-1 md:max-w-60">
               <Input label="우편번호" readOnly placeholder="주소 검색을 눌러 주세요" {...inputProps("postalCode")} />
             </div>
-            {/* 입력칸의 이름표 높이만큼 내려 버튼을 입력칸과 나란히 둡니다. */}
+            {/* 입력칸의 이름표 높이(20px)와 그 아래 간격(6px)만큼 내려 버튼을 입력칸과 나란히 둡니다. */}
             <Button
               id="checkout-address-search"
               variant="secondary"
               size="field"
-              className="mt-7 shrink-0"
+              className="mt-6.5 shrink-0"
               disabled={submitting}
               onClick={handleSearchAddress}
             >
@@ -460,8 +465,8 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
         <SectionBand />
       </div>
       {/* 넓은 화면에서는 고정 머리말(높이 56px) 아래에 붙어 따라오고, 화면보다 길면 이 칸 안에서 스크롤됩니다. */}
-      <div className="flex flex-col md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:gap-4 md:overflow-y-auto">
-        <Panel title="결제 금액" aria-label="결제 금액">
+      <div className="flex flex-col md:sticky md:top-20 md:max-h-[calc(100dvh-6rem)] md:overflow-y-auto">
+        <Panel variant="summary" title="결제 금액" aria-label="결제 금액">
           <dl className="flex flex-col gap-2.5 text-sm">
             <div className="flex justify-between">
               <dt className="text-sub">상품 금액</dt>
@@ -473,7 +478,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
             </div>
             <div className="mt-1.5 flex items-baseline justify-between border-t border-line pt-4">
               <dt className="font-semibold text-ink">총 결제 금액</dt>
-              <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
+              <dd className="text-lead font-bold text-ink">{formatPrice(data.totalAmount)}</dd>
             </div>
           </dl>
 
@@ -518,8 +523,8 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
               {formError}
             </p>
           )}
+          <div className="hidden md:block">{submitButton}</div>
         </Panel>
-        <div className="hidden md:block">{submitButton}</div>
       </div>
 
       <FixedBottomBar mobileOnly>{submitButton}</FixedBottomBar>

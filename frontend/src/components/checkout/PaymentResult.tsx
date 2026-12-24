@@ -163,7 +163,7 @@ export function PaymentResult() {
           )}
           <div className="mt-1.5 flex items-baseline justify-between gap-4 border-t border-line pt-4">
             <dt className="font-semibold text-ink">총 결제 금액</dt>
-            <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
+            <dd className="text-lead font-bold text-ink">{formatPrice(data.totalAmount)}</dd>
           </div>
         </dl>
         {!isMember && (

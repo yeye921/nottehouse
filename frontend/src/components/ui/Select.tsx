@@ -15,7 +15,7 @@ export function Select({ label, error, id, className, children, ...props }: Sele
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-note font-medium text-ink">
+      <label htmlFor={selectId} className="text-note font-medium leading-5 text-ink">
         {label}
       </label>
       <div className="relative">

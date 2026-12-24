@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   title: `전체 상품 | ${site.brandName}`,
 };
 
-// 첫 화면의 층과 달리 칸 사이 선 없이 간격으로만 나눕니다.
-const gridClass = "grid grid-cols-2 gap-x-2.5 gap-y-8 md:grid-cols-3 md:gap-x-5 md:gap-y-12 lg:grid-cols-4";
+// 첫 화면의 층과 달리 칸 사이 선 없이 간격으로만 나눕니다. 상품이 많지 않아 넓은 화면도 3칸으로 사진을 크게 둡니다.
+const gridClass = "grid grid-cols-2 gap-x-2.5 gap-y-8 md:grid-cols-3 md:gap-x-6 md:gap-y-14";
 // 흰 벽 안의 좌우 여백. 제목·탭·목록이 같은 선에서 시작합니다.
 const padX = "px-4 md:px-8 lg:px-12";
 
@@ -52,7 +52,6 @@ async function ProductList({ searchParams }: { searchParams: SearchParams }) {
         <Head crumb="검색 결과">
           <span className="min-w-0 break-all">‘{q}’</span> 검색 결과
         </Head>
-        <CountBar count={products.length} />
         {products.length === 0 ? (
           <StateMessage
             icon="search"
@@ -71,7 +70,7 @@ async function ProductList({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  // 탭 옆 개수를 세려고 전체 목록도 함께 받습니다. 카테고리를 골랐을 때만 따로 한 번 더 부릅니다.
+  // 상품이 없는 카테고리 칩을 숨기려고 전체 목록도 함께 받습니다. 카테고리를 골랐을 때만 따로 한 번 더 부릅니다.
   const [{ products: all }, { categories }, filtered] = await Promise.all([
     getProducts({}),
     getCategories(),
@@ -79,16 +78,12 @@ async function ProductList({ searchParams }: { searchParams: SearchParams }) {
   ]);
   const products = filtered?.products ?? all;
   const category = categories.find((item) => item.id === categoryId);
-  const counts = new Map<number, number>();
-  for (const product of all) {
-    for (const id of product.categoryIds) counts.set(id, (counts.get(id) ?? 0) + 1);
-  }
+  const filled = new Set(all.flatMap((product) => product.categoryIds));
 
   return (
     <>
       <Head crumb={category?.name}>{category?.name ?? "전체 상품"}</Head>
-      <CategoryTabs categories={categories} current={category?.id} total={all.length} counts={counts} />
-      {!(categoryId && !category) && <CountBar count={products.length} />}
+      <CategoryTabs categories={categories} current={category?.id} filled={filled} />
       {categoryId && !category ? (
         <StateMessage title="카테고리를 찾을 수 없습니다." />
       ) : products.length === 0 ? (
@@ -142,34 +137,25 @@ function Head({ crumb, children }: { crumb?: string; children: React.ReactNode }
   );
 }
 
-function CountBar({ count }: { count: number }) {
-  return (
-    <div className={cn(padX, "mt-5 md:mt-9")}>
-      <p className="border-b border-line pb-3 text-xs text-sub md:text-sm">
-        총 <span className="font-semibold text-ink">{count}</span>개
-      </p>
-    </div>
-  );
-}
-
-/** 카테고리 칩. 폭이 모자라면 옆으로 밀어 봅니다. */
+/**
+ * 카테고리 칩. 폭이 모자라면 옆으로 밀어 봅니다.
+ * 상품이 적어 보이지 않게 개수는 적지 않고, 상품이 없는 카테고리는 지금 보고 있을 때만 보여 줍니다.
+ */
 function CategoryTabs({
   categories,
   current,
-  total,
-  counts,
+  filled,
 }: {
   categories: Category[];
   current?: number;
-  total: number;
-  counts: Map<number, number>;
+  filled: Set<number>;
 }) {
-  if (categories.length === 0) return null;
-  const tabs = [{ href: "/products", name: "전체", count: total, active: current === undefined }].concat(
-    categories.map((category) => ({
+  const shown = categories.filter((category) => filled.has(category.id) || category.id === current);
+  if (shown.length === 0) return null;
+  const tabs = [{ href: "/products", name: "전체", active: current === undefined }].concat(
+    shown.map((category) => ({
       href: categoryHref(category.id),
       name: category.name,
-      count: counts.get(category.id) ?? 0,
       active: category.id === current,
     })),
   );
@@ -182,16 +168,13 @@ function CategoryTabs({
               href={tab.href}
               aria-current={tab.active ? "page" : undefined}
               className={cn(
-                "flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors md:px-4",
+                "flex h-9 items-center rounded-full border px-3.5 text-sm transition-colors md:px-4",
                 tab.active
                   ? "border-ink bg-ink font-semibold text-white"
                   : "border-control bg-white text-ink-soft hover:border-mute",
               )}
             >
               {tab.name}
-              <span className={cn("text-xs font-normal", tab.active ? "text-white/60" : "text-mute")}>
-                {tab.count}
-              </span>
             </Link>
           </li>
         ))}
@@ -202,7 +185,7 @@ function CategoryTabs({
 
 function Grid({ products }: { products: ProductSummary[] }) {
   return (
-    <ul className={cn(gridClass, padX, "pt-5 md:pt-7")}>
+    <ul className={cn(gridClass, padX, "pt-6 md:pt-10")}>
       {products.map((product) => (
         <li key={product.id}>
           <ProductGridCard
@@ -229,8 +212,8 @@ function ProductsSkeleton() {
         <div className="h-8 w-36 animate-pulse rounded-sm bg-surface" />
         <div className="mt-4 h-9 w-64 animate-pulse rounded-full bg-surface md:mt-6" />
       </div>
-      <ul aria-hidden className={cn(gridClass, padX, "pt-14 md:pt-20")}>
-        {Array.from({ length: 4 }, (_, index) => (
+      <ul aria-hidden className={cn(gridClass, padX, "pt-6 md:pt-10")}>
+        {Array.from({ length: 6 }, (_, index) => (
           <li key={index} className="flex animate-pulse flex-col gap-3">
             <div className="aspect-4/5 rounded-md bg-surface" />
             <div className="h-4 w-2/3 bg-surface" />

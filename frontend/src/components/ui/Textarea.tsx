@@ -18,7 +18,7 @@ export function Textarea({ label, error, hint, id, className, ...props }: Textar
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={textareaId} className="text-note font-medium text-ink">
+      <label htmlFor={textareaId} className="text-note font-medium leading-5 text-ink">
         {label}
       </label>
       <textarea

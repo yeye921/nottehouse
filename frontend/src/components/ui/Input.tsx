@@ -17,7 +17,7 @@ export function Input({ label, error, hint, id, className, ...props }: InputProp
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-note font-medium text-ink">
+      <label htmlFor={inputId} className="text-note font-medium leading-5 text-ink">
         {label}
       </label>
       <input
