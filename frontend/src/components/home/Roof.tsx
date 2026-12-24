@@ -12,11 +12,21 @@ const CLOUD =
  * 양 끝은 뾰족하게 모으지 않고 세로로 잘라 두께를 주고, 그 높이만큼 아래에 진한 띠를 둡니다.
  * 폭은 바깥벽과 같게 두어(좌우 5%) 처마가 벽 밖으로 나오지 않습니다.
  * 화면 폭에 맞춰 늘어나도 선 굵기는 그대로입니다(non-scaling-stroke).
- * snow 를 켜면 지붕과 굴뚝 덮개에 눈이 쌓입니다.
+ * snow 를 켜면 지붕에 눈이 쌓입니다.
  */
 export function Roof({ snow = false }: { snow?: boolean }) {
   return (
     <div data-roof className="relative mx-[5%] mt-4 h-19 md:mt-6 md:h-26">
+      {/* 굴뚝. 지붕 그림은 폭에 맞춰 가로로 늘어나 둥근 모서리가 찌그러지므로, 그림 밖에 따로 그립니다.
+          지붕보다 먼저 두어 몸통 아래쪽이 지붕 뒤로 들어가고, 선 굵기는 지붕 선과 같은 1.5px입니다. */}
+      <span
+        aria-hidden
+        className="absolute top-[25%] left-[73%] h-[40%] w-[5%] rounded-md border-[1.5px] border-ink bg-point-strong"
+      />
+      <span
+        aria-hidden
+        className="absolute top-[16%] left-[72.3%] h-[11%] w-[6.4%] rounded-full border-[1.5px] border-ink bg-point"
+      />
       <svg
         aria-hidden
         viewBox="0 0 1000 150"
@@ -25,24 +35,6 @@ export function Roof({ snow = false }: { snow?: boolean }) {
         strokeWidth="1.5"
         strokeLinejoin="round"
       >
-        {/* 굴뚝은 지붕보다 먼저 그려 아래쪽이 지붕 뒤로 들어갑니다. */}
-        <rect
-          x="730"
-          y="38"
-          width="50"
-          height="60"
-          vectorEffect="non-scaling-stroke"
-          className="fill-point-strong"
-        />
-        <rect
-          x="723"
-          y="26"
-          width="64"
-          height="14"
-          rx="2"
-          vectorEffect="non-scaling-stroke"
-          className="fill-point"
-        />
         <polygon
           points="0,149 0,136 500,4 1000,136 1000,149"
           vectorEffect="non-scaling-stroke"
@@ -119,7 +111,7 @@ function ChimneySmoke() {
 const roofY = (x: number) => 136 - ((x <= 500 ? x : 1000 - x) * 132) / 500;
 
 /**
- * 지붕에 쌓인 눈. 지붕 선을 따라가다 아래쪽 가장자리는 물결 모양으로 처집니다. 굴뚝 덮개에도 얹습니다.
+ * 지붕에 쌓인 눈. 지붕 선을 따라가다 아래쪽 가장자리는 물결 모양으로 처집니다.
  * 눈 윗변에 선을 또 그리면 지붕 선과 거의 겹쳐 계단처럼 깨져 보이므로, 눈은 면만 칠하고
  * 물결 가장자리에만 선을 그은 뒤 지붕 선을 맨 위에 한 번 더 긋습니다.
  */
@@ -139,15 +131,6 @@ function RoofSnow() {
       <path d={`M${ridge.replaceAll(" ", " L")}${wave} Z`} className="fill-white" stroke="none" />
       <path d={`M${end},${roofY(end)}${wave}`} vectorEffect="non-scaling-stroke" fill="none" />
       <polyline points={ridge} vectorEffect="non-scaling-stroke" fill="none" />
-      <rect
-        x="721"
-        y="19"
-        width="68"
-        height="8"
-        rx="4"
-        vectorEffect="non-scaling-stroke"
-        className="fill-white"
-      />
     </>
   );
 }
