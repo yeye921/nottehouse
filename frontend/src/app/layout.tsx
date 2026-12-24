@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces } from "next/font/google";
+import { Fredoka } from "next/font/google";
 import { connection } from "next/server";
 import { headers } from "next/headers";
 import { Suspense } from "react";
@@ -7,11 +7,11 @@ import { site } from "@/config/site";
 import "./globals.css";
 
 // 영문 로고용
-const fraunces = Fraunces({
-  weight: "500",
+const fredoka = Fredoka({
+  weight: "600",
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-fraunces",
+  variable: "--font-fredoka",
 });
 
 /**
@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={fraunces.variable}>
+    <html lang="ko" className={fredoka.variable}>
       <head>
         {/* 메타데이터는 요청마다 만들어 본문 뒤에 붙으므로, 탭 아이콘은 처음 받는 head 에 바로 둡니다. */}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
