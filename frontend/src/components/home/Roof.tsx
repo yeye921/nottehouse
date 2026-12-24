@@ -8,7 +8,7 @@ const CLOUD =
   "M24,54 a17,17 0 0 1 1,-34 a23,23 0 0 1 43,-6 a18,18 0 0 1 30,15 a12.5,12.5 0 0 1 -2,25 z";
 
 /**
- * 첫 화면의 지붕. 색으로 채운 삼각형에 가는 먹선을 두르고 로고를 흰색으로 올립니다.
+ * 첫 화면의 지붕. 색으로 채운 삼각형에 1px 옅은 차콜 선을 두르고 로고를 흰색으로 올립니다.
  * 양 끝은 뾰족하게 모으지 않고 세로로 잘라 두께를 주고, 그 높이만큼 아래에 진한 띠를 둡니다.
  * 폭은 바깥벽과 같게 두어(좌우 5%) 처마가 벽 밖으로 나오지 않습니다.
  * 화면 폭에 맞춰 늘어나도 선 굵기는 그대로입니다(non-scaling-stroke).
@@ -18,21 +18,21 @@ export function Roof({ snow = false }: { snow?: boolean }) {
   return (
     <div data-roof className="relative mx-[5%] mt-4 h-19 md:mt-6 md:h-26">
       {/* 굴뚝. 지붕 그림은 폭에 맞춰 가로로 늘어나 둥근 모서리가 찌그러지므로, 그림 밖에 따로 그립니다.
-          지붕보다 먼저 두어 몸통 아래쪽이 지붕 뒤로 들어가고, 선 굵기는 지붕 선과 같은 1.5px입니다. */}
+          지붕보다 먼저 두어 몸통 아래쪽이 지붕 뒤로 들어가고, 선은 지붕 선과 같은 1px 옅은 차콜입니다. */}
       <span
         aria-hidden
-        className="absolute top-[25%] left-[73%] h-[40%] w-[5%] rounded-md border-[1.5px] border-ink bg-point-strong"
+        className="absolute top-[25%] left-[73%] h-[40%] w-[5%] rounded-md border border-ink/55 bg-point-strong"
       />
       <span
         aria-hidden
-        className="absolute top-[16%] left-[72.3%] h-[11%] w-[6.4%] rounded-full border-[1.5px] border-ink bg-point"
+        className="absolute top-[16%] left-[72.3%] h-[11%] w-[6.4%] rounded-full border border-ink/55 bg-point"
       />
       <svg
         aria-hidden
         viewBox="0 0 1000 150"
         preserveAspectRatio="none"
-        className="absolute inset-0 h-full w-full overflow-visible stroke-ink"
-        strokeWidth="1.5"
+        className="absolute inset-0 h-full w-full overflow-visible stroke-ink/55"
+        strokeWidth="1"
         strokeLinejoin="round"
       >
         <polygon
