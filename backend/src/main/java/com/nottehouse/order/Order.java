@@ -10,6 +10,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import com.nottehouse.coupon.CouponService;
+import com.nottehouse.coupon.CouponType;
+
 /**
  * 주문. 상태는 이 객체에서 바꾸지 않고 OrderRepository.changeStatus 로만 바꿉니다.
  * "지금 이 상태일 때만 바꾼다"는 조건을 DB에서 한 번에 확인해야 중복 승인을 막을 수 있기 때문입니다. (PAY-03)
@@ -44,6 +47,12 @@ public class Order {
 	private int shippingFee;
 	private int totalAmount;
 
+	/** 쓴 쿠폰. 회원이 탈퇴하면 쿠폰이 지워져 null 이 되고, 이름과 종류는 기록으로 남습니다. */
+	private Long memberCouponId;
+	private String couponName;
+	@Enumerated(EnumType.STRING)
+	private CouponType couponType;
+
 	@Enumerated(EnumType.STRING)
 	private OrderStatus status;
 
@@ -67,7 +76,7 @@ public class Order {
 
 	/** "결제 대기" 주문을 만듭니다. 금액은 서버가 DB 가격으로 계산한 값만 받습니다. */
 	public Order(String orderNumber, String idempotencyKey, Long memberId, Orderer orderer, Shipping shipping,
-			String orderName, boolean madeToOrder, int itemsAmount, int shippingFee) {
+			String orderName, boolean madeToOrder, int itemsAmount, int shippingFee, CouponService.Applied coupon) {
 		OffsetDateTime now = OffsetDateTime.now();
 		this.orderNumber = orderNumber;
 		this.idempotencyKey = idempotencyKey;
@@ -84,7 +93,12 @@ public class Order {
 		this.orderName = orderName;
 		this.madeToOrder = madeToOrder;
 		this.itemsAmount = itemsAmount;
-		this.couponDiscount = 0;
+		if (coupon != null) {
+			this.memberCouponId = coupon.memberCouponId();
+			this.couponName = coupon.name();
+			this.couponType = coupon.type();
+			this.couponDiscount = coupon.discount();
+		}
 		this.shippingFee = shippingFee;
 		// 결제 금액 = 상품 금액 − 쿠폰 할인 + 배송비 (O-07)
 		this.totalAmount = itemsAmount - couponDiscount + shippingFee;
@@ -126,6 +140,18 @@ public class Order {
 
 	public int getCouponDiscount() {
 		return couponDiscount;
+	}
+
+	public Long getMemberCouponId() {
+		return memberCouponId;
+	}
+
+	public String getCouponName() {
+		return couponName;
+	}
+
+	public CouponType getCouponType() {
+		return couponType;
 	}
 
 	public int getShippingFee() {

@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.nottehouse.common.error.ApiException;
+import com.nottehouse.coupon.CouponService;
 import com.nottehouse.order.Order;
 import com.nottehouse.order.OrderRepository;
 import com.nottehouse.order.OrderService;
@@ -43,10 +44,12 @@ public class PaymentService {
 	private final PaymentRecorder recorder;
 	private final TossPaymentsClient toss;
 	private final Duration resolveAfter;
+	private final CouponService coupons;
 
 	public PaymentService(OrderRepository orders, PaymentRepository payments, OrderService orderService,
 			PaymentRecorder recorder, TossPaymentsClient toss,
-			@Value("${nottehouse.payment.resolve-after}") Duration resolveAfter) {
+			@Value("${nottehouse.payment.resolve-after}") Duration resolveAfter, CouponService coupons) {
+		this.coupons = coupons;
 		this.orders = orders;
 		this.payments = payments;
 		this.orderService = orderService;
@@ -83,10 +86,23 @@ public class PaymentService {
 					"결제하는 사이에 품절된 상품이 있어 결제를 진행하지 않았습니다. 장바구니를 확인해 주세요.");
 		}
 
+		// 쿠폰이 그 사이 기간이 지나거나 중지됐는지, 탈퇴로 지워졌는지 다시 확인합니다. (PAY-06)
+		if (order.getCouponName() != null && (order.getMemberCouponId() == null || !coupons.stillUsable(
+				order.getMemberCouponId(), order.getItemsAmount(), order.getShippingFee()))) {
+			recorder.failBeforeRequest(order.getId());
+			throw couponNotUsable();
+		}
+
 		// "결제 대기"일 때만 "확인 중"으로 바꿉니다. 동시에 온 요청 중 하나만 여기를 통과합니다. (PAY-03)
+		// 쿠폰 사용 처리도 여기서 함께 해, 같은 쿠폰을 쓴 다른 주문과 동시에 와도 하나만 승인됩니다.
 		boolean started;
 		try {
-			started = recorder.begin(order.getId(), request.paymentKey(), order.getTotalAmount());
+			started = recorder.begin(order.getId(), request.paymentKey(), order.getTotalAmount(),
+					order.getMemberCouponId());
+		}
+		catch (PaymentRecorder.CouponAlreadyUsed e) {
+			recorder.failBeforeRequest(order.getId());
+			throw couponNotUsable();
 		}
 		catch (DataIntegrityViolationException e) {
 			// 다른 주문에 이미 쓰인 결제 키입니다.
@@ -212,6 +228,10 @@ public class PaymentService {
 
 	private static ApiException notPayable() {
 		return new ApiException(HttpStatus.CONFLICT, "ORDER_NOT_PAYABLE", "결제할 수 없는 주문입니다. 주문서에서 다시 진행해 주세요.");
+	}
+
+	private static ApiException couponNotUsable() {
+		return new ApiException(HttpStatus.CONFLICT, "COUPON_NOT_USABLE", "쓸 수 없는 쿠폰이 있어 결제를 진행하지 않았습니다. 주문서에서 다시 진행해 주세요.");
 	}
 
 	private static ApiException paymentFailed(String message) {

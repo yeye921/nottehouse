@@ -13,6 +13,9 @@ public final class TestProducts {
 		jdbc.update("delete from return_photo");
 		jdbc.update("delete from return_request_item");
 		jdbc.update("delete from return_request");
+		// 받은 쿠폰이 쓴 주문을 가리키므로 주문보다 먼저 지웁니다.
+		jdbc.update("delete from member_coupon");
+		jdbc.update("delete from coupon");
 		jdbc.update("delete from payment");
 		jdbc.update("delete from order_item");
 		jdbc.update("delete from orders");

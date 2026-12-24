@@ -101,6 +101,9 @@ final class RateLimitFilter extends OncePerRequestFilter {
 		if (uri.equals("/api/admin/login")) {
 			return "admin-login";
 		}
+		if (uri.equals("/api/coupons/register")) {
+			return "coupon-register";
+		}
 		if (CANCEL_REQUEST.matcher(uri).matches()) {
 			return "cancel-request";
 		}
