@@ -58,9 +58,11 @@ export function LoginForm() {
           {socialError}
         </p>
       )}
-      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2 md:gap-2.5">
         <Input
           label="아이디"
+          hideLabel
+          large
           autoComplete="username"
           autoCapitalize="none"
           value={loginId}
@@ -69,6 +71,8 @@ export function LoginForm() {
         />
         <Input
           label="비밀번호"
+          hideLabel
+          large
           type="password"
           autoComplete="current-password"
           value={password}
@@ -80,25 +84,25 @@ export function LoginForm() {
             {error}
           </p>
         )}
-        <div className="relative">
-          <Button type="submit" size="lg" fullWidth disabled={submitting}>
+        <div className="relative mt-2">
+          <Button type="submit" size="lg" fullWidth disabled={submitting} className="md:h-12">
             {submitting ? "로그인하고 있습니다" : "로그인"}
           </Button>
           {lastWasId && <RecentBadge />}
         </div>
       </form>
-      <div className="-mt-2 flex items-center justify-center gap-3 text-sm text-sub">
+      <div className="-mt-1 flex items-center justify-center gap-3 text-note text-sub md:mt-0 md:gap-4 md:text-sm">
         <Link href="/id/forgot" className="hover:text-ink">
           아이디 찾기
         </Link>
         <span aria-hidden className="h-3 w-px bg-line" />
-        <Link href={signupHref} className="text-point underline underline-offset-2">
+        <Link href={signupHref} className="font-medium text-ink hover:text-ink-soft">
           회원가입
         </Link>
       </div>
       {/* 쇼핑몰들처럼 아이디 로그인 아래에 간편 로그인을 둡니다. */}
-      <div className="flex flex-col gap-4 pt-2">
-        <div className="flex items-center gap-3 text-xs text-sub">
+      <div className="flex flex-col gap-4 pt-4 md:gap-5 md:pt-6">
+        <div className="flex items-center gap-3 text-xs text-sub md:text-note">
           <span className="h-px flex-1 bg-line" />
           SNS 계정으로 간편 로그인
           <span className="h-px flex-1 bg-line" />

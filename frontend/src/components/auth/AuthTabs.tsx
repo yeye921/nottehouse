@@ -22,7 +22,7 @@ export function AuthTabs({ active }: { active: AuthTab }) {
   return (
     <nav
       aria-label="로그인 방법"
-      className="mb-8 grid grid-cols-2 border-b border-line"
+      className="mb-6 grid grid-cols-2 border-b border-line md:mb-8"
     >
       {tabs.map((tab) => {
         const selected = tab.key === active;
@@ -33,7 +33,7 @@ export function AuthTabs({ active }: { active: AuthTab }) {
             replace
             aria-current={selected ? "page" : undefined}
             className={cn(
-              "-mb-px flex h-12 items-center justify-center border-b-2 text-base transition-colors",
+              "-mb-px flex h-12 items-center justify-center border-b-2 text-base transition-colors md:h-13 md:text-lg",
               selected
                 ? "border-ink font-semibold text-ink"
                 : "border-transparent text-mute hover:text-sub",
