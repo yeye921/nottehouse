@@ -10,8 +10,17 @@ import { Checkbox } from "@/components/ui/Checkbox";
 import { FixedBottomBar } from "@/components/ui/FixedBottomBar";
 import { Panel } from "@/components/ui/Panel";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { StateMessage } from "@/components/ui/StateMessage";
-import { ApiError, checkCart, createOrder, getMe, type CartCheckResponse } from "@/lib/api";
+import {
+  ApiError,
+  checkCart,
+  createOrder,
+  getMe,
+  getMyCoupons,
+  type CartCheckResponse,
+  type MyCoupon,
+} from "@/lib/api";
 import { useCartItems, type CartItem } from "@/lib/cart/store";
 import { savePendingOrder, useBuyNowItem, type CheckoutSource } from "@/lib/checkout/session";
 import { formatPrice } from "@/lib/format";
@@ -78,6 +87,22 @@ function validate(fields: Fields, orderConfirm: boolean, guestPrivacy: boolean, 
   return errors;
 }
 
+/**
+ * 이 주문에 쿠폰을 쓰면 빠질 금액. 쓸 수 없으면 쓸 수 없는 까닭을 돌려줍니다. (CP-07)
+ * 화면에 보여주기 위한 계산이고, 실제 금액은 서버가 주문을 만들 때 다시 계산합니다.
+ */
+function couponDiscountFor(
+  coupon: MyCoupon,
+  itemsAmount: number,
+  shippingFee: number,
+): { discount: number } | { reason: string } {
+  if (itemsAmount < coupon.minOrderAmount) return { reason: `${formatPrice(coupon.minOrderAmount)} 이상 구매 시` };
+  if (coupon.type === "FREE_SHIPPING") {
+    return shippingFee > 0 ? { discount: shippingFee } : { reason: "이미 무료배송" };
+  }
+  return { discount: coupon.discountAmount ?? 0 };
+}
+
 type CheckState =
   { items: CartItem[]; status: "done"; data: CartCheckResponse } | { items: CartItem[]; status: "error" };
 
@@ -129,6 +154,10 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [sameAsOrderer, setSameAsOrderer] = useState(false);
+  // 회원의 쓸 수 있는 쿠폰. 불러오기 전에는 null (O-06)
+  const [coupons, setCoupons] = useState<MyCoupon[] | null>(null);
+  const [couponAttempt, setCouponAttempt] = useState(0);
+  const [couponId, setCouponId] = useState<number | null>(null);
   const [widgets, setWidgets] = useState<TossPaymentsWidgets | null>(null);
   const handleWidgetReady = useCallback((instance: TossPaymentsWidgets | null) => setWidgets(instance), []);
   // 같은 주문서에서 버튼을 여러 번 눌러도 주문이 하나만 만들어지게 하는 고유 값 (PAY-04)
@@ -156,6 +185,22 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isMember) return;
+    let cancelled = false;
+    getMyCoupons()
+      .then(({ coupons: list }) => {
+        if (!cancelled) setCoupons(list.filter((coupon) => coupon.status === "AVAILABLE"));
+      })
+      .catch(() => {
+        // 쿠폰을 못 받아도 주문은 할 수 있게 둡니다.
+        if (!cancelled) setCoupons([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMember, couponAttempt]);
 
   // 주문서에 들어올 때 서버에서 현재 가격·품절을 다시 받습니다.
   useEffect(() => {
@@ -225,6 +270,15 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
       />
     );
   }
+
+  const couponChoices = (coupons ?? []).map((coupon) => ({
+    coupon,
+    result: couponDiscountFor(coupon, data.itemsAmount, data.shippingFee),
+  }));
+  // 장바구니가 바뀌어 고른 쿠폰을 못 쓰게 되면 고르지 않은 것으로 봅니다.
+  const chosen = couponChoices.find(({ coupon, result }) => coupon.memberCouponId === couponId && "discount" in result);
+  const couponDiscount = chosen && "discount" in chosen.result ? chosen.result.discount : 0;
+  const totalAmount = data.totalAmount - couponDiscount;
 
   const setField = (name: keyof Fields, value: string) => {
     setFields((previous) => ({ ...previous, [name]: value }));
@@ -307,7 +361,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
           address2: fields.address2.trim(),
           memo: fields.memo.trim(),
         },
-        memberCouponId: null,
+        memberCouponId: chosen ? chosen.coupon.memberCouponId : null,
         agreements: { orderConfirm, guestPrivacy: isMember ? false : guestPrivacy },
       });
       savePendingOrder({ orderNumber: order.orderNumber, source, items: requestItems });
@@ -327,6 +381,12 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
       // 결제창을 닫았거나 결제 수단·약관을 고르지 않은 경우도 여기로 옵니다.
       // 다시 시도할 때는 새 주문을 만듭니다. (docs/api.md 주문 생성)
       idempotencyKey.current = null;
+      if (error instanceof ApiError && error.code === "COUPON_NOT_USABLE") {
+        // 다른 주문에 쓰였거나 기간이 지난 쿠폰입니다. 목록을 다시 받고 고른 것을 풉니다.
+        setCouponId(null);
+        setCoupons(null);
+        setCouponAttempt((value) => value + 1);
+      }
       setFormError(
         error instanceof ApiError
           ? error.message
@@ -340,7 +400,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
 
   const submitButton = (
     <Button type="submit" size="lg" fullWidth disabled={submitting || !widgets}>
-      {submitting ? "처리 중입니다" : `${formatPrice(data.totalAmount)} 결제하기`}
+      {submitting ? "처리 중입니다" : `${formatPrice(totalAmount)} 결제하기`}
     </Button>
   );
 
@@ -456,8 +516,32 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
           />
         </Section>
 
+        {isMember && (
+          <Section title="쿠폰">
+            {coupons === null ? (
+              <div className="h-11 animate-pulse rounded-md bg-surface" />
+            ) : coupons.length === 0 ? (
+              <p className="text-sm text-sub">사용할 수 있는 쿠폰이 없습니다.</p>
+            ) : (
+              <Select
+                label="쿠폰 선택"
+                value={chosen ? String(chosen.coupon.memberCouponId) : ""}
+                disabled={submitting}
+                onChange={(event) => setCouponId(event.target.value ? Number(event.target.value) : null)}
+              >
+                <option value="">쿠폰을 쓰지 않음</option>
+                {couponChoices.map(({ coupon, result }) => (
+                  <option key={coupon.memberCouponId} value={coupon.memberCouponId} disabled={"reason" in result}>
+                    {coupon.name} · {"discount" in result ? `−${formatPrice(result.discount)}` : result.reason}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Section>
+        )}
+
         <Section title="결제 수단">
-          <PaymentWidget clientKey={tossClientKey} amount={data.totalAmount} onReady={handleWidgetReady} />
+          <PaymentWidget clientKey={tossClientKey} amount={totalAmount} onReady={handleWidgetReady} />
         </Section>
       </div>
 
@@ -476,9 +560,15 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
               <dt className="text-sub">배송비</dt>
               <dd className="text-ink">{data.shippingFee === 0 ? "무료" : formatPrice(data.shippingFee)}</dd>
             </div>
+            {couponDiscount > 0 && (
+              <div className="flex justify-between">
+                <dt className="text-sub">쿠폰 할인</dt>
+                <dd className="text-ink">−{formatPrice(couponDiscount)}</dd>
+              </div>
+            )}
             <div className="mt-1.5 flex items-baseline justify-between border-t border-line pt-4">
               <dt className="font-semibold text-ink">총 결제 금액</dt>
-              <dd className="text-lead font-bold text-ink">{formatPrice(data.totalAmount)}</dd>
+              <dd className="text-lead font-bold text-ink">{formatPrice(totalAmount)}</dd>
             </div>
           </dl>
 

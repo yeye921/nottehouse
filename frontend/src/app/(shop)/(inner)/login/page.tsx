@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthTabs } from "@/components/auth/AuthTabs";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { SignupBenefitBanner } from "@/components/auth/SignupBenefitBanner";
 import { site } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function LoginPage() {
         <AuthTabs active="login" />
         <LoginForm />
       </Suspense>
+      <SignupBenefitBanner />
     </main>
   );
 }

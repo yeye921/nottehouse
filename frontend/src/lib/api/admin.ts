@@ -2,6 +2,9 @@ import { request } from "./client";
 import type {
   AdminCategory,
   AdminCategoryListResponse,
+  AdminCoupon,
+  AdminCouponListResponse,
+  AdminCouponRequest,
   AdminListedOrderStatus,
   AdminMe,
   AdminOrderDetail,
@@ -169,4 +172,19 @@ export function completeReturn(
 /** 반품·교환 거절. 사유는 고객 화면에 보입니다. (A-14, PAY-12) */
 export function rejectReturn(orderNumber: string, returnId: number, reason: string): Promise<AdminOrderDetail> {
   return request<AdminOrderDetail>(returnPath(orderNumber, returnId, "reject"), { method: "POST", body: { reason } });
+}
+
+/** 쿠폰 목록. 최근 만든 순 (A-10) */
+export function getAdminCoupons(): Promise<AdminCouponListResponse> {
+  return request<AdminCouponListResponse>("/api/admin/coupons");
+}
+
+/** 쿠폰 만들기. 만든 뒤에는 중지·중지 풀기만 됩니다. (CP-02, CP-04) */
+export function createAdminCoupon(body: AdminCouponRequest): Promise<AdminCoupon> {
+  return request<AdminCoupon>("/api/admin/coupons", { method: "POST", body });
+}
+
+/** 사용 중지·중지 풀기 (CP-10) */
+export function setAdminCouponStopped(id: number, stopped: boolean): Promise<AdminCoupon> {
+  return request<AdminCoupon>(`/api/admin/coupons/${id}`, { method: "PATCH", body: { stopped } });
 }

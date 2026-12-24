@@ -55,6 +55,12 @@ const paths = {
       <path d="M5.75 5.5V4.6a2.25 2.25 0 014.5 0v.9" />
     </>
   ),
+  ticket: (
+    <>
+      <path d="M2 4.5h12v2a1.5 1.5 0 000 3v2H2v-2a1.5 1.5 0 000-3z" />
+      <path d="M10.25 6.25v3.5" strokeDasharray="1 1.25" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof paths;

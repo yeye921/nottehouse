@@ -9,6 +9,7 @@ import { ProductImage } from "@/components/product/ProductImage";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { StateIcon, StateMessage } from "@/components/ui/StateMessage";
+import { MyCouponLink } from "./MyCouponLink";
 import { MyWishlist } from "./MyWishlist";
 import {
   ApiError,
@@ -29,7 +30,7 @@ import { customerStatusLabel } from "@/lib/order-labels";
 type State =
   { status: "loading" } | { status: "ready"; me: MemberProfile; orders: MemberOrderSummary[] } | { status: "error" };
 
-/** 마이페이지: 내 주문 목록, 로그아웃, 탈퇴 진입 (M-12, M-13) */
+/** 마이페이지: 내 주문 목록, 쿠폰함·탈퇴 진입, 로그아웃 (M-12, M-13, CP-08) */
 export function MyPageView() {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
@@ -143,6 +144,7 @@ export function MyPageView() {
           ))}
         </dl>
       </div>
+      <MyCouponLink />
 
       <div className="lg:hidden">
         <SectionBand />

@@ -116,6 +116,8 @@ export async function mockWithdraw(password?: string): Promise<void> {
   const loginId = window.localStorage.getItem(SESSION_KEY);
   // 탈퇴하면 찜 목록도 지웁니다. (M-13, M-14)
   if (loginId) window.localStorage.removeItem(`nottehouse.mock.wishlist.${loginId}`);
+  // 쿠폰함도 지웁니다. 가짜 데이터에서는 쓴 쿠폰도 함께 지웁니다.
+  if (loginId) window.localStorage.removeItem(`nottehouse.mock.coupons.${loginId}`);
   if (loginId === SOCIAL_SESSION && window.localStorage.getItem(SOCIAL_KEY)) {
     window.localStorage.removeItem(SOCIAL_KEY);
     window.localStorage.removeItem(SESSION_KEY);
