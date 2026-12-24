@@ -29,21 +29,18 @@ export function PriceLine({
     <p
       className={cn(
         "flex flex-wrap items-baseline gap-x-1.5",
-        size === "card" ? "text-sm" : size === "list" ? "text-sm md:text-base" : "text-lg",
+        size === "card" ? "text-sm" : size === "list" ? "text-sm md:text-base" : "text-lead md:text-xl",
         className,
       )}
     >
       {discounted && (
         <span
-          className={cn(
-            size === "list" ? "font-bold" : "font-semibold",
-            soldOut ? "text-inherit" : "text-point",
-          )}
+          className={cn("font-bold", soldOut ? "text-inherit" : "text-point")}
         >
           {discountRate}%
         </span>
       )}
-      <span className={soldOut ? "font-medium" : size === "list" ? "font-bold" : "font-semibold"}>
+      <span className={soldOut ? "font-medium" : "font-bold"}>
         {formatPrice(price)}
       </span>
       {discounted && (

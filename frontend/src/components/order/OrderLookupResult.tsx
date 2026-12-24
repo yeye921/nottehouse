@@ -163,7 +163,7 @@ export function OrderLookupResult({ order, phone, onChange, footer }: OrderLooku
               <ul className="flex flex-col divide-y divide-line">
                 {order.items.map((item, index) => (
                   <li key={index} className="flex gap-3 py-4 first:pt-0 last:pb-0">
-                    <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
+                    <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                       {item.thumbnailUrl && (
                         <ProductImage
                           src={imageUrl(item.thumbnailUrl)}

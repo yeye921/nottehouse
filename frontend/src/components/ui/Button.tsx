@@ -3,7 +3,8 @@ import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 type Variant = "primary" | "secondary";
-type Size = "md" | "lg";
+/** lg: 화면의 주요 동작(주문하기, 장바구니 담기) · md: 기본 · sm: 목록 안의 작은 동작 (docs/design.md) */
+type Size = "sm" | "md" | "lg";
 
 type StyleProps = {
   variant?: Variant;
@@ -12,18 +13,19 @@ type StyleProps = {
 };
 
 const base =
-  "inline-flex items-center justify-center rounded-md font-medium transition-colors " +
+  "inline-flex items-center justify-center whitespace-nowrap rounded-md transition-colors " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-point " +
-  "disabled:cursor-not-allowed disabled:border-line disabled:bg-surface disabled:text-mute";
+  "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface disabled:text-mute";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-ink text-white hover:bg-ink-soft",
-  secondary: "border border-line bg-white text-ink hover:border-ink",
+  primary: "border border-ink bg-ink text-white hover:border-ink-soft hover:bg-ink-soft",
+  secondary: "border border-control bg-white text-ink hover:border-ink",
 };
 
 const sizes: Record<Size, string> = {
-  md: "h-11 px-4 text-sm",
-  lg: "h-13 px-5 text-base",
+  sm: "h-8 px-3 text-note font-medium",
+  md: "h-10 px-4 text-sm font-medium",
+  lg: "h-11 px-5 text-sm font-semibold",
 };
 
 function buttonClass({ variant = "primary", size = "md", fullWidth }: StyleProps) {

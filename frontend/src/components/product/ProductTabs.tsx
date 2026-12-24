@@ -37,7 +37,7 @@ export function ProductTabs({ detail }: ProductTabsProps) {
         ref={barRef}
         role="tablist"
         aria-label="상품 정보"
-        className="sticky top-14 z-5 -mx-4 grid scroll-mt-14 grid-cols-3 border-b border-line bg-white md:mx-0 md:flex md:gap-8"
+        className="sticky top-14 z-5 -mx-4 grid scroll-mt-14 grid-cols-3 border-b border-line bg-white md:mx-0"
       >
         {tabs.map((tab) => (
           <button
@@ -49,8 +49,8 @@ export function ProductTabs({ detail }: ProductTabsProps) {
             aria-controls={`product-panel-${tab.id}`}
             onClick={() => select(tab.id)}
             className={cn(
-              "-mb-px border-b-2 py-3.5 text-sm transition-colors md:px-1 md:py-4 md:text-base",
-              current === tab.id ? "border-ink font-semibold text-ink" : "border-transparent text-sub hover:text-ink",
+              "-mb-px h-12 border-b-2 text-sm transition-colors md:h-13 md:text-base",
+              current === tab.id ? "border-ink font-semibold text-ink" : "border-transparent text-mute hover:text-sub",
             )}
           >
             {tab.label}

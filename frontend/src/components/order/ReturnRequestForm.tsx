@@ -33,8 +33,8 @@ type Photo = { file: File; preview: string };
 
 const choiceClass = (selected: boolean) =>
   cn(
-    "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-white px-4 text-sm text-ink transition-colors",
-    selected ? "border-ink" : "border-line hover:border-mute",
+    "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border bg-white px-4 text-sm text-ink transition-colors",
+    selected ? "border-ink" : "border-control hover:border-mute",
   );
 
 /** 반품·교환 신청 (PAY-11). 사진은 신청 버튼을 누를 때 한 장씩 올린 뒤 신청합니다. */

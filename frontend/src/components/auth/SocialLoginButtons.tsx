@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { useLastLogin } from "@/lib/member";
 
 const buttonBase =
-  "relative inline-flex h-13 w-full items-center justify-center gap-2 rounded-md text-base font-medium " +
+  "relative inline-flex h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-point";
 
 const providers: { key: SocialProvider; provider: MemberProvider; label: string; className: string }[] = [

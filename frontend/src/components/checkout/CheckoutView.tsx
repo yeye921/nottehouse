@@ -365,7 +365,7 @@ export function CheckoutView({ tossClientKey }: { tossClientKey: string }) {
           <ul className="divide-y divide-line border-t border-ink md:-my-4 md:border-t-0">
             {orderItems.map((item) => (
               <li key={`${item.productId}-${item.optionId}`} className="flex gap-3 py-4">
-                <div className="h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
+                <div className="h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface">
                   {item.thumbnailUrl && (
                     <ProductImage src={imageUrl(item.thumbnailUrl)} alt="" className="h-full w-full" />
                   )}

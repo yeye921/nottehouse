@@ -11,7 +11,8 @@ type PanelProps = {
 };
 
 /**
- * 주문 흐름 화면의 칸. 좁은 화면에서는 띠로 나뉜 평평한 칸, 넓은 화면에서는 옅은 회색 제목 줄이 있는 카드입니다.
+ * 주문 흐름 화면의 칸. 좁은 화면에서는 선으로 나뉜 평평한 칸, 넓은 화면에서는 테두리 카드입니다.
+ * 제목 줄에 바탕색을 칠하지 않고 글씨와 여백만으로 구분합니다. (docs/design.md)
  * 마이페이지 주문 상세(OrderLookupResult)의 카드와 같은 모양입니다.
  */
 export function Panel({ title, aside, children, className, ...props }: PanelProps) {
@@ -19,17 +20,17 @@ export function Panel({ title, aside, children, className, ...props }: PanelProp
     <section
       {...props}
       className={cn(
-        "flex flex-col gap-4 py-6 md:gap-0 md:overflow-hidden md:rounded-lg md:border md:border-line md:bg-white md:py-0",
+        "flex flex-col gap-4 py-6 md:overflow-hidden md:rounded-lg md:border md:border-line md:bg-white md:px-6 md:py-5.5",
         className,
       )}
     >
       {title && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 md:border-b md:border-line md:bg-paper md:px-6 md:py-3.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="text-base font-semibold text-ink">{title}</h2>
           {aside}
         </div>
       )}
-      <div className="flex flex-col gap-4 md:p-6">{children}</div>
+      <div className="flex flex-col gap-4">{children}</div>
     </section>
   );
 }

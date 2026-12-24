@@ -153,7 +153,7 @@ export function CartView() {
             </div>
             <div className="mt-1.5 flex items-baseline justify-between border-t border-line pt-4">
               <dt className="font-semibold text-ink">합계</dt>
-              <dd className="text-xl font-semibold text-ink">{formatPrice(data.totalAmount)}</dd>
+              <dd className="text-lead font-bold text-ink">{formatPrice(data.totalAmount)}</dd>
             </div>
           </dl>
           <p className="text-xs text-sub">최종 결제 금액은 주문서에서 다시 계산됩니다.</p>

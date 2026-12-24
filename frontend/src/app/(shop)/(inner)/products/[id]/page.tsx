@@ -77,7 +77,7 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
 
         {/* 넓은 화면에서는 사진을 내려 보는 동안 구매 영역이 옆에 따라옵니다. */}
         <div className="flex flex-col md:sticky md:top-20">
-          <h1 className="text-xl font-semibold tracking-[-0.02em] text-ink md:text-2xl">{product.name}</h1>
+          <h1 className="text-lead font-semibold tracking-[-0.02em] text-ink md:text-xl">{product.name}</h1>
           {product.description && (
             <p className="mt-2 whitespace-pre-line text-sm text-sub">{product.description}</p>
           )}
@@ -86,7 +86,7 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
             price={product.price}
             listPrice={product.listPrice}
             discountRate={product.discountRate}
-            className="mt-4 text-ink md:text-xl"
+            className="mt-4 text-ink"
           />
 
           <div className="mt-5">

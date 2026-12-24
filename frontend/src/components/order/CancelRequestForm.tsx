@@ -50,8 +50,8 @@ export function CancelRequestForm({ orderNumber, phone, onDone }: CancelRequestF
           <label
             key={value}
             className={cn(
-              "flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-white px-4 text-sm text-ink transition-colors",
-              reason === value ? "border-ink" : "border-line hover:border-mute",
+              "flex min-h-12 cursor-pointer items-center gap-3 rounded-md border bg-white px-4 text-sm text-ink transition-colors",
+              reason === value ? "border-ink" : "border-control hover:border-mute",
             )}
           >
             <input

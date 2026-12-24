@@ -32,7 +32,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   };
 
   if (images.length === 0) {
-    return <div className="aspect-4/5 bg-surface md:rounded-lg" />;
+    return <div className="aspect-4/5 bg-surface md:rounded-md" />;
   }
 
   const many = images.length > 1;
@@ -43,7 +43,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
         <ul
           ref={listRef}
           onScroll={handleScroll}
-          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:rounded-lg"
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] md:rounded-md"
         >
           {images.map((src, index) => (
             <li key={src} className="aspect-4/5 w-full shrink-0 snap-center">
@@ -90,7 +90,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
                 aria-label={`사진 ${index + 1} 보기`}
                 aria-current={index === current ? "true" : undefined}
                 className={cn(
-                  "block aspect-4/5 w-16 overflow-hidden rounded-sm border transition-opacity",
+                  "block aspect-4/5 w-16 overflow-hidden rounded-md border transition-opacity",
                   index === current ? "border-ink" : "border-transparent opacity-55 hover:opacity-90",
                 )}
               >

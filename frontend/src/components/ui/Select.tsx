@@ -15,7 +15,7 @@ export function Select({ label, error, id, className, children, ...props }: Sele
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={selectId} className="text-sm text-ink">
+      <label htmlFor={selectId} className="text-note font-medium text-ink">
         {label}
       </label>
       <div className="relative">
@@ -24,10 +24,10 @@ export function Select({ label, error, id, className, children, ...props }: Sele
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? messageId : undefined}
           className={cn(
-            "h-12 w-full appearance-none rounded-md border bg-white pl-4 pr-10 text-sm text-ink",
-            "focus:border-point focus:outline-none",
+            "h-11 w-full appearance-none rounded-md border bg-white pl-3.5 pr-10 text-base text-ink md:text-sm",
+            "focus:border-ink focus:outline-none",
             "disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute",
-            error ? "border-danger" : "border-line",
+            error ? "border-danger" : "border-control",
             className,
           )}
           {...props}

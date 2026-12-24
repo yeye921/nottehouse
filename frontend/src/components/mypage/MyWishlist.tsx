@@ -50,7 +50,7 @@ export function MyWishlist() {
           {[0, 1, 2, 3].map((key) => (
             <div
               key={key}
-              className="aspect-4/5 animate-pulse rounded-lg bg-surface"
+              className="aspect-4/5 animate-pulse rounded-md bg-surface"
             />
           ))}
         </div>

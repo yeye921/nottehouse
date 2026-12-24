@@ -18,7 +18,7 @@ export function Textarea({ label, error, hint, id, className, ...props }: Textar
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={textareaId} className="text-sm text-ink">
+      <label htmlFor={textareaId} className="text-note font-medium text-ink">
         {label}
       </label>
       <textarea
@@ -26,10 +26,10 @@ export function Textarea({ label, error, hint, id, className, ...props }: Textar
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
         className={cn(
-          "min-h-32 rounded-md border bg-white px-3 py-2.5 text-base text-ink placeholder:text-mute",
-          "focus:outline-none focus:border-point",
+          "min-h-32 rounded-md border bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-mute md:text-sm",
+          "focus:border-ink focus:outline-none",
           "disabled:bg-surface disabled:text-mute",
-          error ? "border-danger" : "border-line",
+          error ? "border-danger" : "border-control",
           className,
         )}
         {...props}

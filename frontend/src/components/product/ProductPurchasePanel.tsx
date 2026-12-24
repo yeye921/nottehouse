@@ -121,14 +121,14 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
               max={MAX_QUANTITY}
               onChange={setQuantity}
             />
-            <span className="text-sm font-semibold text-ink">{formatPrice(displayPrice)}</span>
+            <span className="text-sm font-bold text-ink">{formatPrice(displayPrice)}</span>
           </div>
         </div>
       )}
 
       <div className="mt-5 flex items-baseline justify-between border-t border-line pt-4">
         <span className="text-sm text-sub">총 상품 금액</span>
-        <span className="text-xl font-semibold text-ink">
+        <span className="text-lead font-bold text-ink">
           {selected && <span className="mr-2 text-sm font-normal text-sub">수량 {quantity}개</span>}
           {formatPrice(selected ? displayPrice : 0)}
         </span>

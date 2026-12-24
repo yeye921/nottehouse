@@ -70,7 +70,7 @@ export function WishButton({
         variant === "card" &&
           // 하트는 글씨 크기로 작게 두고, 누르는 자리만 손가락 크기로 넓힙니다.
           "-m-2 size-9 -translate-y-px",
-        variant === "panel" && "size-13 rounded-md border border-line bg-white hover:border-mute",
+        variant === "panel" && "size-11 rounded-md border border-control bg-white hover:border-ink",
         className,
       )}
     >

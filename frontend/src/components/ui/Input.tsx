@@ -17,7 +17,7 @@ export function Input({ label, error, hint, id, className, ...props }: InputProp
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={inputId} className="text-sm text-ink">
+      <label htmlFor={inputId} className="text-note font-medium text-ink">
         {label}
       </label>
       <input
@@ -25,10 +25,10 @@ export function Input({ label, error, hint, id, className, ...props }: InputProp
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? messageId : undefined}
         className={cn(
-          "h-11 rounded-md border bg-white px-3 text-base text-ink placeholder:text-mute",
-          "focus:outline-none focus:border-point",
+          "h-11 rounded-md border bg-white px-3.5 text-base text-ink placeholder:text-mute md:text-sm",
+          "focus:border-ink focus:outline-none",
           "disabled:bg-surface disabled:text-mute",
-          error ? "border-danger" : "border-line",
+          error ? "border-danger" : "border-control",
           className,
         )}
         {...props}

@@ -11,7 +11,7 @@ type QuantityStepperProps = {
 };
 
 const stepButton =
-  "flex h-9 w-9 items-center justify-center text-base text-ink " +
+  "flex h-full w-9 items-center justify-center text-base text-ink " +
   "disabled:cursor-not-allowed disabled:text-mute";
 
 /** 빼기·더하기 버튼으로 수량을 고릅니다. */
@@ -28,7 +28,7 @@ export function QuantityStepper({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex items-center rounded-md border border-line",
+        "inline-flex h-9 items-center rounded-md border border-control",
         disabled ? "bg-surface" : "bg-white",
       )}
     >
@@ -43,7 +43,7 @@ export function QuantityStepper({
       </button>
       <span
         aria-live="polite"
-        className={cn("w-8 text-center text-sm", disabled ? "text-mute" : "text-ink")}
+        className={cn("w-10 text-center text-sm", disabled ? "text-mute" : "text-ink")}
       >
         {value}
       </span>

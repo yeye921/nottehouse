@@ -27,7 +27,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
     <li className="flex gap-3 py-5">
       <Link
         href={`/products/${item.productId}`}
-        className="h-25 w-20 shrink-0 overflow-hidden rounded-lg bg-surface"
+        className="h-25 w-20 shrink-0 overflow-hidden rounded-md bg-surface"
       >
         {item.thumbnailUrl && (
           <ProductImage
@@ -42,7 +42,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className={cn("text-sm", item.available ? "text-ink" : "text-mute")}>{name}</p>
-            {item.optionName && <p className="text-xs text-sub">{item.optionName}</p>}
+            {item.optionName && <p className="mt-0.5 text-note text-sub">{item.optionName}</p>}
           </div>
           <button
             type="button"
@@ -55,7 +55,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
         </div>
 
         {reason ? (
-          <p className="text-xs text-sub">{unavailableText[reason]}</p>
+          <p className="text-note text-sub">{unavailableText[reason]}</p>
         ) : (
           <div className="flex items-center justify-between">
             <QuantityStepper
@@ -72,7 +72,7 @@ export function CartItemRow({ item, onQuantityChange, onRemove }: CartItemRowPro
                   {formatPrice(item.listUnitPrice * item.quantity)}
                 </s>
               )}
-              <span className="text-base font-semibold text-ink">{formatPrice(item.lineAmount)}</span>
+              <span className="text-sm font-bold text-ink md:text-base">{formatPrice(item.lineAmount)}</span>
             </p>
           </div>
         )}

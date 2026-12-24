@@ -182,10 +182,10 @@ function CategoryTabs({
               href={tab.href}
               aria-current={tab.active ? "page" : undefined}
               className={cn(
-                "flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors md:h-9.5 md:px-4",
+                "flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors md:px-4",
                 tab.active
                   ? "border-ink bg-ink font-semibold text-white"
-                  : "border-line bg-white text-ink-soft hover:border-mute",
+                  : "border-control bg-white text-ink-soft hover:border-mute",
               )}
             >
               {tab.name}
@@ -232,7 +232,7 @@ function ProductsSkeleton() {
       <ul aria-hidden className={cn(gridClass, padX, "pt-14 md:pt-20")}>
         {Array.from({ length: 4 }, (_, index) => (
           <li key={index} className="flex animate-pulse flex-col gap-3">
-            <div className="aspect-4/5 rounded-lg bg-surface" />
+            <div className="aspect-4/5 rounded-md bg-surface" />
             <div className="h-4 w-2/3 bg-surface" />
             <div className="h-4 w-1/3 bg-surface" />
           </li>
