@@ -42,9 +42,9 @@ export function SearchButton() {
         aria-label="상품 검색"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="flex size-10 items-center justify-center transition-colors hover:text-sub"
+        className="flex h-10 items-center transition-colors hover:text-sub"
       >
-        <Icon name="search" className="size-5 md:size-5.5" />
+        <Icon name="search" className="size-4.5 md:size-5" />
       </button>
       {/* 머리말은 고정된 낮은 층(z-10)이라, 그 안에 두면 열린 옆 메뉴(z-30)에 가려집니다. 그래서 문서 맨 끝에 그립니다. */}
       {open && createPortal(
