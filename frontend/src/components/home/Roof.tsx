@@ -15,7 +15,7 @@ const CLOUD =
  */
 export function Roof() {
   return (
-    <div data-roof className="relative mx-[5%] mt-4 h-19 md:mt-6 md:h-31">
+    <div data-roof className="relative mx-[5%] mt-4 h-22 md:mt-6 md:h-31">
       {/* 굴뚝. 지붕 그림은 폭에 맞춰 가로로 늘어나 둥근 모서리가 찌그러지므로, 그림 밖에 따로 그립니다.
           지붕보다 먼저 두어 몸통 아래쪽이 지붕 뒤로 들어갑니다. */}
       <span
@@ -61,7 +61,7 @@ export function Roof() {
       <Link
         href="/"
         aria-label={`${site.brandName} 첫 화면`}
-        className="absolute inset-x-0 top-[62%] -translate-y-1/2 text-center font-display text-[1.25rem] font-semibold leading-none tracking-tight text-point md:text-logo"
+        className="absolute inset-x-0 top-[54%] -translate-y-1/2 text-center font-display text-[1.25rem] font-semibold leading-none tracking-tight text-point md:text-logo"
       >
         {/* 로고 자리는 그대로 두고, 짧은 설명만 아래에 덧붙입니다. 폰은 지붕이 좁아 조금 작게 둡니다. */}
         <span className="relative inline-block">
