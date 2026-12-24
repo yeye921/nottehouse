@@ -6,9 +6,8 @@ import { Suspense } from "react";
 import { site } from "@/config/site";
 import "./globals.css";
 
-// 영문 로고용
+// 영문 로고용. 굵기를 550처럼 중간값으로 쓰려고 가변 글꼴(300~700)로 불러옵니다.
 const fredoka = Fredoka({
-  weight: ["500", "600"],
   subsets: ["latin"],
   display: "swap",
   variable: "--font-fredoka",
