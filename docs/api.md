@@ -409,6 +409,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | --- | --- | --- |
 | 400 | `INVALID_REQUEST` | 필수 값이 비었거나 형식이 틀림. `message`에 어느 칸인지 적습니다 |
 | 400 | `INVALID_QUANTITY` | 수량이 1~10을 벗어남 |
+| 400 | `ORDER_AMOUNT_TOO_LARGE` | 상품 금액 합계가 한 주문에 받을 수 있는 금액(약 21억 원)을 넘음 |
 | 400 | `AGREEMENT_REQUIRED` | 필수 동의가 빠짐 |
 | 401 | `LOGIN_REQUIRED` | 비회원이 쿠폰을 쓰려 함 |
 | 409 | `ITEM_UNAVAILABLE` | 품절이거나 판매가 끝난 상품이 들어 있음 |
