@@ -188,13 +188,16 @@ export function Segmented<T extends string>({
       onValueChange={(next) => next && onChange(next as T)}
       aria-label={label}
       disabled={disabled}
-      className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-lg bg-surface p-1"
+      // spacing 을 0보다 크게 줘야 shadcn 이 첫·끝 칸의 한쪽 모서리만 둥글리지 않습니다.
+      // 바깥 8px − 안쪽 여백 2px = 칸 6px 로 맞춰 안팎 모서리가 같은 곡선으로 보이게 합니다.
+      spacing={0.5}
+      className="grid w-full auto-cols-fr grid-flow-col rounded-lg bg-surface p-0.5"
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option.value}
           value={option.value}
-          className="h-8 rounded-md text-sm font-medium text-sub hover:bg-transparent hover:text-ink data-[state=on]:bg-white data-[state=on]:text-ink data-[state=on]:shadow-sm"
+          className="h-8 rounded-md text-sm font-medium text-sub hover:bg-white/60 hover:text-ink data-[state=on]:bg-white data-[state=on]:font-semibold data-[state=on]:text-ink data-[state=on]:shadow-[0_0_0_1px_var(--color-line),0_1px_2px_rgb(0_0_0/0.08)]"
         >
           {option.label}
         </ToggleGroupItem>
