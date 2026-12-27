@@ -24,7 +24,6 @@ import {
   PriceInput,
   Segmented,
   StatusBadge,
-  Switch,
   useConfirm,
   type StatusTone,
 } from "./ui";
@@ -250,7 +249,8 @@ type Form = {
   endDate: string;
   validity: "days" | "end";
   validDays: string;
-  signupAutoIssue: boolean;
+  /** 지급 방법. 둘 다 켜면 코드만 알아도 가입 없이 받을 수 있어 하나만 고르게 합니다. */
+  issue: "signup" | "code";
 };
 
 function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: (coupon: AdminCoupon) => void }) {
@@ -265,7 +265,7 @@ function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     endDate: "",
     validity: "days",
     validDays: "30",
-    signupAutoIssue: true,
+    issue: "signup",
   }));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -282,22 +282,20 @@ function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
     if (form.type === "AMOUNT" && !form.discountAmount) return setError("할인 금액을 입력해 주세요.");
     if (!form.startDate || !form.endDate) return setError("쿠폰 기간을 입력해 주세요.");
     if (form.validity === "days" && !form.validDays) return setError("사용 기간 일수를 입력해 주세요.");
-    if (!form.code.trim() && !form.signupAutoIssue) {
-      return setError("코드를 넣거나 가입 자동 지급을 켜 주세요.");
-    }
+    if (form.issue === "code" && !form.code.trim()) return setError("쿠폰 코드를 입력해 주세요.");
     setSaving(true);
     try {
       onCreated(
         await createAdminCoupon({
           name: form.name.trim(),
           type: form.type,
-          code: form.code.trim() || null,
+          code: form.issue === "code" ? form.code.trim() : null,
           discountAmount: form.type === "AMOUNT" ? Number(form.discountAmount) : null,
           minOrderAmount: Number(form.minOrderAmount || 0),
           startDate: form.startDate,
           endDate: form.endDate,
           validDays: form.validity === "days" ? Number(form.validDays) : null,
-          signupAutoIssue: form.signupAutoIssue,
+          signupAutoIssue: form.issue === "signup",
         }),
       );
     } catch (caught) {
@@ -333,6 +331,39 @@ function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
               ]}
               onChange={(value) => set("type", value)}
             />
+          </AdminField>
+
+          <AdminField
+            label="지급 방법"
+            note={
+              form.issue === "signup"
+                ? "아이디·카카오·네이버로 새로 가입하면 바로 들어갑니다"
+                : "손님이 쿠폰함에 코드를 입력해 받습니다"
+            }
+          >
+            <Segmented
+              label="지급 방법"
+              value={form.issue}
+              disabled={saving}
+              options={[
+                { value: "signup", label: "가입 자동 지급" },
+                { value: "code", label: "코드 등록" },
+              ]}
+              onChange={(value) => set("issue", value)}
+            />
+            {form.issue === "code" && (
+              <input
+                id="coupon-code"
+                aria-label="쿠폰 코드"
+                value={form.code}
+                maxLength={20}
+                disabled={saving}
+                autoComplete="off"
+                placeholder="쿠폰 코드 (영문·숫자 4~20자)"
+                onChange={(event) => set("code", event.target.value.toUpperCase())}
+                className={cn(adminInput, "mt-1 border-line uppercase")}
+              />
+            )}
           </AdminField>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -409,32 +440,6 @@ function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
               </div>
             )}
           </AdminField>
-
-          <AdminField label="쿠폰 코드 (선택)" htmlFor="coupon-code" note="영문·숫자 4~20자. 비우면 가입 자동 지급으로만 줍니다">
-            <input
-              id="coupon-code"
-              value={form.code}
-              maxLength={20}
-              disabled={saving}
-              autoComplete="off"
-              placeholder="예: WELCOME2000"
-              onChange={(event) => set("code", event.target.value.toUpperCase())}
-              className={cn(adminInput, "border-line uppercase")}
-            />
-          </AdminField>
-
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-col">
-              <span className="text-sm text-ink">가입 자동 지급</span>
-              <span className="text-xs text-sub">아이디·카카오·네이버로 새로 가입하면 바로 들어갑니다</span>
-            </div>
-            <Switch
-              label="가입 자동 지급"
-              checked={form.signupAutoIssue}
-              disabled={saving}
-              onChange={(checked) => set("signupAutoIssue", checked)}
-            />
-          </div>
 
           {error && (
             <p role="alert" className="text-sm text-danger">
