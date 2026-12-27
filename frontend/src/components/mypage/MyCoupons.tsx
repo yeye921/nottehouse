@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
 import { StateIcon, StateMessage } from "@/components/ui/StateMessage";
+import { Ticket } from "@/components/ui/Ticket";
 import { ApiError, getMyCoupons, registerCoupon, type MyCoupon, type MyCouponStatus } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -28,6 +30,7 @@ export function MyCoupons() {
   const router = useRouter();
   const [state, setState] = useState<State>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [tab, setTab] = useState<"available" | "past">("available");
 
   useEffect(() => {
     let active = true;
@@ -79,26 +82,52 @@ export function MyCoupons() {
 
   const available = state.coupons.filter((coupon) => coupon.status === "AVAILABLE");
   const past = state.coupons.filter((coupon) => coupon.status !== "AVAILABLE");
+  const shown = tab === "available" ? available : past;
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-8">
       <RegisterForm
-        onRegistered={(coupon) => setState({ status: "ready", coupons: [coupon, ...state.coupons] })}
+        onRegistered={(coupon) => {
+          setState({ status: "ready", coupons: [coupon, ...state.coupons] });
+          setTab("available");
+        }}
       />
 
-      <section className="flex flex-col gap-4">
-        <h2 className="flex items-baseline gap-1.5 text-base font-semibold text-ink">
-          사용 가능한 쿠폰
-          {available.length > 0 && <span className="text-sm font-normal text-sub">{available.length}</span>}
-        </h2>
-        {available.length === 0 ? (
-          <div className="flex flex-col items-center py-12 text-center">
+      <section className="flex flex-col">
+        <div role="tablist" aria-label="쿠폰 구분" className="grid grid-cols-2 border-b border-line">
+          {(
+            [
+              ["available", "사용 가능", available.length],
+              ["past", "지난 쿠폰", past.length],
+            ] as const
+          ).map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setTab(key)}
+              className={cn(
+                "-mb-px flex h-12 items-center justify-center gap-1 border-b-2 text-sm transition-colors",
+                tab === key ? "border-ink font-semibold text-ink" : "border-transparent text-mute hover:text-sub",
+              )}
+            >
+              {label}
+              <span className={tab === key ? "text-point-strong" : undefined}>{count}</span>
+            </button>
+          ))}
+        </div>
+
+        {shown.length === 0 ? (
+          <div className="flex flex-col items-center py-14 text-center">
             <StateIcon name="ticket" />
-            <p className="text-sm text-sub">사용할 수 있는 쿠폰이 없습니다.</p>
+            <p className="text-sm text-sub">
+              {tab === "available" ? "사용할 수 있는 쿠폰이 없습니다." : "지난 쿠폰이 없습니다."}
+            </p>
           </div>
         ) : (
-          <ul className="flex flex-col gap-3">
-            {available.map((coupon) => (
+          <ul className="flex flex-col gap-3 pt-5">
+            {shown.map((coupon) => (
               <li key={coupon.memberCouponId}>
                 <CouponCard coupon={coupon} />
               </li>
@@ -107,24 +136,15 @@ export function MyCoupons() {
         )}
       </section>
 
-      {past.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-base font-semibold text-ink">사용 완료·만료</h2>
-          <ul className="flex flex-col gap-3">
-            {past.map((coupon) => (
-              <li key={coupon.memberCouponId}>
-                <CouponCard coupon={coupon} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-sub">
-        <li>쿠폰은 주문 1건에 1장만 쓸 수 있습니다.</li>
-        <li>무료배송 쿠폰은 배송비가 붙는 주문에만 쓸 수 있습니다.</li>
-        <li>주문을 취소하면 쿠폰이 돌아옵니다. 사용 기간이 지난 쿠폰은 돌아오지 않습니다.</li>
-      </ul>
+      <section className="rounded-lg bg-paper px-5 py-4">
+        <h2 className="text-note font-semibold text-ink">쿠폰 안내</h2>
+        <ul className="mt-2 flex list-disc flex-col gap-1 pl-4 text-xs text-sub">
+          <li>주문 1건에 쿠폰 1장만 쓸 수 있습니다.</li>
+          <li>무료배송 쿠폰은 배송비가 붙는 주문에만 쓸 수 있습니다.</li>
+          <li>주문을 취소하면 쿠폰이 돌아옵니다. 사용 기간이 지난 쿠폰은 돌아오지 않습니다.</li>
+          <li>반품한 주문의 쿠폰은 돌아오지 않습니다.</li>
+        </ul>
+      </section>
     </div>
   );
 }
@@ -149,7 +169,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (coupon: MyCoupon) => vo
       onRegistered(coupon);
       setCode("");
       setError(null);
-      setDone(`${coupon.name} 쿠폰이 들어왔습니다.`);
+      setDone(`등록했습니다: ${coupon.name}`);
     } catch (caught) {
       setError(
         caught instanceof ApiError && caught.status !== 500
@@ -164,7 +184,8 @@ function RegisterForm({ onRegistered }: { onRegistered: (coupon: MyCoupon) => vo
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-1.5">
+    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-lg border border-line px-5 py-4">
+      <h2 className="text-sm font-semibold text-ink">쿠폰 등록</h2>
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <Input
@@ -196,28 +217,53 @@ function RegisterForm({ onRegistered }: { onRegistered: (coupon: MyCoupon) => vo
   );
 }
 
+/** ISO 시각의 한국 날짜 (YYYY-MM-DD) */
+function seoulDateOf(iso: string): string {
+  return new Date(Date.parse(iso) + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** 사용 기간 마지막 날까지 남은 날. 오늘이 마지막 날이면 0 */
+function daysLeft(expiresOn: string): number {
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return Math.round((Date.parse(expiresOn) - Date.parse(today)) / 86_400_000);
+}
+
 function CouponCard({ coupon }: { coupon: MyCoupon }) {
   const usable = coupon.status === "AVAILABLE";
-  // 오른쪽 끝을 점선으로 잘라 쿠폰 모양을 냅니다. 쓸 수 없는 쿠폰은 글씨를 흐리게 둡니다.
+  const left = usable ? daysLeft(coupon.expiresOn) : null;
+  // 쓸 수 있는 쿠폰은 포인트 바탕, 지난 쿠폰은 회색 바탕에 흐린 글씨로 나눕니다.
   return (
-    <div className="flex overflow-hidden rounded-lg border border-line">
-      <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-4">
-        <p className={cn("text-lead font-bold", usable ? "text-ink" : "text-mute")}>{couponBenefit(coupon)}</p>
-        <p className={cn("text-sm", usable ? "text-ink" : "text-mute")}>{coupon.name}</p>
-        <p className="text-xs text-sub">
-          {coupon.minOrderAmount > 0 ? `${formatPrice(coupon.minOrderAmount)} 이상 구매 시` : "조건 없음"}
-          <span className="mx-1.5 text-line">|</span>
-          {formatDate(coupon.expiresOn)}까지
-        </p>
-      </div>
-      <div
-        className={cn(
-          "flex w-20 shrink-0 items-center justify-center border-l border-dashed border-control text-xs font-medium",
-          usable ? "text-point-strong" : "text-mute",
-        )}
-      >
-        {statusLabel[coupon.status]}
-      </div>
-    </div>
+    <Ticket
+      tone={usable ? "point" : "muted"}
+      stub={
+        <span
+          className={cn(
+            "flex w-14 flex-col items-center gap-1 text-center text-xs font-semibold",
+            usable ? "text-point-strong" : "text-mute",
+          )}
+        >
+          {usable ? (
+            left !== null && left <= 7 ? (left === 0 ? "오늘까지" : `D-${left}`) : "사용 가능"
+          ) : (
+            <>
+              {coupon.status === "USED" && <Icon name="check" className="size-4" />}
+              {statusLabel[coupon.status]}
+            </>
+          )}
+        </span>
+      }
+    >
+      <p className={cn("text-xl font-bold", usable ? "text-point-strong" : "text-mute")}>{couponBenefit(coupon)}</p>
+      <p className={cn("mt-1 text-sm font-medium", usable ? "text-ink" : "text-mute")}>{coupon.name}</p>
+      <p className={cn("mt-1.5 text-xs", usable ? "text-sub" : "text-mute")}>
+        {coupon.minOrderAmount > 0 ? `${formatPrice(coupon.minOrderAmount)} 이상 구매 시` : "조건 없음"}
+        <span aria-hidden className="mx-1.5 opacity-40">|</span>
+        <span className="whitespace-nowrap">
+          {coupon.status === "USED" && coupon.usedAt
+            ? `${formatDate(seoulDateOf(coupon.usedAt))} 사용`
+            : `${formatDate(coupon.expiresOn)}까지`}
+        </span>
+      </p>
+    </Ticket>
   );
 }

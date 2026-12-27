@@ -371,7 +371,7 @@ function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
                 className={cn(adminInput, "border-line")}
               />
             </AdminField>
-            <AdminField label="종료일" htmlFor="coupon-end" note="이 기간에만 등록·가입 지급이 됩니다">
+            <AdminField label="종료일" htmlFor="coupon-end" note="이 날까지만 등록·가입 지급이 됩니다. 쓸 수 있는 날은 사용 기간으로 정합니다">
               <input
                 id="coupon-end"
                 type="date"
