@@ -428,15 +428,18 @@ function CouponForm({ onCancel, onCreated }: { onCancel: () => void; onCreated: 
             />
             {form.validity === "days" && (
               <div className="mt-1 flex items-center gap-2">
-                <input
-                  aria-label="사용 일수"
-                  inputMode="numeric"
-                  value={form.validDays}
-                  disabled={saving}
-                  onChange={(event) => set("validDays", event.target.value.replace(/\D/g, "").slice(0, 3))}
-                  className={cn(adminInput, "w-20 border-line text-right")}
-                />
-                <span className="text-sm text-sub">일 (받은 날이 1일째)</span>
+                {/* adminInput 이 w-full 이라 폭은 감싼 상자로 정합니다. */}
+                <div className="w-20 shrink-0">
+                  <input
+                    aria-label="사용 일수"
+                    inputMode="numeric"
+                    value={form.validDays}
+                    disabled={saving}
+                    onChange={(event) => set("validDays", event.target.value.replace(/\D/g, "").slice(0, 3))}
+                    className={cn(adminInput, "border-line text-right")}
+                  />
+                </div>
+                <span className="whitespace-nowrap text-sm text-sub">일 (받은 날이 1일째)</span>
               </div>
             )}
           </AdminField>
