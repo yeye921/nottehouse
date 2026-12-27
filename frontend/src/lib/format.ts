@@ -17,3 +17,9 @@ const dateTimeFormat = new Intl.DateTimeFormat("ko-KR", {
 export function formatDateTime(iso: string): string {
   return dateTimeFormat.format(new Date(iso));
 }
+
+/** 한국 날짜 `2026-12-25`를 `2026. 12. 25.` 형태로 바꿉니다. */
+export function formatDate(date: string): string {
+  const [year, month, day] = date.split("-");
+  return `${year}. ${month}. ${day}.`;
+}

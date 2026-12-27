@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { Icon } from "@/components/ui/Icon";
-import { showToast } from "@/components/ui/Toast";
+import { showDialog } from "@/components/ui/Dialog";
 import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { toggleWishlist, useWishlistIds } from "@/lib/useWishlist";
@@ -15,7 +15,7 @@ type WishButtonProps = {
   className?: string;
 };
 
-/** 찜 하트 (M-14). 회원만 찜할 수 있고, 비회원은 로그인 안내를 띄웁니다. */
+/** 찜 하트 (M-14). 회원만 찜할 수 있고, 비회원은 로그인 안내를 화면 가운데 창으로 띄웁니다. */
 export function WishButton({
   productId,
   productName,
@@ -29,7 +29,7 @@ export function WishButton({
   const handleClick = async () => {
     if (ids === undefined) return;
     if (ids === null) {
-      showToast("찜하려면 로그인해 주세요.", {
+      showDialog("찜하려면 로그인해 주세요.", {
         label: "로그인",
         href: `/login?next=${encodeURIComponent(pathname)}`,
       });
@@ -39,14 +39,14 @@ export function WishButton({
       await toggleWishlist(productId, !wished);
     } catch (error) {
       if (error instanceof ApiError && error.code === "LOGIN_REQUIRED") {
-        showToast("로그인이 풀렸습니다. 다시 로그인해 주세요.", {
+        showDialog("로그인이 풀렸습니다. 다시 로그인해 주세요.", {
           label: "로그인",
           href: `/login?next=${encodeURIComponent(pathname)}`,
         });
       } else if (error instanceof ApiError && error.code === "WISHLIST_FULL") {
-        showToast("찜은 100개까지 할 수 있습니다.");
+        showDialog("찜은 100개까지 할 수 있습니다.");
       } else {
-        showToast("찜하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        showDialog("찜하지 못했습니다. 잠시 후 다시 시도해 주세요.");
       }
     }
   };

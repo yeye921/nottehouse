@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, Package, PanelTop, ReceiptText, Settings, Tags, X } from "lucide-react";
+import { Menu, Package, PanelTop, ReceiptText, Settings, Tags, TicketPercent, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -13,6 +13,7 @@ const navItems = [
   { href: "/admin/orders", label: "주문", icon: ReceiptText },
   { href: "/admin/products", label: "상품", icon: Package },
   { href: "/admin/categories", label: "카테고리", icon: Tags },
+  { href: "/admin/coupons", label: "쿠폰", icon: TicketPercent },
   { href: "/admin/popup", label: "팝업", icon: PanelTop },
   { href: "/admin/settings", label: "설정", icon: Settings },
 ];

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ComponentProps } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 type Variant = "primary" | "secondary";
@@ -36,7 +36,7 @@ function buttonClass({ variant = "primary", size = "md", fullWidth }: StyleProps
   return cn(base, variants[variant], sizes[size], fullWidth && "w-full");
 }
 
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & StyleProps;
+type ButtonProps = ComponentProps<"button"> & StyleProps;
 
 export function Button({
   variant,

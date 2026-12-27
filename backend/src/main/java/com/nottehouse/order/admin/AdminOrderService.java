@@ -1,5 +1,6 @@
 package com.nottehouse.order.admin;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.EnumMap;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.nottehouse.common.error.ApiException;
+import com.nottehouse.coupon.MemberCouponRepository;
 import com.nottehouse.order.Order;
 import com.nottehouse.order.OrderItem;
 import com.nottehouse.order.OrderItemRepository;
@@ -52,9 +54,11 @@ public class AdminOrderService {
 	private final OrderItemRepository orderItems;
 	private final PaymentRepository payments;
 	private final ReturnService returns;
+	private final MemberCouponRepository memberCoupons;
 
 	public AdminOrderService(OrderRepository orders, OrderItemRepository orderItems, PaymentRepository payments,
-			ReturnService returns) {
+			ReturnService returns, MemberCouponRepository memberCoupons) {
+		this.memberCoupons = memberCoupons;
 		this.orders = orders;
 		this.orderItems = orderItems;
 		this.payments = payments;
@@ -172,7 +176,8 @@ public class AdminOrderService {
 				OffsetDateTime.now()) == 0) {
 			throw statusChanged();
 		}
-		// 쿠폰 기능이 생기면 여기서 쿠폰을 미사용으로 되돌립니다. (CP-09)
+		// 쓴 쿠폰을 미사용으로 되돌립니다. 기간이 지났거나 탈퇴한 회원의 쿠폰은 되돌리지 않습니다. (CP-09)
+		memberCoupons.restoreByOrder(order.getId(), LocalDate.now(ZONE));
 		return toDetail(find(orderNumber));
 	}
 
@@ -213,7 +218,10 @@ public class AdminOrderService {
 				.orElse(null);
 		return new AdminOrderDetailResponse(order.getOrderNumber(), order.getStatus(), seoul(order.getCreatedAt()),
 				order.getOrderName(), order.isMadeToOrder(), order.getOrderer(), order.getShipping(), items,
-				order.getItemsAmount(), order.getCouponDiscount(), order.getShippingFee(), order.getTotalAmount(),
+				order.getItemsAmount(), order.getCouponDiscount(),
+				order.getCouponName() == null ? null
+						: new AdminOrderDetailResponse.Coupon(order.getCouponName(), order.getCouponType()),
+				order.getShippingFee(), order.getTotalAmount(),
 				payment, order.getCourier(), order.getTrackingNumber(), seoul(order.getShippedAt()),
 				order.getCancelReason(), order.getCancelReasonDetail(), seoul(order.getCancelRequestedAt()),
 				seoul(order.getCanceledAt()), returns.adminViews(order, orderItemList));

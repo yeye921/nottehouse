@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.nottehouse.common.error.ApiException;
+import com.nottehouse.coupon.CouponService;
 import com.nottehouse.product.Product;
 import com.nottehouse.product.ProductOption;
 import com.nottehouse.product.ProductOptionRepository;
@@ -44,10 +45,12 @@ public class OrderService {
 	private final ShopSettingRepository settings;
 	private final OrderNumberGenerator orderNumbers;
 	private final TransactionTemplate transaction;
+	private final CouponService coupons;
 
 	public OrderService(OrderRepository orders, OrderItemRepository orderItems, ProductRepository products,
 			ProductOptionRepository options, ShopSettingRepository settings, OrderNumberGenerator orderNumbers,
-			TransactionTemplate transaction) {
+			TransactionTemplate transaction, CouponService coupons) {
+		this.coupons = coupons;
 		this.orders = orders;
 		this.orderItems = orderItems;
 		this.products = products;
@@ -75,16 +78,13 @@ public class OrderService {
 		Order.Shipping shipping = validatedShipping(request.shipping());
 		List<CreateOrderRequest.Item> items = validatedItems(request.items());
 		requireAgreements(request.agreements(), memberId != null);
-		if (request.memberCouponId() != null) {
-			if (memberId == null) {
-				throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_REQUIRED", "쿠폰은 로그인 후 사용할 수 있습니다.");
-			}
-			// 쿠폰 기능을 만들기 전이라 쓸 수 있는 쿠폰이 없습니다. (docs/api.md 주문 생성)
-			throw new ApiException(HttpStatus.CONFLICT, "COUPON_NOT_USABLE", "사용할 수 없는 쿠폰입니다.");
+		if (request.memberCouponId() != null && memberId == null) {
+			throw new ApiException(HttpStatus.UNAUTHORIZED, "LOGIN_REQUIRED", "쿠폰은 로그인 후 사용할 수 있습니다.");
 		}
 
 		try {
-			Order order = transaction.execute(status -> insert(key, memberId, orderer, shipping, items));
+			Order order = transaction.execute(status -> insert(key, memberId, orderer, shipping, items,
+					request.memberCouponId()));
 			return new Created(CreateOrderResponse.of(order), true);
 		}
 		catch (DataIntegrityViolationException e) {
@@ -104,7 +104,7 @@ public class OrderService {
 	}
 
 	private Order insert(String key, Long memberId, Order.Orderer orderer, Order.Shipping shipping,
-			List<CreateOrderRequest.Item> items) {
+			List<CreateOrderRequest.Item> items, Long memberCouponId) {
 		Map<Long, Product> productById = productsOf(items.stream().map(CreateOrderRequest.Item::productId).toList());
 		Map<Long, ProductOption> optionById = optionsOf(items.stream().map(CreateOrderRequest.Item::optionId).toList());
 
@@ -123,10 +123,13 @@ public class OrderService {
 		}
 		// 배송비는 쿠폰 적용 전 상품 금액으로 판단합니다. (O-05)
 		int shippingFee = settings.get().shippingFeeFor(itemsAmount);
+		// 쿠폰은 여기서 확인과 계산만 하고, 사용 처리는 결제 승인 때 합니다. (O-06, PAY-06)
+		CouponService.Applied coupon = memberCouponId == null ? null
+				: coupons.apply(memberId, memberCouponId, itemsAmount, shippingFee);
 		String orderName = orderName(productById.get(items.get(0).productId()).getName(), items.size());
 
 		Order order = orders.save(new Order(newOrderNumber(), key, memberId, orderer, shipping, orderName, madeToOrder,
-				itemsAmount, shippingFee));
+				itemsAmount, shippingFee, coupon));
 		List<OrderItem> rows = new ArrayList<>();
 		for (CreateOrderRequest.Item item : items) {
 			Product product = productById.get(item.productId());
@@ -219,7 +222,6 @@ public class OrderService {
 		return items;
 	}
 
-	/** 지금은 회원이 없어 모든 주문이 비회원 주문입니다. 두 동의가 모두 필요합니다. (O-08) */
 	/** 주문 확인·결제 동의는 모두에게, 개인정보 수집·이용 동의는 비회원에게만 받습니다. 회원은 가입할 때 동의했습니다. (O-08) */
 	private static void requireAgreements(CreateOrderRequest.Agreements agreements, boolean member) {
 		if (agreements == null || !Boolean.TRUE.equals(agreements.orderConfirm())

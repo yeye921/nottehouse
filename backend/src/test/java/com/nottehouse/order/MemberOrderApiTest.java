@@ -116,7 +116,7 @@ class MemberOrderApiTest {
 	}
 
 	@Test
-	void 쿠폰_기능_전에는_회원이_쿠폰을_보내면_409이다() throws Exception {
+	void 없는_쿠폰을_보내면_409이고_비회원은_401이다() throws Exception {
 		String withCoupon = TestOrders.body("coupon-key", ITEM).replace("\"memberCouponId\":null", "\"memberCouponId\":1");
 
 		createOrder(signup("yewon97"), withCoupon)

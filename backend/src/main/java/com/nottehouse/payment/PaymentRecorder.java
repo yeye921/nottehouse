@@ -1,8 +1,11 @@
 package com.nottehouse.payment;
 
+import java.time.OffsetDateTime;
+
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.nottehouse.coupon.MemberCouponRepository;
 import com.nottehouse.order.OrderRepository;
 import com.nottehouse.order.OrderStatus;
 import com.nottehouse.payment.TossPaymentsClient.TossPayment;
@@ -17,20 +20,30 @@ public class PaymentRecorder {
 
 	private final OrderRepository orders;
 	private final PaymentRepository payments;
+	private final MemberCouponRepository memberCoupons;
 
-	public PaymentRecorder(OrderRepository orders, PaymentRepository payments) {
+	public PaymentRecorder(OrderRepository orders, PaymentRepository payments, MemberCouponRepository memberCoupons) {
 		this.orders = orders;
 		this.payments = payments;
+		this.memberCoupons = memberCoupons;
+	}
+
+	/** 승인 직전에 쿠폰이 이미 다른 주문에 쓰여 있었습니다. begin 의 변경을 모두 되돌리려고 던집니다. */
+	static class CouponAlreadyUsed extends RuntimeException {
 	}
 
 	/**
 	 * "결제 대기" 주문을 "확인 중"으로 바꾸고 승인 요청 기록을 남깁니다. (PAY-03)
-	 * 이미 다른 상태라 바꾸지 못했으면 false 를 돌려줍니다.
+	 * 쿠폰을 쓴 주문이면 쿠폰도 같은 트랜잭션에서 사용 처리합니다. (PAY-06)
+	 * 이미 다른 상태라 바꾸지 못했으면 false 를, 쿠폰이 이미 쓰였으면 CouponAlreadyUsed 를 던집니다.
 	 */
 	@Transactional
-	public boolean begin(Long orderId, String paymentKey, int amount) {
+	public boolean begin(Long orderId, String paymentKey, int amount, Long memberCouponId) {
 		if (orders.changeStatus(orderId, OrderStatus.PENDING, OrderStatus.CONFIRMING) == 0) {
 			return false;
+		}
+		if (memberCouponId != null && memberCoupons.markUsed(memberCouponId, orderId, OffsetDateTime.now()) == 0) {
+			throw new CouponAlreadyUsed();
 		}
 		payments.save(new Payment(orderId, paymentKey, amount));
 		return true;
@@ -45,15 +58,16 @@ public class PaymentRecorder {
 		}
 	}
 
-	/** 승인 실패: "확인 중" → "결제 실패" (PAY-08) */
+	/** 승인 실패: "확인 중" → "결제 실패". 이 주문이 쓴 쿠폰은 미사용으로 되돌립니다. (PAY-08, PAY-06) */
 	@Transactional
 	public void markFailed(Long orderId, String failureCode, String failureMessage, String rawResponse) {
 		if (orders.changeStatus(orderId, OrderStatus.CONFIRMING, OrderStatus.FAILED) == 1) {
 			payments.findByOrderId(orderId).orElseThrow().markFailed(failureCode, failureMessage, rawResponse);
+			memberCoupons.releaseByOrder(orderId);
 		}
 	}
 
-	/** 승인을 요청하기 전에 품절을 발견한 경우: "결제 대기" → "결제 실패" */
+	/** 승인을 요청하기 전에 품절·쓸 수 없는 쿠폰을 발견한 경우: "결제 대기" → "결제 실패". 쿠폰은 아직 쓰이지 않았습니다. */
 	@Transactional
 	public void failBeforeRequest(Long orderId) {
 		orders.changeStatus(orderId, OrderStatus.PENDING, OrderStatus.FAILED);

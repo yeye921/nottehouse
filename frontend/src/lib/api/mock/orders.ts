@@ -14,6 +14,7 @@ import type {
   ReturnRequestBody,
 } from "../types";
 import { mockGetMe } from "./auth";
+import { mockApplyCoupon, mockUseCoupon } from "./coupons";
 import { mockProducts, mockShippingSetting } from "./data";
 
 // 주문 생성·결제 승인을 흉내 냅니다. (docs/api.md)
@@ -36,6 +37,7 @@ type MockOrder = CreateOrderResponse & {
   cancelReasonDetail?: string | null;
   cancelRequestedAt?: string | null;
   returns?: CustomerReturn[];
+  memberCouponId?: number | null;
 };
 
 const STORAGE_KEY = "nottehouse.mock.orders";
@@ -97,8 +99,7 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
   if (!agreements.orderConfirm || (!member && !agreements.guestPrivacy)) {
     throw new ApiError(400, "AGREEMENT_REQUIRED", "필수 동의 항목에 동의해 주세요.");
   }
-  if (request.memberCouponId !== null) {
-    if (member) throw new ApiError(409, "COUPON_NOT_USABLE", "사용할 수 없는 쿠폰입니다.");
+  if (request.memberCouponId !== null && !member) {
     throw new ApiError(401, "LOGIN_REQUIRED", "쿠폰은 로그인 후 사용할 수 있습니다.");
   }
 
@@ -138,15 +139,18 @@ export async function mockCreateOrder(request: CreateOrderRequest): Promise<Crea
 
   const shippingFee =
     itemsAmount >= mockShippingSetting.freeShippingThreshold ? 0 : mockShippingSetting.shippingFee;
+  const couponDiscount =
+    request.memberCouponId === null ? 0 : mockApplyCoupon(request.memberCouponId, itemsAmount, shippingFee);
   const order: MockOrder = {
     idempotencyKey: request.idempotencyKey,
     orderNumber: createOrderNumber(),
     orderName:
       request.items.length === 1 ? firstName : `${firstName} 외 ${request.items.length - 1}건`,
     itemsAmount,
-    couponDiscount: 0,
+    couponDiscount,
+    memberCouponId: request.memberCouponId,
     shippingFee,
-    totalAmount: itemsAmount + shippingFee,
+    totalAmount: itemsAmount - couponDiscount + shippingFee,
     madeToOrder,
     paymentKey: null,
     approvedAt: null,
@@ -195,6 +199,7 @@ export async function mockConfirmPayment(
     order.approvedAt = new Date().toISOString();
     order.status = "PAID";
     saveOrders(orders);
+    if (order.memberCouponId) mockUseCoupon(order.memberCouponId);
   }
   return {
     orderNumber: order.orderNumber,

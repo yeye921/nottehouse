@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.nottehouse.common.error.ApiException;
+import com.nottehouse.coupon.CouponService;
+import com.nottehouse.coupon.MemberCouponRepository;
 import com.nottehouse.wishlist.WishlistRepository;
 
 /** 회원 가입·로그인 (M-01~M-05, docs/api.md 회원 가입·회원 로그인) */
@@ -40,11 +42,15 @@ public class MemberAuthService {
 	private final MemberRepository members;
 	private final PasswordEncoder passwordEncoder;
 	private final WishlistRepository wishlist;
+	private final CouponService coupons;
+	private final MemberCouponRepository memberCoupons;
 	// 없는 아이디여도 비밀번호 비교를 한 번 해서, 응답 시간으로 아이디가 있는지 알 수 없게 합니다.
 	private final String dummyHash;
 
 	public MemberAuthService(MemberRepository members, PasswordEncoder passwordEncoder,
-			WishlistRepository wishlist) {
+			WishlistRepository wishlist, CouponService coupons, MemberCouponRepository memberCoupons) {
+		this.coupons = coupons;
+		this.memberCoupons = memberCoupons;
 		this.members = members;
 		this.passwordEncoder = passwordEncoder;
 		this.wishlist = wishlist;
@@ -81,8 +87,10 @@ public class MemberAuthService {
 			throw emailTaken();
 		}
 		try {
-			return members.saveAndFlush(Member.withLoginId(loginId, passwordEncoder.encode(password), name, phone,
-					email, OffsetDateTime.now()));
+			Member member = members.saveAndFlush(Member.withLoginId(loginId, passwordEncoder.encode(password), name,
+					phone, email, OffsetDateTime.now()));
+			coupons.issueSignupCoupons(member.getId());
+			return member;
 		}
 		catch (DataIntegrityViolationException e) {
 			// 같은 아이디·이메일로 동시에 가입한 경우입니다. 먼저 확인한 쪽과 같은 답을 줍니다.
@@ -164,7 +172,10 @@ public class MemberAuthService {
 			name = name.substring(0, 50);
 		}
 		try {
-			return members.saveAndFlush(Member.withProvider(provider, providerUserId, name, OffsetDateTime.now()));
+			Member member = members.saveAndFlush(Member.withProvider(provider, providerUserId, name,
+					OffsetDateTime.now()));
+			coupons.issueSignupCoupons(member.getId());
+			return member;
 		}
 		catch (DataIntegrityViolationException e) {
 			// 같은 소셜 계정으로 동시에 가입한 경우입니다. 먼저 만들어진 회원으로 로그인합니다.
@@ -197,6 +208,8 @@ public class MemberAuthService {
 		}
 		member.withdraw(now);
 		wishlist.removeAll(memberId);
+		// 쓴 쿠폰은 주문 기록과 이어져 있어 남기고, 안 쓴 쿠폰만 지웁니다.
+		memberCoupons.deleteUnused(memberId);
 	}
 
 	/** 세션에 담긴 회원 번호로 회원을 찾습니다. 탈퇴했으면 비어 있습니다. */

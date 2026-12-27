@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { useLastLogin } from "@/lib/member";
 
 const buttonBase =
-  "relative inline-flex h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold " +
+  "relative inline-flex h-11 w-full items-center justify-center gap-2 rounded-md text-sm font-semibold md:h-12 " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-point";
 
 const providers: { key: SocialProvider; provider: MemberProvider; label: string; className: string }[] = [
@@ -34,7 +34,7 @@ export function SocialLoginButtons({ next }: { next: string }) {
   const last = useLastLogin();
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 md:gap-2.5">
       {providers.map((item) => (
         <a key={item.key} href={socialLoginUrl(item.key, next)} className={cn(buttonBase, item.className)}>
           <ProviderMark provider={item.key} />

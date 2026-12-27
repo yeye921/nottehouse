@@ -27,7 +27,7 @@
 | 장바구니 확인 | 고객의 브라우저 | |
 | 주문 생성, 결제 승인 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
 | 관리자 API 전체 | 관리자의 브라우저 | 관리자 세션 쿠키와 CSRF 토큰이 함께 갑니다. `NEXT_PUBLIC_USE_MOCK`과 상관없이 항상 실제 서버를 부릅니다 |
-| 회원 가입·로그인, 내 주문 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
+| 회원 가입·로그인, 내 주문, 내 쿠폰 | 고객의 브라우저 | 로그인 세션 쿠키가 함께 갑니다 |
 
 - 브라우저는 화면과 같은 주소의 `/api/...`를 부릅니다. 화면 주소와 API 주소가 같아서 쿠키가 그대로 오갑니다.
     - 서버(개발·운영)에서는 nginx가 `/api`와 `/images`를 백엔드로, 나머지를 Next로 보냅니다. (`deploy/README.md`)
@@ -101,6 +101,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 - `POST /api/auth/login` (회원 로그인)
 - `GET /api/auth/check-id` (아이디 중복 확인)
 - `POST /api/auth/id/forgot` (아이디 찾기)
+- `POST /api/coupons/register` (쿠폰 코드 등록)
 
 넘으면 429 `TOO_MANY_REQUESTS`와 함께 `Retry-After` 헤더에 다시 시도할 수 있을 때까지 남은 초를 담습니다. 서버는 API마다 따로 셉니다. 서버를 다시 켜면 처음부터 셉니다.
 
@@ -398,8 +399,8 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | orderNumber | NR + 날짜 6자리 + 무작위 8자리. 토스 결제위젯의 `orderId`로 그대로 씁니다 |
 | orderName | 결제창에 보이는 주문 이름. 상품이 하나면 상품명, 여럿이면 `첫 상품명 외 N건` |
 | itemsAmount | 상품 금액 (쿠폰 적용 전) |
-| couponDiscount | 쿠폰 할인 금액. 없으면 0 |
-| shippingFee | 쿠폰 적용 전 상품 금액으로 판단한 배송비 |
+| couponDiscount | 쿠폰 할인 금액. 없으면 0. 무료배송 쿠폰이면 `shippingFee`와 같은 금액 |
+| shippingFee | 쿠폰 적용 전 상품 금액으로 판단한 배송비. 무료배송 쿠폰을 써도 이 값은 그대로이고, 대신 `couponDiscount`가 같은 금액만큼 빠집니다 |
 | totalAmount | itemsAmount − couponDiscount + shippingFee. 결제위젯에 넘길 금액 |
 
 오류
@@ -411,7 +412,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 400 | `AGREEMENT_REQUIRED` | 필수 동의가 빠짐 |
 | 401 | `LOGIN_REQUIRED` | 비회원이 쿠폰을 쓰려 함 |
 | 409 | `ITEM_UNAVAILABLE` | 품절이거나 판매가 끝난 상품이 들어 있음 |
-| 409 | `COUPON_NOT_USABLE` | 쿠폰이 내 것이 아니거나, 이미 썼거나, 기간·최소 주문 금액·사용 중지 조건에 걸림 |
+| 409 | `COUPON_NOT_USABLE` | 쿠폰이 내 것이 아니거나, 이미 썼거나, 사용 기간·최소 주문 금액·사용 중지 조건에 걸림. 무료배송 쿠폰인데 배송비가 0원인 주문 |
 
 - 프론트는 결제창을 닫거나 결제에 실패한 뒤 다시 시도할 때 새 `idempotencyKey`로 새 주문을 만듭니다. 그래서 결제까지 가지 못한 "결제 대기" 주문이 DB에 남습니다.
 - 주문번호는 토스 규칙(영문 대소문자, 숫자, `-`, `_`로 6~64자)에 맞아야 합니다. 지금 형식은 맞습니다.
@@ -419,7 +420,11 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 - 서버는 같은 `idempotencyKey`의 주문이 이미 있으면 요청의 다른 내용은 보지 않고 처음 만든 주문을 돌려줍니다.
 - 비회원은 `agreements.guestPrivacy`가 `true`가 아니면 400 `AGREEMENT_REQUIRED`, `memberCouponId`가 `null`이 아니면 401 `LOGIN_REQUIRED`입니다.
 - 회원 주문의 주문자 정보는 요청에 담긴 값을 그대로 저장합니다. 화면은 회원 정보로 미리 채워 두지만 고객이 바꿀 수 있습니다. (O-04)
-- 쿠폰 기능이 생기기 전까지 회원이 `memberCouponId`를 보내면 409 `COUPON_NOT_USABLE`입니다.
+- 서버는 주문을 만들 때 쿠폰을 쓸 수 있는지만 확인하고 사용 처리하지 않습니다. 사용 처리는 결제 승인 직전에 합니다(PAY-06). 그래서 같은 쿠폰으로 "결제 대기" 주문을 여러 개 만들 수 있지만, 승인은 하나만 됩니다.
+- 쿠폰 할인 계산 (CP-03, CP-07)
+    - 정액 할인: `couponDiscount` = 쿠폰의 할인 금액
+    - 무료배송: `couponDiscount` = `shippingFee`
+    - `totalAmount`는 항상 `itemsAmount − couponDiscount + shippingFee`입니다.
 
 ## 결제 승인
 
@@ -803,6 +808,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
   ],
   "itemsAmount": 38000,
   "couponDiscount": 0,
+  "coupon": null,
   "shippingFee": 3000,
   "totalAmount": 41000,
   "payment": { "method": "카드", "approvedAt": "2026-12-11T14:30:00+09:00", "paymentKey": "tgen_20261211143000AbCd1" },
@@ -820,6 +826,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 칸 | 설명 |
 | --- | --- |
 | items | 주문 시점의 상품명·옵션명·단가 |
+| coupon | 이 주문에 쓴 쿠폰. `{ "name": "가입 무료배송 쿠폰", "type": "FREE_SHIPPING" }` 형태. 쓰지 않았으면 `null`. 쿠폰 이름은 주문할 때의 이름입니다 |
 | payment | 승인된 결제. 아직 승인되지 않았으면 `null`. `paymentKey`는 토스 상점관리자에서 결제를 찾을 때 씁니다 |
 | courier | 택배사. `CJ_LOGISTICS`(CJ대한통운), `EPOST`(우체국택배), `HANJIN`(한진택배), `LOTTE`(롯데택배), `LOGEN`(로젠택배), `OTHER`(기타). 입력 전이면 `null` |
 | trackingNumber | 송장번호. 입력 전이면 `null` |
@@ -1056,6 +1063,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 409 | `INVALID_STATUS_CHANGE` | "취소 요청" 상태가 아님 |
 | 409 | `ORDER_STATUS_CHANGED` | 화면을 연 사이에 다른 곳에서 상태가 바뀜 |
 
+- 서버는 취소를 승인할 때 쓴 쿠폰을 미사용으로 되돌립니다. 사용 기간이 지났거나 회원이 탈퇴했으면 되돌리지 않습니다. (CP-09)
 - 취소 요청 주문은 상태 변경(`PATCH`)으로 발송 완료가 될 수 없습니다. 승인하거나 거절한 뒤에만 다른 상태로 바꿀 수 있습니다. (A-09)
 
 ## 반품·교환 사진 올리기
@@ -1251,7 +1259,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | email | 100자 이하. 서버는 소문자로 바꿔 저장하고, 이메일 하나에 계정 하나만 허용합니다 |
 | agreements | 이용약관, 개인정보 수집·이용, 만 14세 이상 확인. 모두 반드시 `true` |
 
-응답 (201): 가입과 동시에 로그인됩니다. 본문은 `GET /api/auth/me`와 같습니다.
+응답 (201): 가입과 동시에 로그인됩니다. 본문은 `GET /api/auth/me`와 같습니다. 서버는 가입과 같은 처리 안에서 가입 자동 지급 쿠폰을 넣습니다(CP-06). 소셜 가입 마무리도 같습니다.
 
 ```json
 { "loginId": "yewon97", "name": "김예원" }
@@ -1417,7 +1425,7 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | 401 | `PASSWORD_MISMATCH` | 비밀번호가 틀림 |
 | 429 | `ACCOUNT_LOCKED` | 비밀번호를 5회 연속 틀려 잠긴 상태. 로그인과 같은 실패 횟수를 씁니다 |
 
-- 탈퇴하면 아이디·비밀번호·이름·휴대폰·이메일·소셜 고유번호를 비우고, 찜 목록을 지웁니다. 같은 아이디·이메일·카카오·네이버 계정으로 다시 가입할 수 있고, 다시 가입하면 새 회원입니다.
+- 탈퇴하면 아이디·비밀번호·이름·휴대폰·이메일·소셜 고유번호를 비우고, 찜 목록과 쓰지 않은 쿠폰을 지웁니다. 이미 쓴 쿠폰 기록은 주문과 함께 남습니다. 같은 아이디·이메일·카카오·네이버 계정으로 다시 가입할 수 있고, 다시 가입하면 새 회원입니다.
 - 탈퇴한 회원의 주문은 "내 주문 목록"에서 볼 수 없고, "주문 조회"(주문번호와 휴대폰 번호)로 봅니다.
 - 다른 기기에 남아 있는 같은 회원의 로그인은 다음 요청부터 로그인하지 않은 것으로 봅니다(회원 API는 401 `LOGIN_REQUIRED`).
 
@@ -1515,6 +1523,165 @@ API마다 정한 `code` 외에, 서버는 어느 API에서나 아래 `code`를 �
 | --- | --- | --- |
 | 401 | `LOGIN_REQUIRED` | 로그인하지 않음 |
 | 404 | `ORDER_NOT_FOUND` | 주문번호가 없거나, 내 주문이 아니거나, 결제가 끝나지 않은 주문. 어느 경우인지는 알려주지 않습니다 |
+
+## 내 쿠폰 목록
+
+`GET /api/coupons/me` — 기능 CP-08, O-06
+
+로그인한 회원이 받은 쿠폰을 최근 받은 순으로 돌려줍니다. 쿠폰함과 주문서의 쿠폰 고르기에서 씁니다.
+
+```json
+{
+  "coupons": [
+    {
+      "memberCouponId": 301,
+      "name": "가입 무료배송 쿠폰",
+      "type": "FREE_SHIPPING",
+      "discountAmount": null,
+      "minOrderAmount": 0,
+      "expiresOn": "2027-01-23",
+      "status": "AVAILABLE",
+      "issuedAt": "2026-12-25T10:00:00+09:00",
+      "usedAt": null
+    },
+    {
+      "memberCouponId": 288,
+      "name": "오픈 기념 3,000원",
+      "type": "AMOUNT",
+      "discountAmount": 3000,
+      "minOrderAmount": 20000,
+      "expiresOn": "2026-12-31",
+      "status": "USED",
+      "issuedAt": "2026-12-20T09:00:00+09:00",
+      "usedAt": "2026-12-21T15:00:00+09:00"
+    }
+  ]
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| memberCouponId | 받은 쿠폰 번호. 주문 생성의 `memberCouponId`로 보냅니다 |
+| type | `AMOUNT`(정액 할인) 또는 `FREE_SHIPPING`(무료배송) |
+| discountAmount | 정액 할인 금액. 무료배송이면 `null` |
+| minOrderAmount | 최소 주문 금액(상품 금액 기준). 조건이 없으면 0 |
+| expiresOn | 사용 마지막 날(한국 날짜). 이날 23:59까지 쓸 수 있습니다 |
+| status | `AVAILABLE`(사용 가능), `USED`(사용 완료), `EXPIRED`(기간 만료), `STOPPED`(관리자가 사용 중지). 서버가 지금 시각으로 판단합니다. 쓴 쿠폰은 기간이 지나도 `USED`입니다 |
+| usedAt | 결제 승인으로 쓴 시각. 쓰지 않았으면 `null` |
+
+- 쿠폰이 없으면 `coupons`가 빈 배열입니다. 페이지를 나누지 않습니다.
+- 프론트는 쿠폰함에서 `AVAILABLE`을 "사용 가능", `USED`를 "사용 완료", `EXPIRED`와 `STOPPED`를 "기간 만료"에 나눠 보여주고, `STOPPED`에는 "사용 중지"를 붙입니다.
+- 프론트는 주문서에서 `AVAILABLE`이면서 상품 금액이 `minOrderAmount` 이상인 쿠폰만 고를 수 있게 합니다. 무료배송 쿠폰은 배송비가 0원이면 고를 수 없게 합니다. 화면의 할인 금액은 참고용이고, 금액은 주문 생성 응답이 정합니다.
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 401 | `LOGIN_REQUIRED` | 로그인하지 않음 |
+
+## 쿠폰 코드 등록
+
+`POST /api/coupons/register` — 기능 CP-05
+
+```json
+{ "code": "OPEN3000" }
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| code | 쿠폰 코드. 서버는 앞뒤 빈칸을 지우고 대소문자를 가리지 않고 찾습니다 |
+
+응답 (201): 받은 쿠폰 하나. 칸은 "내 쿠폰 목록"의 한 항목과 같습니다.
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 코드가 비었음 |
+| 401 | `LOGIN_REQUIRED` | 로그인하지 않음 |
+| 404 | `COUPON_NOT_FOUND` | 없는 코드 |
+| 409 | `COUPON_NOT_REGISTERABLE` | 쿠폰 기간(시작일~종료일)이 아니거나 사용 중지된 쿠폰 |
+| 409 | `COUPON_ALREADY_REGISTERED` | 이미 받은 쿠폰 (가입 자동 지급으로 받은 경우 포함) |
+| 429 | `TOO_MANY_REQUESTS` | 1분에 5회를 넘음 |
+
+## 관리자 쿠폰 관리
+
+`GET /api/admin/coupons` — 기능 A-10
+
+만든 쿠폰을 최근 만든 순으로 돌려줍니다.
+
+```json
+{
+  "coupons": [
+    {
+      "id": 7,
+      "name": "가입 무료배송 쿠폰",
+      "type": "FREE_SHIPPING",
+      "code": null,
+      "discountAmount": null,
+      "minOrderAmount": 0,
+      "startDate": "2026-12-25",
+      "endDate": "2027-12-31",
+      "validDays": 30,
+      "signupAutoIssue": true,
+      "stopped": false,
+      "issuedCount": 12,
+      "usedCount": 3,
+      "createdAt": "2026-12-25T09:00:00+09:00"
+    }
+  ]
+}
+```
+
+| 칸 | 설명 |
+| --- | --- |
+| code | 쿠폰 코드(영문 대문자·숫자). 가입 자동 지급으로만 주는 쿠폰은 `null` |
+| startDate, endDate | 쿠폰 기간(한국 날짜, 양 끝 포함). 이 기간에만 코드 등록과 가입 자동 지급이 됩니다 |
+| validDays | 받은 날부터 쓸 수 있는 일수(받은 날이 1일째). `null`이면 `endDate`까지 씁니다 |
+| issuedCount | 회원에게 들어간 수(코드 등록 + 가입 자동 지급). 탈퇴로 지워진 쿠폰은 세지 않습니다 |
+| usedCount | 결제 승인으로 쓰인 수 |
+
+`POST /api/admin/coupons` — 쿠폰 만들기 (CP-02, CP-04)
+
+```json
+{
+  "name": "가입 무료배송 쿠폰",
+  "type": "FREE_SHIPPING",
+  "code": null,
+  "discountAmount": null,
+  "minOrderAmount": 0,
+  "startDate": "2026-12-25",
+  "endDate": "2027-12-31",
+  "validDays": 30,
+  "signupAutoIssue": true
+}
+```
+
+| 칸 | 규칙 |
+| --- | --- |
+| name | 1~50자. 손님 쿠폰함에 그대로 보입니다 |
+| type | `AMOUNT` 또는 `FREE_SHIPPING` |
+| code | `null` 또는 영문·숫자 4~20자. 서버는 대문자로 바꿔 저장합니다. 다른 쿠폰과 겹칠 수 없습니다 |
+| discountAmount | `AMOUNT`이면 1~1,000,000(원), `FREE_SHIPPING`이면 `null` |
+| minOrderAmount | 0~10,000,000(원). `AMOUNT`이면 `discountAmount`보다 커야 합니다 |
+| startDate, endDate | `startDate` ≤ `endDate` |
+| validDays | `null` 또는 1~365 |
+| signupAutoIssue | 가입 시 자동 지급 여부. `code`가 `null`이면 반드시 `true` |
+
+응답 (201): 만든 쿠폰. 칸은 목록의 한 항목과 같습니다.
+
+`PATCH /api/admin/coupons/{id}` — 사용 중지·중지 풀기 (CP-10)
+
+```json
+{ "stopped": true }
+```
+
+응답 (200): 바뀐 쿠폰. 쿠폰의 다른 내용은 바꿀 수 없습니다.
+
+| 상태 | code | 경우 |
+| --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 규칙에 맞지 않음. `message`에 어느 칸인지 적습니다 |
+| 404 | `COUPON_NOT_FOUND` | 없는 쿠폰 (PATCH) |
+| 409 | `COUPON_CODE_TAKEN` | 이미 쓰는 코드 (POST) |
+
+- 중지된 쿠폰은 새 등록, 가입 자동 지급, 사용이 모두 막힙니다. 이미 받은 손님의 쿠폰함에는 "사용 중지"로 남습니다.
+- 쿠폰은 지우지 않습니다. 받은 손님과 주문 기록이 남아 있어서입니다.
 
 ## 미정 사항
 

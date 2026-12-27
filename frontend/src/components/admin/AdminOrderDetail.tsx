@@ -387,10 +387,12 @@ export function AdminOrderDetail() {
                 <dt className="text-sub">상품 금액</dt>
                 <dd className="text-ink">{formatPrice(order.itemsAmount)}</dd>
               </div>
-              {order.couponDiscount > 0 && (
-                <div className="flex justify-between text-sm">
-                  <dt className="text-sub">쿠폰 할인</dt>
-                  <dd className="text-ink">−{formatPrice(order.couponDiscount)}</dd>
+              {order.coupon && (
+                <div className="flex justify-between gap-3 text-sm">
+                  <dt className="shrink-0 text-sub">쿠폰 할인</dt>
+                  <dd className="text-right text-ink">
+                    <span className="mr-2 text-xs text-sub">{order.coupon.name}</span>−{formatPrice(order.couponDiscount)}
+                  </dd>
                 </div>
               )}
               <div className="flex justify-between text-sm">

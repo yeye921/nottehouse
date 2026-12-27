@@ -328,6 +328,8 @@ export type AdminOrderDetail = {
   }[];
   itemsAmount: number;
   couponDiscount: number;
+  /** 주문에 쓴 쿠폰. 쓰지 않았으면 null */
+  coupon: { name: string; type: CouponType } | null;
   shippingFee: number;
   totalAmount: number;
   payment: { method: string | null; approvedAt: string | null; paymentKey: string } | null;
@@ -524,4 +526,59 @@ export type SignupRequest = {
     privacy: boolean;
     age14: boolean;
   };
+};
+
+// 쿠폰 (docs/api.md 내 쿠폰 목록 ~ 관리자 쿠폰 관리)
+
+export type CouponType = "AMOUNT" | "FREE_SHIPPING";
+
+export type MyCouponStatus = "AVAILABLE" | "USED" | "EXPIRED" | "STOPPED";
+
+export type MyCoupon = {
+  memberCouponId: number;
+  name: string;
+  type: CouponType;
+  /** 정액 할인 금액. 무료배송 쿠폰은 null */
+  discountAmount: number | null;
+  minOrderAmount: number;
+  /** 사용 기간 마지막 날 (한국 날짜, YYYY-MM-DD) */
+  expiresOn: string;
+  status: MyCouponStatus;
+  issuedAt: string;
+  usedAt: string | null;
+};
+
+export type MyCouponListResponse = { coupons: MyCoupon[] };
+
+export type AdminCoupon = {
+  id: number;
+  name: string;
+  type: CouponType;
+  /** 가입 자동 지급으로만 주는 쿠폰은 null */
+  code: string | null;
+  discountAmount: number | null;
+  minOrderAmount: number;
+  startDate: string;
+  endDate: string;
+  /** 받은 날부터 쓸 수 있는 일수. null 이면 endDate 까지 */
+  validDays: number | null;
+  signupAutoIssue: boolean;
+  stopped: boolean;
+  issuedCount: number;
+  usedCount: number;
+  createdAt: string;
+};
+
+export type AdminCouponListResponse = { coupons: AdminCoupon[] };
+
+export type AdminCouponRequest = {
+  name: string;
+  type: CouponType;
+  code: string | null;
+  discountAmount: number | null;
+  minOrderAmount: number;
+  startDate: string;
+  endDate: string;
+  validDays: number | null;
+  signupAutoIssue: boolean;
 };

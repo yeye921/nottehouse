@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { FloorNav, StoreLink } from "@/components/layout/FloorNav";
 import { ScrollHeader } from "@/components/layout/Header";
 import { ShopFrame } from "@/components/layout/ShopFrame";
+import { DialogHost } from "@/components/ui/Dialog";
 import { Toaster } from "@/components/ui/Toast";
 import { floorId, getFloors } from "@/lib/floors";
 
@@ -21,6 +22,7 @@ export default function ShopLayout({ children }: { children: ReactNode }) {
       {/* 머리말 줄, 벽, 꼬리말은 첫 화면(page.tsx)과 안쪽 화면((inner)/layout.tsx)이 각자 그립니다. */}
       {children}
       <Toaster />
+      <DialogHost />
     </ShopFrame>
   );
 }
