@@ -213,6 +213,13 @@ public class PaymentService {
 	}
 
 	private ConfirmPaymentResponse paid(Order order, Success success) {
+		// 토스가 승인한 금액이 주문 금액과 다르면 결제 완료로 바꾸지 않고 "확인 중"으로 둡니다.
+		// 관리자 화면의 "확인 중"에 남아, 관리자가 토스 상점관리자에서 확인합니다.
+		if (success.payment().totalAmount() != order.getTotalAmount()) {
+			log.error("토스 승인 금액이 주문 금액과 다릅니다. orderNumber={} orderAmount={} approvedAmount={}",
+					order.getOrderNumber(), order.getTotalAmount(), success.payment().totalAmount());
+			return ConfirmPaymentResponse.confirming(order);
+		}
 		recorder.markPaid(order.getId(), success.payment(), success.rawBody());
 		return ConfirmPaymentResponse.paid(order, payments.findByOrderId(order.getId()).orElseThrow());
 	}

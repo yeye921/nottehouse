@@ -19,6 +19,7 @@ public class FakeTossPaymentsClient implements TossPaymentsClient {
 	public record ConfirmCall(String paymentKey, String orderId, int amount, String idempotencyKey) {
 	}
 
+	/** 정해 두지 않으면(null) 요청받은 금액 그대로 "승인 완료"로 답합니다. */
 	public volatile Result confirmResult;
 	public volatile Result lookupResult;
 	/** 승인 응답을 늦춰 동시 요청 상황을 만듭니다. */
@@ -27,7 +28,7 @@ public class FakeTossPaymentsClient implements TossPaymentsClient {
 	public final AtomicInteger lookupCalls = new AtomicInteger();
 
 	public void reset() {
-		confirmResult = done("카드", 0);
+		confirmResult = null;
 		lookupResult = new Unknown("not set");
 		confirmDelayMillis = 0;
 		confirmCalls.clear();
@@ -58,7 +59,8 @@ public class FakeTossPaymentsClient implements TossPaymentsClient {
 				Thread.currentThread().interrupt();
 			}
 		}
-		return confirmResult;
+		Result result = confirmResult;
+		return result != null ? result : done("카드", amount);
 	}
 
 	@Override
