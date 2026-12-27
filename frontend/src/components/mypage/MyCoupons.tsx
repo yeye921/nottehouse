@@ -55,7 +55,7 @@ export function MyCoupons() {
         <span className="sr-only">불러오고 있습니다</span>
         <div className="h-11 animate-pulse rounded-md bg-surface" />
         {[0, 1, 2].map((key) => (
-          <div key={key} className="h-24 animate-pulse rounded-lg bg-surface" />
+          <div key={key} className="h-20 animate-pulse rounded-lg bg-surface" />
         ))}
       </div>
     );
@@ -85,7 +85,7 @@ export function MyCoupons() {
   const shown = tab === "available" ? available : past;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <RegisterForm
         onRegistered={(coupon) => {
           setState({ status: "ready", coupons: [coupon, ...state.coupons] });
@@ -126,7 +126,7 @@ export function MyCoupons() {
             </p>
           </div>
         ) : (
-          <ul className="flex flex-col gap-3 pt-5">
+          <ul className="flex flex-col gap-2.5 pt-4">
             {shown.map((coupon) => (
               <li key={coupon.memberCouponId}>
                 <CouponCard coupon={coupon} />
@@ -136,9 +136,9 @@ export function MyCoupons() {
         )}
       </section>
 
-      <section className="rounded-lg bg-paper px-5 py-4">
-        <h2 className="text-note font-semibold text-ink">쿠폰 안내</h2>
-        <ul className="mt-2 flex list-disc flex-col gap-1 pl-4 text-xs text-sub">
+      <section>
+        <h2 className="sr-only">쿠폰 안내</h2>
+        <ul className="flex list-disc flex-col gap-1 pl-4 text-xs text-mute">
           <li>주문 1건에 쿠폰 1장만 쓸 수 있습니다.</li>
           <li>무료배송 쿠폰은 배송비가 붙는 주문에만 쓸 수 있습니다.</li>
           <li>주문을 취소하면 쿠폰이 돌아옵니다. 사용 기간이 지난 쿠폰은 돌아오지 않습니다.</li>
@@ -184,8 +184,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (coupon: MyCoupon) => vo
   };
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-lg border border-line px-5 py-4">
-      <h2 className="text-sm font-semibold text-ink">쿠폰 등록</h2>
+    <form noValidate onSubmit={handleSubmit} aria-label="쿠폰 등록" className="flex flex-col gap-2">
       <div className="flex items-start gap-2">
         <div className="flex-1">
           <Input
@@ -204,7 +203,7 @@ function RegisterForm({ onRegistered }: { onRegistered: (coupon: MyCoupon) => vo
             }}
           />
         </div>
-        <Button type="submit" size="field" className="shrink-0" disabled={submitting}>
+        <Button type="submit" variant="secondary" size="field" className="shrink-0" disabled={submitting}>
           등록
         </Button>
       </div>
@@ -231,33 +230,36 @@ function daysLeft(expiresOn: string): number {
 function CouponCard({ coupon }: { coupon: MyCoupon }) {
   const usable = coupon.status === "AVAILABLE";
   const left = usable ? daysLeft(coupon.expiresOn) : null;
-  // 쓸 수 있는 쿠폰은 포인트 바탕, 지난 쿠폰은 회색 바탕에 흐린 글씨로 나눕니다.
+  // 지난 쿠폰은 글씨만 흐리게 합니다. 색은 쓸 수 있는 쿠폰의 오른쪽 칸 글씨에만 씁니다.
   return (
     <Ticket
-      tone={usable ? "point" : "muted"}
       stub={
         <span
           className={cn(
-            "flex w-14 flex-col items-center gap-1 text-center text-xs font-semibold",
-            usable ? "text-point-strong" : "text-mute",
+            "flex flex-col items-center gap-0.5 text-center text-xs",
+            usable ? "font-semibold text-point-strong" : "font-medium text-mute",
           )}
         >
           {usable ? (
             left !== null && left <= 7 ? (left === 0 ? "오늘까지" : `D-${left}`) : "사용 가능"
           ) : (
             <>
-              {coupon.status === "USED" && <Icon name="check" className="size-4" />}
+              {coupon.status === "USED" && <Icon name="check" className="size-3.5" />}
               {statusLabel[coupon.status]}
             </>
           )}
         </span>
       }
     >
-      <p className={cn("text-xl font-bold", usable ? "text-point-strong" : "text-mute")}>{couponBenefit(coupon)}</p>
-      <p className={cn("mt-1 text-sm font-medium", usable ? "text-ink" : "text-mute")}>{coupon.name}</p>
-      <p className={cn("mt-1.5 text-xs", usable ? "text-sub" : "text-mute")}>
-        {coupon.minOrderAmount > 0 ? `${formatPrice(coupon.minOrderAmount)} 이상 구매 시` : "조건 없음"}
-        <span aria-hidden className="mx-1.5 opacity-40">|</span>
+      <p className={cn("text-lg font-bold", usable ? "text-ink" : "text-mute")}>{couponBenefit(coupon)}</p>
+      <p className={cn("text-note", usable ? "text-ink" : "text-mute")}>{coupon.name}</p>
+      <p className="mt-1 text-xs text-mute">
+        {usable && (
+          <>
+            {coupon.minOrderAmount > 0 ? `${formatPrice(coupon.minOrderAmount)} 이상` : "조건 없음"}
+            <span aria-hidden className="mx-1">·</span>
+          </>
+        )}
         <span className="whitespace-nowrap">
           {coupon.status === "USED" && coupon.usedAt
             ? `${formatDate(seoulDateOf(coupon.usedAt))} 사용`
