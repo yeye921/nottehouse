@@ -31,6 +31,11 @@ public class OrderService {
 	static final int MIN_QUANTITY = 1;
 	static final int MAX_QUANTITY = 10;
 	static final int MAX_ITEMS = 50;
+	/**
+	 * 상품 금액 합계의 상한. 금액은 int 로 저장하므로, 최대 배송비(관리자 설정 상한 10만 원)를 더해도
+	 * int 를 넘지 않는 값까지만 받습니다.
+	 */
+	static final long MAX_ITEMS_AMOUNT = Integer.MAX_VALUE - 100_000L;
 	/** 토스 결제창의 주문 이름 길이 제한 */
 	static final int MAX_ORDER_NAME_LENGTH = 100;
 
@@ -109,7 +114,8 @@ public class OrderService {
 		Map<Long, ProductOption> optionById = optionsOf(items.stream().map(CreateOrderRequest.Item::optionId).toList());
 
 		// 금액은 요청이 아니라 DB의 가격과 옵션 추가금으로 계산합니다.
-		int itemsAmount = 0;
+		// 줄마다 더하다 int 를 넘어 작은 금액이 되지 않도록 long 으로 더하고 상한을 확인합니다.
+		long itemsTotal = 0;
 		boolean madeToOrder = false;
 		for (CreateOrderRequest.Item item : items) {
 			Product product = productById.get(item.productId());
@@ -118,9 +124,14 @@ public class OrderService {
 				throw new ApiException(HttpStatus.CONFLICT, "ITEM_UNAVAILABLE",
 						"품절이거나 판매가 종료된 상품이 있습니다. 장바구니를 확인해 주세요.");
 			}
-			itemsAmount += (product.getPrice() + option.getExtraPrice()) * item.quantity();
+			itemsTotal += (long) (product.getPrice() + option.getExtraPrice()) * item.quantity();
 			madeToOrder |= product.isMadeToOrder();
 		}
+		if (itemsTotal > MAX_ITEMS_AMOUNT) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "ORDER_AMOUNT_TOO_LARGE",
+					"한 번에 주문할 수 있는 금액을 넘었습니다. 나눠서 주문해 주세요.");
+		}
+		int itemsAmount = (int) itemsTotal;
 		// 배송비는 쿠폰 적용 전 상품 금액으로 판단합니다. (O-05)
 		int shippingFee = settings.get().shippingFeeFor(itemsAmount);
 		// 쿠폰은 여기서 확인과 계산만 하고, 사용 처리는 결제 승인 때 합니다. (O-06, PAY-06)
