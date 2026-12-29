@@ -19,8 +19,8 @@ spring:
     url: ${FLYWAY_URL:${DB_URL}}
     user: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-    # 개발용 테스트 상품(db/dev)은 넣지 않습니다.
-    locations: classpath:db/migration
+    # 개발용 테스트 상품(db/dev)은 넣지 않습니다. db/sample은 예시 상품입니다.
+    locations: classpath:db/migration,classpath:db/sample
 
 nottehouse:
   oauth:
