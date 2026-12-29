@@ -2,6 +2,8 @@
 
 AWS Lightsail 서버 한 대(서울, 메모리 2GB)에 Docker로 쇼핑몰 전체를 올립니다. 사진과 DB 백업은 AWS S3에 둡니다.
 
+<br>
+
 ## 구성
 
 ```
@@ -13,6 +15,8 @@ AWS Lightsail 서버 한 대(서울, 메모리 2GB)에 Docker로 쇼핑몰 전�
 - `/api`와 `/images`를 나누는 일은 nginx가 합니다. PC 개발에서는 Next 개발 서버가 같은 일을 합니다.
 - 컨테이너가 죽거나 서버가 다시 켜지면 저절로 다시 켜집니다(`restart: unless-stopped`).
 - 이미지는 GitHub Actions가 만들어 GHCR(`ghcr.io/yeye921/nottehouse-backend`, `-frontend`)에 올립니다. 서버에서는 빌드하지 않습니다.
+
+<br>
 
 ## 파일
 
@@ -27,6 +31,8 @@ AWS Lightsail 서버 한 대(서울, 메모리 2GB)에 Docker로 쇼핑몰 전�
 | `backend.Dockerfile`, `frontend.Dockerfile` | 이미지 만드는 법 |
 | `../.github/workflows/ci.yml` | main에 올리면 검사(lint, 빌드, 백엔드 테스트) 후 이미지를 만듭니다 |
 | `../.github/workflows/deploy.yml` | 손으로 실행하는 배포. 서버에 접속해 `deploy.sh`를 부릅니다 |
+
+<br>
 
 ## 처음 한 번
 
@@ -103,6 +109,8 @@ mkdir -p ~/nottehouse
 0 4 * * * $HOME/nottehouse/backup.sh >> $HOME/nottehouse/backup.log 2>&1
 ```
 
+<br>
+
 ## 배포하기
 
 1. main에 올리고 CI가 끝나기를 기다립니다. (Actions 탭의 CI가 초록색)
@@ -110,6 +118,8 @@ mkdir -p ~/nottehouse
 3. 처음 배포하면 Caddy가 인증서를 받느라 1분쯤 걸립니다.
 
 되돌리기: Deploy를 다시 실행하면서 이전 커밋 번호(40자리)를 넣습니다. 서버에서 `./deploy.sh 이전커밋번호`를 실행해도 됩니다. 이전 번호는 배포할 때 로그에 찍힙니다.
+
+<br>
 
 ## 오픈할 때
 
@@ -119,11 +129,15 @@ mkdir -p ~/nottehouse
   - `https://nottehouse.com/api/auth/oauth/kakao/callback`
   - `https://nottehouse.com/api/auth/oauth/naver/callback`
 
+<br>
+
 ## 확인
 
 - `https://도메인/api/health`가 `{"status":"UP"}`이면 백엔드가 켜져 있고 DB에 닿습니다.
 - 서버에서 `docker compose ps`로 컨테이너 상태를, `docker compose logs -f backend`로 로그를 봅니다.
 - 백업: `~/nottehouse/backup.log`와 S3의 `backups/`.
+
+<br>
 
 ## 백업에서 되살리기
 
@@ -135,6 +149,8 @@ docker compose exec -T db pg_restore -U nottehouse -d nottehouse --clean --if-ex
 docker compose start backend
 ```
 
+<br>
+
 ## PC에서 이미지 만들기
 
 저장소 맨 위 폴더에서 실행합니다. 백엔드 테스트는 DB가 있어야 해서 이미지를 만들 때는 돌리지 않습니다. (CI에서 돌립니다)
@@ -143,6 +159,8 @@ docker compose start backend
 docker build -f deploy/backend.Dockerfile backend
 docker build -f deploy/frontend.Dockerfile frontend
 ```
+
+<br>
 
 ## 환경 변수
 
