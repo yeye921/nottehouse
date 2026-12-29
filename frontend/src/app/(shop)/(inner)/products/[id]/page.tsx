@@ -109,7 +109,7 @@ async function ProductDetailSection({ params }: { params: Promise<{ id: string }
         detail={
           <div className="flex flex-col gap-10">
             {product.detailImages.length > 0 && (
-              <div className="-mx-4 flex flex-col md:mx-auto md:w-full md:max-w-3xl">
+              <div className="-mx-4 flex flex-col md:mx-auto md:w-full md:max-w-xl">
                 {product.detailImages.map((path, index) => (
                   <ProductImage
                     key={path}
