@@ -5,15 +5,23 @@
 - 기간: 2026.11 ~ 진행 중 (회사 신사업으로 시작해 개인 프로젝트로 이어 가는 중)
 - 역할: 기획, 디자인, 프론트엔드, 백엔드, 배포 (1인 개발)
 - 사이트: https://nottehouse.com (테스트 결제만 됩니다)
-- 화면의 상품 사진은 실물 사진을 찍기 전의 임시 사진입니다.
+- 화면의 상품 정보와 주문·회원은 예시 데이터입니다.
 
 ## 화면
 
-| 첫 화면 | 상품 상세 |
+사이트에서 바로 보기 어려운 결제 이후와 관리자 화면 위주입니다.
+
+| 첫 화면 | 주문서 (쿠폰 적용, 토스 결제 위젯) |
 | --- | --- |
-| ![첫 화면](docs/images/home-pc.png) | ![상품 상세](docs/images/product-pc.png) |
-| **주문서** | **관리자 주문 목록** (지어낸 이름의 테스트 주문) |
-| ![주문서](docs/images/checkout-pc.png) | ![관리자 주문 목록](docs/images/admin-orders.png) |
+| ![첫 화면](docs/images/home-pc.png) | ![주문서](docs/images/checkout-pc.png) |
+| **관리자 주문 목록** | **관리자 주문 상세** (상태 변경, 송장 입력) |
+| ![관리자 주문 목록](docs/images/admin-orders.png) | ![관리자 주문 상세](docs/images/admin-order-detail.png) |
+| **관리자 상품 등록·수정** | **관리자 쿠폰** |
+| ![관리자 상품 수정](docs/images/admin-product.png) | ![관리자 쿠폰](docs/images/admin-coupons.png) |
+
+| 주문 상세 (배송 조회, 반품·교환 신청) | 쿠폰함 |
+| --- | --- |
+| <img src="docs/images/order-detail-m.png" alt="주문 상세" width="280"> | <img src="docs/images/coupons-m.png" alt="쿠폰함" width="280"> |
 
 ## 주요 기능
 
