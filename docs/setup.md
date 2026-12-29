@@ -1,5 +1,7 @@
 # 실행 방법
 
+<br>
+
 ## 프론트엔드
 
 Next.js(App Router), TypeScript, Tailwind CSS, npm을 씁니다.
@@ -43,6 +45,8 @@ npm run dev
 | `npm run build` | 운영용 빌드 |
 | `npm run start` | 빌드한 결과물 실행 (3000번) |
 | `npm run lint` | 코드 검사 |
+
+<br>
 
 ## 백엔드
 
@@ -118,6 +122,8 @@ docker compose up -d     # 개발용 DB 켜기
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | 사진 저장소(S3) | 서버 |
 
 DB 이름(`nottehouse_dev`), 계정(`nottehouse`), PostgreSQL 버전(15)은 PC 개발용 값입니다. 서버에서는 DB 주소와 계정을 위 표의 환경 변수로 받습니다. ([deploy/README.md](../deploy/README.md))
+
+<br>
 
 ## 서버 배포
 
