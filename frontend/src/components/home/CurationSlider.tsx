@@ -85,7 +85,14 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
       className="grid gap-3.5 p-4 pb-6 md:grid-cols-2 md:items-center md:gap-12 md:px-10 md:py-7"
     >
       {/* 첫 화면에서 상품이 빨리 보이도록 사진을 가로로 길게 두어 높이를 줄입니다. */}
-      <div className="aspect-2/1 overflow-hidden rounded-md bg-surface">
+      {/* 사진을 눌러도 "상품 보기"와 같은 곳으로 갑니다. 같은 링크가 두 번 읽히지 않게 읽기 도구와 탭 이동에서는 뺍니다. */}
+      <Link
+        href={slide.href}
+        aria-hidden
+        tabIndex={-1}
+        draggable={false}
+        className="block aspect-2/1 overflow-hidden rounded-md bg-surface"
+      >
         <div
           className="flex h-full transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none"
           style={{ transform: `translateX(-${current * 100}%)` }}
@@ -105,7 +112,7 @@ export function CurationSlider({ slides }: { slides: CurationSlide[] }) {
             />
           ))}
         </div>
-      </div>
+      </Link>
 
       <div className="flex min-w-0 flex-col items-start">
         {/* key 가 바뀌면 글이 살짝 올라오며 다시 나타납니다. */}
