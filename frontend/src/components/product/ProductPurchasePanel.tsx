@@ -40,7 +40,7 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
   const displayPrice = (price + (selected?.extraPrice ?? 0)) * quantity;
 
   const requireOption = (): ProductOption | null => {
-    if (!selected) setOptionError("스위치 옵션을 선택해 주세요.");
+    if (!selected) setOptionError("옵션을 선택해 주세요.");
     return selected;
   };
 
@@ -63,14 +63,14 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
     router.push("/checkout?from=buynow");
   };
 
-  // 스위치 종류가 늘어날 수 있어 목록 대신 드롭다운으로 고릅니다.
+  // 옵션 종류가 늘어날 수 있어 목록 대신 드롭다운으로 고릅니다. 스위치가 아닌 옵션(건전지 등)도 있어 이름은 "옵션"으로 둡니다.
   const wish = <WishButton productId={productId} productName={name} variant="panel" />;
 
   // 모바일은 아래 고정 줄에 하트가 있어서, 아래에서 올라오는 창에는 하트를 다시 두지 않습니다.
   const renderChooser = (withWish: boolean) => (
     <div className="flex flex-col">
       <Select
-        label="스위치 옵션"
+        label="옵션"
         value={selectedId ?? ""}
         disabled={productSoldOut}
         error={optionError ?? undefined}
@@ -81,7 +81,7 @@ export function ProductPurchasePanel({ productId, name, price, status, options }
         }}
       >
         <option value="" disabled>
-          스위치를 선택해 주세요
+          옵션을 선택해 주세요
         </option>
         {options.map((option) => (
           <option key={option.id} value={option.id} disabled={option.soldOut}>

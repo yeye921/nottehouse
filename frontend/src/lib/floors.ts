@@ -30,12 +30,17 @@ export function categoryHref(categoryId: number): string {
  */
 export function buildFloors(products: ProductSummary[], categories: Category[]): Floor[] {
   const groups = categories
-    .map((category) => ({
-      categoryId: category.id,
-      name: category.name,
-      products: products.filter((product) => product.categoryIds.includes(category.id)),
-      comingSoon: comingSoon[category.name] ?? [],
-    }))
+    .map((category) => {
+      const inCategory = products.filter((product) => product.categoryIds.includes(category.id));
+      // 같은 이름의 상품이 등록되면 오픈 예정 자리는 빼서 두 번 보이지 않게 합니다.
+      const names = new Set(inCategory.map((product) => product.name));
+      return {
+        categoryId: category.id,
+        name: category.name,
+        products: inCategory,
+        comingSoon: (comingSoon[category.name] ?? []).filter((item) => !names.has(item.name)),
+      };
+    })
     .filter((group) => group.products.length + group.comingSoon.length > 0);
 
   return groups.map((group, index) => ({ ...group, level: groups.length - index }));

@@ -34,8 +34,8 @@ spring:
       # 테이블은 Flyway로만 바꿉니다. 여기서는 코드와 테이블이 맞는지만 확인합니다.
       ddl-auto: validate
   flyway:
-    # db/dev는 개발용 테스트 상품입니다. 운영 설정에서는 뺍니다.
-    locations: classpath:db/migration,classpath:db/dev
+    # db/dev는 개발용 테스트 상품입니다. 운영 설정에서는 뺍니다. db/sample은 예시 상품이며 테스트 설정에서는 뺍니다.
+    locations: classpath:db/migration,classpath:db/dev,classpath:db/sample
   web:
     resources:
       add-mappings: false

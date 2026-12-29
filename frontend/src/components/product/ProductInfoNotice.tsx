@@ -7,7 +7,7 @@ export function ProductInfoNotice({ items }: { items: InfoNoticeItem[] | undefin
   if (!items?.length) return null;
 
   return (
-    <details className="group border-y border-line md:mx-auto md:w-full md:max-w-3xl">
+    <details className="group border-y border-line md:mx-auto md:w-full md:max-w-xl">
       <summary className="flex cursor-pointer list-none items-center justify-between py-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
         상품 정보 고시
         <Icon name="chevron-down" className="size-4 text-sub transition-transform group-open:rotate-180" />
