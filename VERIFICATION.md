@@ -204,3 +204,57 @@
 
 - 백엔드: `cd backend && ./gradlew test`. 224개 중 224개 통과(점검 전 194개 + 점검 테스트 30개). 로컬 Docker PostgreSQL의 `test` 스키마를 씁니다.
 - 프론트: 타입 검사, lint, 빌드 통과. 프론트에는 자동 테스트가 없습니다.
+
+<br>
+
+## 2026-12-30 Codex 교차 검토
+
+다른 도구(Codex)에 같은 코드를 읽혀 위 점검이 놓친 것이 있는지 확인했습니다. 발견 항목은 12건이고, 이 절을 쓰는 시점에는 모두 고치지 않았습니다.
+
+**검토의 한계**
+
+- 테스트는 실행하지 않고 코드, DB 제약, 테스트 소스를 읽어 검토했습니다.
+- 실제 토스가 어떤 조건에서 어떤 응답을 주는지는 확인하지 못해 "확인 필요"로 남겼습니다(1, 4, 8번).
+- 검토 도구가 이 문서의 기존 내용을 일부 볼 수 있는 상태였습니다. 완전히 독립된 검토는 아닙니다.
+
+**발견 항목**
+
+★는 우선 수정 대상입니다.
+
+| 번호 | 심각도 | 내용 | 상태 |
+|---|---|---|---|
+| 1 ★ | 높음 | 토스 조회 응답의 주문 식별자와 결제 키를 대조하지 않고 금액만 같으면 결제 완료로 바꿈 | 미수정 |
+| 2 ★ | 높음 | 토스 조회 응답에 상태가 없거나 모르는 값이면 결제 실패로 확정하고 쿠폰을 풀어 줌 | 미수정 |
+| 3 ★ | 높음 | 반품 접수·부분 환불이 있는 주문도 발송을 되돌리면 전체 취소가 다시 열림 | 미수정 |
+| 4 | 중간 | 결제 성공·실패 갱신에서 진 요청이 DB에 저장된 결과와 다른 응답을 돌려줄 수 있음 | 미수정 |
+| 5 | 중간 | 쿠폰을 쓴 같은 주문의 승인 두 건이 겹치면 늦은 요청이 쿠폰 오류를 받을 수 있음 | 미수정 |
+| 6 | 중간 | 응답 유실 뒤 승인을 다시 보낼 때는 품절을 검사하지 않음 | 미수정 |
+| 7 | 중간 | 관리자 요청에 주문 버전이 없어 오래된 화면의 결정이 지금 상태에 적용됨 | 미수정 |
+| 8 | 중간 | 비회원 주문에 잘못 연결된 결제 시도가 거절되면 원래 주문까지 실패로 끝남 | 미수정 |
+| 9 | 중간 | 주문번호와 휴대폰 번호 인증이 회원 주문의 취소·반품 신청과 사진 올리기에도 적용됨(정책 확인 필요) | 미수정 |
+| 10 | 중간 | 반품 사진이 어느 주문의 것인지 저장하지 않아 없는 사진이나 다른 주문의 사진 키도 기록됨 | 미수정 |
+| 11 | 중간 | 로그인 실패 횟수를 잠금 없이 늘려 동시 실패가 덮어쓰면 계정 잠금이 늦어짐 | 미수정 |
+| 12 | 낮음 | 주문 생성 멱등키가 같으면 요청자를 확인하기 전에 기존 주문 요약을 돌려줌(지금 API 명세가 허용하는 동작) | 미수정 |
+
+Codex가 "확인했고 문제없음"으로 본 영역은 주문 금액 서버 계산, 승인 금액 대조, 중복 주문·중복 승인 방지, 승인 통신 끊김 처리, 취소·반품 중복 방지, 회원·비회원 주문 접근 제한, 관리자 권한과 CSRF의 7개입니다.
+
+**항목별 파일**
+
+- 1번: `backend/src/main/java/com/nottehouse/payment/TossPaymentsRestClient.java` 99행, `backend/src/main/java/com/nottehouse/payment/PaymentService.java` 193·218행
+- 2번: `backend/src/main/java/com/nottehouse/payment/PaymentService.java` 131행, `backend/src/main/java/com/nottehouse/payment/PaymentRecorder.java` 63행
+- 3번: `backend/src/main/java/com/nottehouse/order/admin/AdminOrderService.java` 154행, `backend/src/main/java/com/nottehouse/order/lookup/OrderLookupService.java` 95행, `backend/src/main/java/com/nottehouse/order/returns/ReturnService.java` 183행
+- 4번: `backend/src/main/java/com/nottehouse/payment/PaymentRecorder.java` 54행, `backend/src/main/java/com/nottehouse/payment/PaymentService.java` 223행
+- 5번: `backend/src/main/java/com/nottehouse/payment/PaymentService.java` 90행, `backend/src/main/java/com/nottehouse/coupon/CouponService.java` 96행
+- 6번: `backend/src/main/java/com/nottehouse/payment/PaymentService.java` 83·137행
+- 7번: `backend/src/main/java/com/nottehouse/order/admin/AdminOrderUpdateRequest.java` 4행, `backend/src/main/java/com/nottehouse/order/admin/AdminOrderService.java` 136행, `backend/src/main/java/com/nottehouse/order/OrderRepository.java` 65행
+- 8번: `backend/src/main/java/com/nottehouse/payment/PaymentService.java` 69행, `backend/src/main/java/com/nottehouse/payment/PaymentRecorder.java` 41행
+- 9번: `backend/src/main/java/com/nottehouse/order/lookup/OrderLookupService.java` 110·125행, `backend/src/test/java/com/nottehouse/order/lookup/MyOrderApiTest.java` 158행
+- 10번: `backend/src/main/java/com/nottehouse/order/returns/ReturnService.java` 61·290행
+- 11번: `backend/src/main/java/com/nottehouse/member/MemberAuthService.java` 110행, `backend/src/main/java/com/nottehouse/member/Member.java` 77행, `backend/src/main/java/com/nottehouse/admin/AdminAuthService.java` 40행
+- 12번: `backend/src/main/java/com/nottehouse/order/OrderService.java` 77·95행
+
+**우선 수정 대상**
+
+- 1번: 승인, 재조회, 이미 처리된 결제의 조회가 모두 주문 식별자, 결제 키, 금액을 함께 대조하게 합니다.
+- 2번: 확실한 실패만 실패로 확정하고, 상태가 없거나 모르는 값이면 다시 조회할 대상으로 남깁니다.
+- 3번: 발송 되돌리기, 전체 취소, 반품 완료를 처리할 때 그 주문의 반품·환불 이력을 함께 확인합니다.
